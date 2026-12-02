@@ -324,7 +324,7 @@ def test_run_now_starts_one_run(tmp_path, base_url, pdfs, monkeypatch):
     monkeypatch.setattr(subprocess, "Popen", lambda args, **kw: started.append((args, kw["env"])))
     assert "Run now" in c.get("/").text
     c.post("/run", data={"picks": "3"})
-    assert len(started) == 1 and started[0][0][-1].endswith("scripts/daily.sh")
+    assert len(started) == 1 and started[0][0][-1] == "daily" and started[0][0][-3] == "--config"
     assert started[0][1]["AUTOAPPLY_TRIGGER"] == "manual" and started[0][1]["AUTOAPPLY_PICKS"] == "3"
     d = tmp_path / "data" / "daily"
     d.mkdir(exist_ok=True)

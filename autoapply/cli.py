@@ -157,6 +157,7 @@ def main(argv=None):
     a.add_argument("via", nargs="?", default="subscription"); a.add_argument("--stage", default="")
     sub.add_parser("daily-env")
     a = sub.add_parser("agent-exec"); a.add_argument("command", nargs=argparse.REMAINDER)
+    sub.add_parser("daily")
     a = sub.add_parser("emails"); a.add_argument("action", nargs="?", choices=["set"]); a.add_argument("event_id", nargs="?")
     a.add_argument("kind", nargs="?"); a.add_argument("--job", default=""); a.add_argument("--pending", action="store_true")
     a = sub.add_parser("import-history"); a.add_argument("file")
@@ -191,6 +192,9 @@ def main(argv=None):
         return finish(args.job_id, args.server)
     if args.cmd == "agent-exec":
         return agent_exec(args.config, args.command)
+    if args.cmd == "daily":  # the morning run (autoapply/daily.py); runs on a fresh install too, setup-check says why not
+        from . import daily
+        return daily.run(Path(args.config).resolve().parent)
 
     s = config.load(args.config, allow_example=args.cmd in ("serve", "setup-check", "reset-password"))
     if args.cmd == "reset-password":

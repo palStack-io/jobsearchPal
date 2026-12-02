@@ -305,9 +305,8 @@ def _set_one(page: Page, f: dict, value, pace: Pace | None = None) -> str | None
 
 def _open(p, url: str, headless: bool):
     """-> (browser, page, HTTP status of the form page, 0 if unknown)."""
-    # AUTOAPPLY_CHROMIUM points at a system Chromium when Playwright's own download isn't used.
-    exe = os.environ.get("AUTOAPPLY_CHROMIUM") or None
-    browser = p.chromium.launch(headless=headless, executable_path=exe)
+    from ..browsers import launch  # Playwright's Chromium, AUTOAPPLY_CHROMIUM, or the installed Chrome or Edge
+    browser = launch(p, headless=headless)
     ctx = browser.new_context(viewport={"width": 1280, "height": 1600})
     page = ctx.new_page()
     page.set_default_timeout(8000)

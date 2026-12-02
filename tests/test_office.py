@@ -21,11 +21,8 @@ def clean(monkeypatch):
     for v in ("AUTOAPPLY_SOFFICE", "AUTOAPPLY_OFFICE_DIR"):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setattr(office.shutil, "which", lambda n: None)
-    monkeypatch.setattr(office, "_candidates", lambda home: [] if home is None else office.__dict__["_real"](home))
+    monkeypatch.setattr(office, "_candidates", lambda: [])
     return monkeypatch
-
-
-office._real = office._candidates  # the real list, for the app-folder cases
 
 
 def test_named_program_wins(tmp_path, clean):
@@ -61,13 +58,13 @@ def test_the_apps_own_copy_comes_first(tmp_path, clean):
 @pytest.mark.skipif(os.name == "nt", reason="the Mac list, built with POSIX paths")
 def test_mac_install_folders(monkeypatch):
     monkeypatch.setattr(office.sys, "platform", "darwin")
-    assert Path("/Applications/LibreOffice.app/Contents/MacOS/soffice") in office._candidates(None)
+    assert Path("/Applications/LibreOffice.app/Contents/MacOS/soffice") in office._candidates()
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows paths")
 def test_windows_install_folders(monkeypatch):
     monkeypatch.setenv("ProgramFiles", r"C:\Program Files")
-    assert Path(r"C:\Program Files\LibreOffice\program\soffice.exe") in office._candidates(None)
+    assert Path(r"C:\Program Files\LibreOffice\program\soffice.exe") in office._candidates()
 
 
 def test_mac_app_gets_a_fonts_file(tmp_path, monkeypatch):
@@ -171,3 +168,18 @@ def test_download_says_why_it_cant(tmp_path, monkeypatch):
 def test_pins_are_full_checksums():
     for path, sha in office.PINNED.values():
         assert len(sha) == 64 and int(sha, 16) >= 0 and "{v}" in path
+
+
+def test_download_ignores_a_system_copy(tmp_path, monkeypatch):
+    # An older LibreOffice in /Applications or Program Files is not the app's own: the pinned one is still fetched,
+    # and a failed unpack is not hidden by the system copy.
+    system = _exe(tmp_path / "Applications" / "LibreOffice.app" / "Contents" / "MacOS" / "soffice")
+    monkeypatch.setattr(office, "_candidates", lambda: [system])
+    monkeypatch.setattr(office.sys, "platform", "darwin")
+    monkeypatch.setattr(office, "platform_key", lambda: "mac-arm64")
+    fetched = []
+    monkeypatch.setattr(office, "_fetch", lambda u, to, want, progress: fetched.append(u) or True)
+    monkeypatch.setattr(office, "_unpack_mac", lambda f, dest: None)  # unpacks nothing
+    with pytest.raises(office.DownloadError, match="isn't where it should be"):
+        office.download(tmp_path / "office")
+    assert len(fetched) == 1

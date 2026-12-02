@@ -25,25 +25,28 @@ def lo_profile_dir() -> Path:
     return Path(tempfile.gettempdir()) / f"lo-profile-{who}"
 
 
-def _candidates(home: Path | None) -> list[Path]:
+def _own(home: Path) -> list[Path]:
+    """Where the program sits in the app's own copy (only inside `home`)."""
+    if sys.platform == "darwin":
+        return [home / "LibreOffice.app" / "Contents" / "MacOS" / "soffice"]
+    if os.name == "nt":
+        return [home / "program" / "soffice.exe", *home.glob("*/program/soffice.exe")]
+    return [home / "program" / "soffice"]
+
+
+def _candidates() -> list[Path]:
     """Where an installed LibreOffice's program sits, most likely first, for this system."""
     out: list[Path] = []
     if sys.platform == "darwin":
-        if home:
-            out.append(home / "LibreOffice.app" / "Contents" / "MacOS" / "soffice")
         out += [Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
                 Path.home() / "Applications" / "LibreOffice.app" / "Contents" / "MacOS" / "soffice"]
     elif os.name == "nt":
-        if home:
-            out += [home / "program" / "soffice.exe", *home.glob("*/program/soffice.exe")]
         for var in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
             base = os.environ.get(var)
             if base:
                 out += [Path(base) / "LibreOffice" / "program" / "soffice.exe",
                         Path(base) / "Programs" / "LibreOffice" / "program" / "soffice.exe"]
     else:
-        if home:
-            out.append(home / "program" / "soffice")
         out += [Path("/usr/bin/soffice"), Path("/usr/lib/libreoffice/program/soffice"),
                 Path("/opt/libreoffice/program/soffice")]
     return out
@@ -62,13 +65,13 @@ def find() -> str | None:
         return named if Path(named).is_file() else None
     h = home()
     if h:  # the app's own copy first: it is the version the app was tested with
-        for p in _candidates(h)[:2]:
+        for p in _own(h):
             if p.is_file():
                 return str(p)
     found = shutil.which("soffice") or shutil.which("libreoffice")
     if found:
         return found
-    for p in _candidates(None):
+    for p in _candidates():
         if p.is_file():
             return str(p)
     return None
@@ -206,7 +209,7 @@ def download(dest: Path | None = None, progress=None) -> str:
     key = platform_key()
     if key is None:
         raise DownloadError("this computer gets LibreOffice from its own package manager")
-    for p in _candidates(dest)[:2]:
+    for p in _own(dest):
         if p.is_file():
             return str(p)
     dest.mkdir(parents=True, exist_ok=True)
@@ -220,7 +223,7 @@ def download(dest: Path | None = None, progress=None) -> str:
     except (subprocess.SubprocessError, OSError) as e:
         raise DownloadError(f"LibreOffice was downloaded but couldn't be unpacked: {e}") from e
     shutil.rmtree(part, ignore_errors=True)
-    for p in _candidates(dest)[:2]:
+    for p in _own(dest):
         if p.is_file():
             return str(p)
     raise DownloadError("LibreOffice was unpacked but its program isn't where it should be")

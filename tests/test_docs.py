@@ -289,3 +289,19 @@ def test_a_different_role_at_the_same_place_is_not_guessed():
         r.block("Software Engineer | Northeastern University, SAIL")   # two roles there, neither close
     with pytest.raises(SpecError, match="No experience heading"):
         r.block("Chief Marketing Officer | palStack.io")              # one role there, but not this one
+
+
+def test_libreoffice_profile_folder_works_without_getuid(monkeypatch):
+    # Windows has no os.getuid: making a PDF must not crash there (desktop app spike, 2026-12-02).
+    import os
+    unix = docs.lo_profile_dir()
+    assert unix.name == f"lo-profile-{os.getuid()}"  # unchanged on Mac and Linux: the existing profile is reused
+    monkeypatch.delattr(os, "getuid")
+    monkeypatch.setenv("USERNAME", "Jo Rivera")
+    assert docs.lo_profile_dir().name == "lo-profile-Jo Rivera"
+
+
+def test_setup_uses_the_shared_profile_folder():
+    from pathlib import Path
+    src = (Path(docs.__file__).parent / "setup.py").read_text()
+    assert "getuid" not in src and "lo_profile_dir()" in src

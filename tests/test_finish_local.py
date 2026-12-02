@@ -158,3 +158,12 @@ def test_no_browser_message(tmp_path, base_url, pdfs, monkeypatch):
 def test_the_box_wins_when_both_are_set(tmp_path):
     s = Sessions(finish_here.Box("127.0.0.1"), Local(tmp_path / "prof"))
     assert s.local is None and s.status()["local"] is False
+
+
+def test_the_agent_may_not_touch_the_profile():
+    import json
+    from pathlib import Path
+    root = Path(finish_here.__file__).resolve().parent.parent
+    deny = json.loads((root / ".claude" / "settings.json").read_text())["permissions"]["deny"]
+    assert "Read(data/browser-profile/**)" in deny and "Edit(data/browser-profile/**)" in deny
+    assert "data/browser-profile/" in (root / "AGENTS.md").read_text()

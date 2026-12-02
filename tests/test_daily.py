@@ -458,3 +458,12 @@ def test_morning_run_checks_forms_instead_of_filling_them():
     fills = re.findall(r"`autoapply fill [^`]*`", text)
     assert fills and all("--check" in f or "--prep-only" in f for f in fills), fills
 
+
+def test_file_deny_rules_are_edit_rules():
+    """Claude Code matches file paths only against Edit(path) rules, which cover every file-editing tool: a Write(path)
+    rule is ignored with a warning (seen 2026-12-02). Keep the code and .claude/ closed with Edit rules."""
+    import json
+    from pathlib import Path
+    deny = json.loads((Path(__file__).resolve().parent.parent / ".claude" / "settings.json").read_text())["permissions"]["deny"]
+    assert not [r for r in deny if r.startswith("Write(")]
+    assert {"Edit(autoapply/**)", "Edit(.claude/**)"} <= set(deny)

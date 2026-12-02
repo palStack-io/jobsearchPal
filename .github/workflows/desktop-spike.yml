@@ -1,0 +1,134 @@
+name: desktop-spike
+# THROWAWAY (Phase 0 of the desktop app, 2026-12-02). Runs only on the spike branch, never on main or PRs.
+# Each step answers one spike question and writes its result to results/; the job uploads that folder.
+on:
+  push:
+    branches: [spike/desktop-phase0]
+permissions:
+  contents: read
+env:
+  CLAUDE_VER: "2.1.331"
+  LO_VER: "26.8.3"
+  PW_VER: "1.64.1"
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          python -m pip install -q pyinstaller "playwright==$env:PW_VER" pypdf python-docx pywinpty
+          python -m pip install -q -e .
+          New-Item -ItemType Directory -Force results | Out-Null
+          "git: $(git --version); bash: $((Get-Command bash).Source)" | Tee-Object results/win-tools.txt
+      - name: (a) pinned Claude Code, the shim from Git Bash and from cmd
+        continue-on-error: true
+        run: |
+          $h = "C:\Users\jsp tester $([char]0xE4)"; New-Item -ItemType Directory -Force "$h\bin" | Out-Null
+          python spikes/desktop/get_claude.py $env:CLAUDE_VER win32-x64 "$h\bin\claude.exe" | Tee-Object results/win-a.txt
+          & "$h\bin\claude.exe" --version 2>&1 | Tee-Object -Append results/win-a.txt
+          $py = (Get-Command python).Source
+          Set-Content -Encoding ascii "$h\bin\autoapply.cmd" "@`"$py`" -m autoapply.cli %*"
+          # Git Bash does not try .cmd for a bare name: the shim needs a sh script too.
+          [IO.File]::WriteAllText("$h\bin\autoapply", "#!/bin/sh`nexec `"$($py -replace '\\','/')`" -m autoapply.cli `"`$@`"`n")
+          $env:PATH = "$h\bin;$env:PATH"
+          "--- cmd: autoapply --help" | Tee-Object -Append results/win-a.txt
+          cmd /c "autoapply --help" 2>&1 | Select-Object -First 3 | Tee-Object -Append results/win-a.txt
+          "--- Git Bash: autoapply --help (sh shim)" | Tee-Object -Append results/win-a.txt
+          bash -c "autoapply --help 2>&1 | head -3" 2>&1 | Tee-Object -Append results/win-a.txt
+          "--- Git Bash, .cmd only (sh shim removed)" | Tee-Object -Append results/win-a.txt
+          Remove-Item "$h\bin\autoapply"
+          bash -c "autoapply --help 2>&1 | head -3; echo rc=`$?" 2>&1 | Tee-Object -Append results/win-a.txt
+          "--- claude -p without a sign-in (finds Git Bash? what does it say?)" | Tee-Object -Append results/win-a.txt
+          $env:USERPROFILE = $h
+          & "$h\bin\claude.exe" -p "say ok" --strict-mcp-config 2>&1 | Select-Object -First 5 | Tee-Object -Append results/win-a.txt
+      - name: (c) setup-token under ConPTY
+        continue-on-error: true
+        run: |
+          $h = "C:\Users\jsp tester $([char]0xE4)"; $env:USERPROFILE = $h
+          python spikes/desktop/pty_token_win.py "$h\bin\claude.exe" 2>&1 | Tee-Object results/win-c.txt
+      - name: (b) PyInstaller + Playwright, Defender
+        continue-on-error: true
+        run: |
+          pyinstaller -y --log-level WARN --onedir --windowed --name "jsp spike" --collect-data playwright --collect-binaries playwright --distpath build-spike/dist --workpath build-spike/work --specpath build-spike spikes/desktop/hello.py
+          "size MB: $([math]::Round((Get-ChildItem -Recurse 'build-spike/dist/jsp spike' | Measure-Object Length -Sum).Sum/1MB))" | Tee-Object results/win-b.txt
+          $p = Start-Process -FilePath "build-spike/dist/jsp spike/jsp spike.exe" -NoNewWindow -Wait -PassThru -RedirectStandardOutput results/win-b-run.txt -RedirectStandardError results/win-b-err.txt
+          "exit $($p.ExitCode)" | Tee-Object -Append results/win-b.txt
+          Get-Content results/win-b-run.txt, results/win-b-err.txt | Tee-Object -Append results/win-b.txt
+          Get-MpComputerStatus | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion | Format-List | Out-String | Tee-Object -Append results/win-b.txt
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\build-spike\dist" -DisableRemediation 2>&1 | Tee-Object -Append results/win-b.txt
+      - name: (d) pinned LibreOffice, unpacked without installing, 10 resumes
+        continue-on-error: true
+        run: |
+          $u = "https://download.documentfoundation.org/libreoffice/stable/$env:LO_VER/win/x86_64/LibreOffice_$($env:LO_VER)_Win_x86-64.msi"
+          $t = Measure-Command { Invoke-WebRequest $u -OutFile lo.msi }
+          $want = ((Invoke-WebRequest "$u.sha256").Content -split '\s+')[0]
+          $got = (Get-FileHash lo.msi -Algorithm SHA256).Hash.ToLower()
+          "download $([math]::Round($t.TotalSeconds))s sha_ok=$($want -eq $got)" | Tee-Object results/win-d.txt
+          $dest = "$env:LOCALAPPDATA\jsp spike $([char]0xE4)\lo"
+          $t = Measure-Command { Start-Process msiexec -ArgumentList "/a `"$PWD\lo.msi`" /qn TARGETDIR=`"$dest`"" -Wait }
+          "unpack $([math]::Round($t.TotalSeconds))s, MB $([math]::Round((Get-ChildItem -Recurse $dest | Measure-Object Length -Sum).Sum/1MB))" | Tee-Object -Append results/win-d.txt
+          $so = Get-ChildItem -Recurse $dest -Filter soffice.com | Select-Object -First 1
+          "soffice: $($so.FullName)" | Tee-Object -Append results/win-d.txt
+          python spikes/desktop/make_resumes.py "$PWD\resumes win" | Out-Null
+          python spikes/desktop/lo_convert.py $so.FullName "$PWD\resumes win" results/lo-win.json 2>&1 | Tee-Object -Append results/win-d.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-results
+          path: |
+            results/
+            resumes win/*.pdf
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          python -m pip install -q pyinstaller "playwright==$PW_VER" pypdf python-docx
+          mkdir -p results
+          { sw_vers; uname -m; xcode-select -p; } 2>&1 | tee results/mac-tools.txt
+      - name: (d) pinned LibreOffice with the fonts file, 10 resumes
+        continue-on-error: true
+        run: |
+          u=https://download.documentfoundation.org/libreoffice/stable/$LO_VER/mac/aarch64/LibreOffice_${LO_VER}_MacOS_aarch64.dmg
+          curl -fsSL -o lo.dmg "$u"
+          want=$(curl -fsSL "$u.sha256" | cut -d' ' -f1); got=$(shasum -a 256 lo.dmg | cut -d' ' -f1)
+          echo "sha_ok=$([ "$want" = "$got" ] && echo True || echo False)" | tee results/mac-d.txt
+          d="$HOME/Library/Application Support/jsp spike ä"; mkdir -p "$d"; m=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$m" lo.dmg -quiet && ditto "$m/LibreOffice.app" "$d/LibreOffice.app" && hdiutil detach "$m" -quiet
+          spctl -a -vv "$d/LibreOffice.app" 2>&1 | tee -a results/mac-d.txt
+          python spikes/desktop/make_resumes.py "resumes mac" >/dev/null
+          python spikes/desktop/fonts_conf.py "$d/LibreOffice.app/Contents/Resources/fonts/truetype" "$d/fonts.conf"
+          FONTCONFIG_FILE="$d/fonts.conf" python spikes/desktop/lo_convert.py "$d/LibreOffice.app/Contents/MacOS/soffice" "resumes mac" results/lo-mac.json 2>&1 | tee -a results/mac-d.txt
+      - name: (b) PyInstaller + Playwright, hardened runtime (ad-hoc)
+        continue-on-error: true
+        run: |
+          pyinstaller -y --log-level WARN --onedir --windowed --name "jsp spike" --collect-data playwright --collect-binaries playwright --distpath build-spike/dist --workpath build-spike/work --specpath build-spike spikes/desktop/hello.py
+          A="build-spike/dist/jsp spike.app"
+          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>com.apple.security.cs.allow-jit</key><true/></dict></plist>' > node.ent
+          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>com.apple.security.cs.disable-library-validation</key><true/></dict></plist>' > main.ent
+          find "$A" -type f -print0 | xargs -0 file | grep Mach-O | cut -d: -f1 | while read -r f; do codesign -f --options runtime -s - "$f" 2>/dev/null; done
+          codesign -f --options runtime --entitlements node.ent -s - "$A/Contents/Frameworks/playwright/driver/node"
+          codesign -f --options runtime --entitlements main.ent -s - "$A"
+          codesign --verify --deep --strict "$A" && echo verify_ok | tee results/mac-b.txt
+          du -sh "$A" | tee -a results/mac-b.txt
+          "$A/Contents/MacOS/jsp spike" 2>&1 | tail -3 | tee -a results/mac-b.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac-results
+          path: |
+            results/
+            resumes mac/*.pdf

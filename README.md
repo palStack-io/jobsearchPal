@@ -85,7 +85,7 @@ The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them
 ## How it works
 
 ```
-6:30am weekdays (cron or the Docker scheduler) ─► scripts/daily.sh, in short steps:
+6:30am weekdays (cron or the Docker scheduler) ─► autoapply daily, in short steps:
   no AI:     autoapply sync-email (a small model sorts the emails) · autoapply find (boards, job sites)
   light model, one fresh session each (prompts/stages/):
     ├─ prep      interviews ─► prep pack: reported questions with sources, your stories

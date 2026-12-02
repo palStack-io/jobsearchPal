@@ -611,21 +611,13 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(safe_next(back) or "/", status_code=303)
 
     def run_state() -> dict | None:
-        """The run going right now, from daily.sh's lock and progress line; None when nothing runs."""
-        import fcntl
-        lock = settings.data_dir / "daily" / ".lock"
-        if not lock.exists():
+        """The run going right now, from the run's lock and progress line; None when nothing runs."""
+        from . import runlock
+        if not runlock.held(settings.data_dir / "daily" / ".lock"):
             return None
-        with open(lock) as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(f, fcntl.LOCK_UN)
-                return None  # nobody holds it
-            except OSError:
-                pass
         try:
             started, trigger, step = (settings.data_dir / "daily" / ".running").read_text().strip().split("\t", 2)
-            at = datetime.fromisoformat(started).strftime("%-I:%M %p").lower()
+            at = datetime.fromisoformat(started).strftime("%I:%M %p").lstrip("0").lower()  # no %-I: Windows lacks it
         except (OSError, ValueError):
             started, trigger, step, at = "", "", "", ""
         return {"at": at, "trigger": trigger, "step": step, "label": step_label(step)}

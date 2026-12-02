@@ -85,7 +85,10 @@ run_stage() {
   else
     # --strict-mcp-config: no MCP servers. The account's claude.ai connectors (Docs, Sheets, Slack...) otherwise load
     # into every step and ride along on every turn; the run only needs the built-in tools (11/10).
+    # --settings: claude -p ignores .claude/settings.json's allow list in a folder nobody trusted interactively (an
+    # install signed in with the Setup page's token never was), so every step was refused (12/02). Passed, it counts.
     line=$(claude -p "$(autoapply daily-prompt "$stage" $job)" ${model:+--model "$model"} \
+      --settings "$PWD/.claude/settings.json" \
       --permission-mode acceptEdits --max-turns "$turns" --strict-mcp-config \
       --output-format json < /dev/null | autoapply log-daily claude "$model" "$via" --stage "$stage") || ok=0
   fi

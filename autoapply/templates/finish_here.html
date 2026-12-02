@@ -18,6 +18,7 @@
  <div class="fh-bar">
   <p class="fh-status" id="fh-status" role="status" aria-live="polite">
    {%- if state in ('starting', 'filling') %}Filling in the form…
+   {%- elif state == 'ready' and local %}It's open in {{ st.browser or 'Chrome' }} on this computer. Answer the captcha or code there, check it, and press Submit on the site.
    {%- elif state == 'ready' %}It's filled in. Answer the captcha or code, check it, and press Submit on the site.
    {%- elif state == 'sent' %}Sent. That's one more door you knocked on.
    {%- elif state == 'error' %}{{ st.error or "We lost the browser. Try again in a moment." }}
@@ -56,7 +57,7 @@
   <button class="btn" type="submit">Type it in</button>
   <small>Click the field on the form first. It types into whichever field is selected.</small>
  </form>
- <div class="fh-screen" id="fh-screen" aria-label="The application form, in the browser on your server"></div>
+ {% if not local %}<div class="fh-screen" id="fh-screen" aria-label="The application form, in the browser on your server"></div>{% endif %}
  {% if here and st.unanswered %}
  <div class="fh-left"><h2>It couldn't answer these</h2>
   <ul>{% for q in st.unanswered %}<li>{{ q }}</li>{% endfor %}</ul></div>
@@ -90,10 +91,12 @@
 </style>
 {% if live %}
 <script type="module">
-import RFB from "/static/novnc/core/rfb.js";
+const LOCAL = {{ 'true' if local else 'false' }};  // the form is in a window on this computer: no live picture here
+const RFB = LOCAL ? null : (await import("/static/novnc/core/rfb.js")).default;
 const card = document.querySelector(".fh"), status = document.getElementById("fh-status");
 let rfb = null, last = card.dataset.state;
 function connect() {
+  if (LOCAL) return;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   rfb = new RFB(document.getElementById("fh-screen"), `${proto}//${location.host}/finish-here/vnc`);
   rfb.scaleViewport = true;

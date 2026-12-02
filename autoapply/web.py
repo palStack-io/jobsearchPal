@@ -1498,6 +1498,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import finish_here
         box = finish_here.box_from(settings)
         if not box:
+            if finish_here.local_from(settings):  # this computer's own Chrome window (the desktop app)
+                return {**finish_here.local_health(), "local": True, "app_version": _app_version()}
             return None
         h = finish_here.health(box, timeout=1.5, with_version=with_version) if health_check else {"ok": False, "version": "", "error": ""}
         return {**h, "app_version": _app_version()}
@@ -1638,13 +1640,14 @@ def make_app(settings, db: DB) -> FastAPI:
 
     # ---- Finish it here: the form filled in the browser on this server, finished from any browser ----
     from . import finish_here
-    _box = finish_here.box_from(settings)
-    app.state.finish_sessions = finish_here.Sessions(_box) if _box else None
+    _box, _local = finish_here.box_from(settings), finish_here.local_from(settings)
+    app.state.finish_sessions = finish_here.Sessions(_box, _local) if (_box or _local) else None
     from . import remake as _remake
     app.state.remaker = _remake.Remaker()
 
     def _sessions():
-        if not finish_here.box_from(settings) or app.state.finish_sessions is None:
+        on = finish_here.box_from(settings) or finish_here.local_from(settings)
+        if not on or app.state.finish_sessions is None:
             raise HTTPException(404)
         return app.state.finish_sessions
 
@@ -1710,7 +1713,8 @@ def make_app(settings, db: DB) -> FastAPI:
     def finish_here_page(job_id: str, busy: int = 0):
         st = _sessions().status()
         job, _, _ = load(job_id)
-        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id)
+        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id,
+                    local=getattr(app.state.finish_sessions, "local", None) is not None)
 
     proof_root = settings.data_dir / "proof"
 

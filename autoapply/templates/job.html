@@ -55,7 +55,7 @@
    <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
   <span class="sep" aria-hidden="true"></span>
   {% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
-  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form in the browser on your server while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
+  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form {{ 'in ' ~ (finish_box.browser or 'Chrome') ~ ' on this computer' if finish_box.local else 'in the browser on your server' }} while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
  </div>
  {% elif job.status != 'submitted' %}<div class="act">
   <button class="btn" name="action" value="refill" title="Save your edits and fill the form again">Save and refill</button>
@@ -89,7 +89,7 @@
  <p class="why">{{ handoff }}</p>
  {% else %}<details class="finish-opt"><summary><b>Finish it yourself instead</b> <span class="muted">· the form opens filled in, and you press Submit there</span></summary>
  {% endif %}
- {% if finish_box and not here_ok %}<p class="ink2">The browser on your server isn't answering, so use your Mac for now.</p>{% endif %}
+ {% if finish_box and not here_ok %}<p class="ink2">{% if finish_box.local %}{{ finish_box.error }}{% else %}The browser on your server isn't answering, so use your Mac for now.{% endif %}</p>{% endif %}
  <ol class="steps">
   <li>On your Mac, open Terminal and run:
    <div class="cmd"><code>autoapply-finish {{ job.id }}</code>

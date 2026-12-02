@@ -146,11 +146,18 @@ def make_app(settings, db: DB) -> FastAPI:
     from . import guide as _guide
     app.include_router(_guide.router(settings, db, read_only=lambda: demo.ON))  # first-run guidance (2026-12-02)
 
+    from . import localguard
+    local_only = localguard.on(settings.raw)
+
     @app.middleware("http")
     async def gate(request: Request, call_next):
         # Sign-in is required everywhere once the account exists, and the account is created first.
         from urllib.parse import quote
         path = request.url.path
+        if local_only:  # the desktop app: this computer only (DNS rebinding, forms posted from other sites)
+            why = localguard.refuse(request.method, request.headers.get("host"), request.headers.get("origin"))
+            if why:
+                return HTMLResponse(why, status_code=403)
         if demo.ON:  # public demo: no sign-in, and only the posts that stay inside the demo's own database
             if path in demo.NO_PAGES:
                 return RedirectResponse("/", status_code=303)
@@ -1629,6 +1636,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import vnc_relay
         if not auth.valid_cookie(auth.load(settings.data_dir), ws.cookies.get(auth.COOKIE)):
             return await ws.close(code=4401)
+        if local_only and localguard.refuse("GET", ws.headers.get("host"), None):
+            return await ws.close(code=4403)
         origin = urlsplit(ws.headers.get("origin") or "").netloc
         if not origin or origin != ws.headers.get("host"):
             return await ws.close(code=4403)

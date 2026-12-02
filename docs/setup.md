@@ -201,6 +201,9 @@ by hand, so either way works; keys it saves go to `data/secrets.json` (owner-onl
 
 - **Dashboard:** port 8787 on `127.0.0.1` by default. Add `BIND=<your Tailscale IP>` to `.env` to
   reach it from your phone.
+  On a computer only you use, `local_only: true` under `review:` in `config.yaml` (or `AUTOAPPLY_LOCAL_ONLY=1`) makes
+  the dashboard answer only to `127.0.0.1`/`localhost` and refuse changes posted from other sites. Leave it off when
+  you reach the dashboard by another name (Tailscale, a proxy).
 - **Schedule:** `DAILY_AT=06:30`, `DAILY_DAYS=1-5` and `TZ=America/New_York` in `.env` (these are
   the defaults). Output goes to `data/cron.log` as before.
   With **Coach checks in** on (Settings > Daily run), the same scheduler also runs the evening check-in at the time

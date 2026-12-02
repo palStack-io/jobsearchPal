@@ -7,21 +7,21 @@
 {% set cur = weeks|selectattr('current')|first if weeks else none %}
 {% set open_tasks = tasks|rejectattr('done')|selectattr('due')|sort(attribute='due')|list %}
 <section class="card thisweek" aria-label="This week" data-guide="ws-week">
- <div class="tw-main"><div class="lbl">This week{% if cur %} · {{ cur.start.strftime("%b %-d") }} – {{ cur.end.strftime("%b %-d") }}{% endif %}</div>
+ <div class="tw-main"><div class="lbl">This week{% if cur %} · {{ nopad(cur.start, "%b %-d") }} – {{ nopad(cur.end, "%b %-d") }}{% endif %}</div>
   <div class="num">{{ cur.count if cur else 0 }}<small> / {{ floor }} activities</small></div>
   <div class="meter {% if cur and cur.count >= floor %}ok{% endif %}"><span style="width:{{ [100, (100 * (cur.count if cur else 0) / (floor or 1))|round]|min }}%"></span></div>
   <div class="sub">{% if cur and cur.count >= floor %}Minimum met for this week.{% else %}{{ floor - (cur.count if cur else 0) }} more needed{% if cur %} by Saturday ({{ (cur.end - today).days }} day{{ '' if (cur.end - today).days == 1 else 's' }} left){% endif %}.{% endif %}</div></div>
  <div class="tw-side">{% if open_tasks %}<div class="lbl">Next deadline</div><div class="t">{{ open_tasks[0].title }}</div>
-   <div class="sub">{% set dd = (open_tasks[0].due|string)[:10] %}{% set left = (strptime(dd) - today).days %}{{ strptime(dd).strftime("%a %b %-d") }}{% if left > 1 %}, in {{ left }} days{% elif left == 1 %}, tomorrow{% elif left == 0 %}, today{% else %}, overdue{% endif %}{% if open_tasks|length > 1 %} · {{ open_tasks|length - 1 }} more below{% endif %}</div>
+   <div class="sub">{% set dd = (open_tasks[0].due|string)[:10] %}{% set left = (strptime(dd) - today).days %}{{ nopad(strptime(dd), "%a %b %-d") }}{% if left > 1 %}, in {{ left }} days{% elif left == 1 %}, tomorrow{% elif left == 0 %}, today{% else %}, overdue{% endif %}{% if open_tasks|length > 1 %} · {{ open_tasks|length - 1 }} more below{% endif %}</div>
   {% else %}<div class="lbl">Next deadline</div><div class="sub">None yet. Add seminars, RESEA meetings or documents below.</div>{% endif %}
   {% if cur %}<a class="btn sm" href="/dua/{{ cur.start.isoformat() }}.zip">Download this week's proof</a>{% endif %}</div>
 </section>
 {% macro week_card(w, first) %}<section class="card {% if not first %}mt{% endif %}">
- <h2><span>{{ w.start.strftime("%b %-d") }} – {{ w.end.strftime("%b %-d, %Y") }}{% if w.current %} <span class="pill filled" style="margin-left:6px">this week</span>{% endif %}
+ <h2><span>{{ nopad(w.start, "%b %-d") }} – {{ nopad(w.end, "%b %-d, %Y") }}{% if w.current %} <span class="pill filled" style="margin-left:6px">this week</span>{% endif %}
    <span class="pill {{ 'submitted' if w.count >= floor else 'waiting' }}" style="margin-left:6px">{{ w.count }} / {{ floor }} activities</span></span>
   <a class="btn sm" href="/dua/{{ w.start.isoformat() }}.zip">Download proof (.zip)</a></h2>
  <table><thead><tr><th>Date</th><th class="hide-sm">Activity</th><th>Company</th><th class="hide-sm">Position</th><th>Result</th><th>Proof</th></tr></thead><tbody>
- {% for r in w.rows %}<tr><td class="ink2" style="white-space:nowrap">{{ r.date.strftime("%a %-m/%-d") }}</td><td class="hide-sm">{{ r.type }}{% if not r.counts %} <span class="muted">(not counted)</span>{% endif %}</td>
+ {% for r in w.rows %}<tr><td class="ink2" style="white-space:nowrap">{{ nopad(r.date, "%a %-m/%-d") }}</td><td class="hide-sm">{{ r.type }}{% if not r.counts %} <span class="muted">(not counted)</span>{% endif %}</td>
   <td><b style="font-weight:600">{{ co(r.company) }}</b></td><td class="hide-sm ink2">{{ r.position }}</td><td><span class="pill {{ r.result|lower|pillcls }}" style="text-transform:none">{{ (r.result|lower|label)|capitalize }}</span></td>
   <td>{% for p in r.proof %}<a href="/proof/{{ w.start.isoformat() }}/{{ p.split('/')[-1] }}" target="_blank">{{ 'screenshot' if p.endswith('.png') else 'email' }}</a>{% if not loop.last %}, {% endif %}{% else %}<span class="muted" title="No saved email or screenshot for this one">—</span>{% endfor %}</td></tr>{% endfor %}
  </tbody></table></section>{% endmacro %}
@@ -42,7 +42,7 @@
 <section class="card" id="claim"><h2><span>Your claim</span>{% if runway %}<span class="count">week {{ runway.week_no }}</span>{% endif %}</h2>
  {% if runway %}<div class="runway"><div class="num">{{ runway.left }}<small> of {{ runway.allowed }} weeks left</small></div>
   <div class="meter" role="img" aria-label="{{ runway.allowed - runway.left }} of {{ runway.allowed }} weeks used"><span style="width:{{ runway.pct }}%"></span></div>
-  <div class="sub">Runs out around {{ runway.ends.strftime("%b %-d, %Y") }}{% if runway.remaining_money %} · about ${{ "{:,}".format(runway.remaining_money) }} left{% endif %}.
+  <div class="sub">Runs out around {{ nopad(runway.ends, "%b %-d, %Y") }}{% if runway.remaining_money %} · about ${{ "{:,}".format(runway.remaining_money) }} left{% endif %}.
    {% if runway.waiting %} The first week is an unpaid waiting week.{% endif %} An estimate from what you entered; your agency's balance is the real one.</div></div>
  {% else %}<p class="muted" style="margin:0 0 10px">Add your claim's details to see how many weeks you have left and get a reminder on your claim day. They're on your monetary determination letter.</p>{% endif %}
  <form method="post" action="/dua/claim" class="claim-form"><div class="grid g11">

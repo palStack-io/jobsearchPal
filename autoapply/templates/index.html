@@ -18,10 +18,10 @@
    <h1 id="hello">{{ greet.title }}</h1>
    {% if celebrate and celebrate.kind not in ('week', 'milestone') %}<p class="hello-line cel-{{ celebrate.kind }}" role="status"><b>{{ celebrate.title }}.</b> {{ celebrate.line }}</p>
    {% else %}<p class="hello-line">{{ greet.line }}</p>{% endif %}
-   {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ strptime(greet.market.checked).strftime("%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
+   {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ nopad(strptime(greet.market.checked), "%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
   </div>
   <div class="welcome-row">
-   <div class="sub">{{ s.today.strftime("%a, %b %-d") }} · {{ s.new_count }} new role{{ '' if s.new_count == 1 else 's' }} · {{ s.ready|length }} ready for you</div>
+   <div class="sub">{{ nopad(s.today, "%a, %b %-d") }} · {{ s.new_count }} new role{{ '' if s.new_count == 1 else 's' }} · {{ s.ready|length }} ready for you</div>
    <div class="ph-acts">{% if running %}<a class="running" role="status" href="/runs" title="See what it's doing"><i aria-hidden="true"></i>Running{% if running.at %} since {{ running.at }}{% endif %}{% if running.label %} · {{ running.label }}{% endif %}</a>
   <script>setTimeout(()=>location.reload(),20000)</script>
  {% else %}<form method="post" action="/run" class="runnow" onsubmit="this.querySelector('button').disabled=true">

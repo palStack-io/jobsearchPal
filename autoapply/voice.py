@@ -11,6 +11,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from .datefmt import nopad
+
 # (key, label, what the agent is told, a sample line shown on the page)
 TONES = [
     ("plain", "Plain and direct", "Plain and direct: short sentences, no warm-up, say what I did and what I'd do.",
@@ -151,7 +153,7 @@ def recent(data_dir: Path, n: int = 3) -> list[dict]:
             continue
         out.append({"company": d.get("company") or p.parent.name, "opening": paras[0],
                     "words": sum(len(x.split()) for x in paras), "paragraphs": len(paras),
-                    "at": datetime.fromtimestamp(p.stat().st_mtime).strftime("%b %-d")})
+                    "at": nopad(datetime.fromtimestamp(p.stat().st_mtime), "%b %-d")})
         if len(out) >= n:
             break
     return out

@@ -19,6 +19,7 @@ from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
 from . import stats
+from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
 
@@ -31,12 +32,13 @@ def _planner_checked() -> str:
     try:
         from . import next_steps
         d = next_steps.load_facts().get("checked") or ""
-        return datetime.strptime(d, "%Y-%m-%d").strftime("%B %-d, %Y") if d else ""
+        return nopad(datetime.strptime(d, "%Y-%m-%d"), "%B %-d, %Y") if d else ""
     except Exception:  # a broken rules file must not take the whole app down
         return ""
 
 
 env.globals["planner_checked"] = _planner_checked()
+env.globals["nopad"] = nopad
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company
 # "confirmed" (the stored kind) read as a confirmed interview; it only means the application was received.
@@ -57,8 +59,8 @@ def _dayname(iso: str, today: str) -> str:
         return str(iso or "")
     n = (d - t).days
     if n < 0:
-        return d.strftime("%b %-d")
-    return "Today" if n == 0 else "Tomorrow" if n == 1 else d.strftime("%a") if n < 7 else d.strftime("%b %-d")
+        return nopad(d, "%b %-d")
+    return "Today" if n == 0 else "Tomorrow" if n == 1 else d.strftime("%a") if n < 7 else nopad(d, "%b %-d")
 
 
 env.filters["dayname"] = _dayname
@@ -625,7 +627,7 @@ def make_app(settings, db: DB) -> FastAPI:
                 pass
         try:
             started, trigger, step = (settings.data_dir / "daily" / ".running").read_text().strip().split("\t", 2)
-            at = datetime.fromisoformat(started).strftime("%-I:%M %p").lower()
+            at = nopad(datetime.fromisoformat(started), "%-I:%M %p").lower()
         except (OSError, ValueError):
             started, trigger, step, at = "", "", "", ""
         return {"at": at, "trigger": trigger, "step": step, "label": step_label(step)}
@@ -1912,7 +1914,7 @@ def make_app(settings, db: DB) -> FastAPI:
         pr.save()
         if verb == "test" and name in PROVIDERS:
             r = await run_in_threadpool(classify.test_source, name, pr)
-            d.setdefault("tests", {})[name] = {**r, "at": datetime.now().strftime("%b %-d, %-I:%M %p"), "model": pr.model(name)}
+            d.setdefault("tests", {})[name] = {**r, "at": nopad(datetime.now(), "%b %-d, %-I:%M %p"), "model": pr.model(name)}
             pr.save()
             msg = ""
         elif verb == "skills" and name in ("build", "tag"):
@@ -1970,7 +1972,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import benefits
         rows = sorted((t for t in benefits.tasks(db) if t["kind"] == "next_step"), key=lambda t: t["due"] or "9999")[:limit]
         for t in rows:
-            t["when"] = datetime.strptime(t["due"], "%Y-%m-%d").strftime("%a, %b %-d") if t["due"] else "Any time"
+            t["when"] = nopad(datetime.strptime(t["due"], "%Y-%m-%d"), "%a, %b %-d") if t["due"] else "Any time"
         return rows
 
     def _situation_answers(f, door: str) -> dict:

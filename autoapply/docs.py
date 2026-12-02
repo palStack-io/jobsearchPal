@@ -23,11 +23,7 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
-import os
 import re
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 
 import docx
@@ -410,25 +406,13 @@ def _cover(base: Path, spec: dict, company: str, today: dt.date, color: RGBColor
 
 # ---------- PDF ----------
 
-def lo_profile_dir() -> Path:
-    """LibreOffice's own profile folder. A user id with no home (Docker) can't make one in the home folder, so it goes in
-    the temp folder, named for the user. Windows has no os.getuid: the user name there (its temp folder is per user)."""
-    who = os.getuid() if hasattr(os, "getuid") else (os.environ.get("USERNAME") or "user")
-    return Path(tempfile.gettempdir()) / f"lo-profile-{who}"
+from .office import lo_profile_dir  # noqa: E402,F401  (kept here: older callers import it from docs)
 
 
 def to_pdf(path: Path) -> Path | None:
     """LibreOffice conversion next to the .docx. None when LibreOffice isn't installed or fails."""
-    soffice = shutil.which("soffice") or shutil.which("libreoffice")
-    if not soffice:
-        return None
-    try:
-        subprocess.run([soffice, f"-env:UserInstallation={lo_profile_dir().as_uri()}", "--headless", "--convert-to", "pdf",
-                        "--outdir", str(path.parent), str(path)], capture_output=True, timeout=180, check=True)
-    except (subprocess.SubprocessError, OSError):
-        return None
-    out = path.with_suffix(".pdf")
-    return out if out.exists() else None
+    from . import office
+    return office.convert(path)
 
 
 def pdf_pages(path: Path) -> int:

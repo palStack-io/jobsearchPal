@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from docx import Document
 
-from autoapply import config, resumecheck, resumereview, resumewording
+from autoapply import config, office, resumecheck, resumereview, resumewording
 from autoapply.db import DB
 from web_client import client
 
@@ -49,7 +49,7 @@ def fresh(tmp_path, monkeypatch):
     s = config.load(str(tmp_path / "config.yaml"), allow_example=True)
     db = DB(s.data_dir / "t.db")
     from autoapply import setup
-    monkeypatch.setattr(setup.shutil, "which", lambda n: None)
+    monkeypatch.setattr(office, "find", lambda: None)
     monkeypatch.setattr(setup, "agent_ready", lambda *a, **k: {"done": False})
     monkeypatch.setattr(resumereview, "available", lambda *a, **k: (True, ""))
     monkeypatch.setattr(resumereview, "estimate_now", lambda *a, **k: 40000)

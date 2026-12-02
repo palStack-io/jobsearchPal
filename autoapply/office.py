@@ -115,3 +115,112 @@ def convert(docx: Path, outdir: Path | None = None, soffice: str | None = None) 
         return None
     out = outdir / (docx.stem + ".pdf")
     return out if out.exists() else None
+
+
+# ---------- the app's own copy: a pinned download -----------------------------------------------------------------
+
+VERSION = "26.8.3"
+_FULL = "26.8.3.1"  # the archive folder's name for the same files, once a newer release replaces it on the mirrors
+PINNED = {  # (platform key) -> (file name, sha256 from The Document Foundation's .sha256 files, checked 2026-12-02)
+    "mac-arm64": ("mac/aarch64/LibreOffice_{v}_MacOS_aarch64.dmg",
+                  "66524a2350123ab7dfd48c76be86f3e8e371fb2e2acb606cd0e734e9aa455454"),
+    "mac-x86_64": ("mac/x86_64/LibreOffice_{v}_MacOS_x86-64.dmg",
+                   "b9d0061af6f447c2aa3a866a11a77d66e56fe1b7cbd7020442ade7a92a3a6f6b"),
+    "win-x86_64": ("win/x86_64/LibreOffice_{v}_Win_x86-64.msi",
+                   "0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94"),
+}
+
+
+class DownloadError(RuntimeError):
+    pass
+
+
+def platform_key() -> str | None:
+    import platform
+    m = platform.machine().lower()
+    if sys.platform == "darwin":
+        return "mac-arm64" if m in ("arm64", "aarch64") else "mac-x86_64"
+    if os.name == "nt" and m in ("amd64", "x86_64"):
+        return "win-x86_64"
+    return None  # Linux uses the system's package; Windows on ARM runs the x64 build only through emulation
+
+
+def urls(key: str) -> list[str]:
+    path, _ = PINNED[key]
+    return [f"https://download.documentfoundation.org/libreoffice/stable/{VERSION}/{path.format(v=VERSION)}",
+            f"https://downloadarchive.documentfoundation.org/libreoffice/old/{_FULL}/{path.format(v=_FULL)}"]
+
+
+def _fetch(url: str, to: Path, want: str, progress) -> bool:
+    """Download url to `to`, checking the sha256 as it comes. False when the address doesn't answer."""
+    import hashlib
+
+    import httpx
+    h = hashlib.sha256()
+    try:
+        with httpx.stream("GET", url, follow_redirects=True, timeout=httpx.Timeout(30, read=120)) as r:
+            if r.status_code == 404:
+                return False
+            r.raise_for_status()
+            total, done = int(r.headers.get("content-length") or 0), 0
+            with open(to, "wb") as f:
+                for chunk in r.iter_bytes(1 << 20):
+                    f.write(chunk)
+                    h.update(chunk)
+                    done += len(chunk)
+                    if progress:
+                        progress(done, total)
+    except httpx.HTTPError as e:
+        raise DownloadError(f"the LibreOffice download stopped: {e}") from e
+    if h.hexdigest() != want:
+        to.unlink(missing_ok=True)
+        raise DownloadError("the LibreOffice download didn't match its checksum, so it was thrown away")
+    return True
+
+
+def _unpack_mac(dmg: Path, dest: Path) -> None:
+    mount = Path(tempfile.mkdtemp(prefix="jsp-lo-"))
+    subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", str(mount), str(dmg)],
+                   check=True, capture_output=True, timeout=300)
+    try:
+        subprocess.run(["ditto", str(mount / "LibreOffice.app"), str(dest / "LibreOffice.app")],
+                       check=True, capture_output=True, timeout=900)
+    finally:
+        subprocess.run(["hdiutil", "detach", str(mount), "-quiet"], capture_output=True, timeout=120)
+
+
+def _unpack_windows(msi: Path, dest: Path) -> None:
+    """An administrative install unpacks the files without installing anything (no admin rights, no registry)."""
+    subprocess.run(["msiexec", "/a", str(msi), "/qn", f"TARGETDIR={dest}"], check=True, capture_output=True, timeout=1800)
+    found = next(iter(dest.glob("**/program/soffice.exe")), None)
+    if found and found.parent.parent != dest:  # msiexec puts it under "LibreOffice/": lift it to dest/program
+        for item in found.parent.parent.iterdir():
+            item.rename(dest / item.name)
+
+
+def download(dest: Path | None = None, progress=None) -> str:
+    """Fetch the pinned LibreOffice into the app's folder and return its program. Already there: returned at once."""
+    dest = dest or home()
+    if dest is None:
+        raise DownloadError("no folder for LibreOffice (AUTOAPPLY_OFFICE_DIR is not set)")
+    key = platform_key()
+    if key is None:
+        raise DownloadError("this computer gets LibreOffice from its own package manager")
+    for p in _candidates(dest)[:2]:
+        if p.is_file():
+            return str(p)
+    dest.mkdir(parents=True, exist_ok=True)
+    part = dest.parent / (dest.name + ".download")
+    part.mkdir(exist_ok=True)
+    file = part / Path(PINNED[key][0]).name.format(v=VERSION)
+    if not any(_fetch(u, file, PINNED[key][1], progress) for u in urls(key)):
+        raise DownloadError(f"LibreOffice {VERSION} isn't at its download address any more")
+    try:
+        (_unpack_mac if key.startswith("mac") else _unpack_windows)(file, dest)
+    except (subprocess.SubprocessError, OSError) as e:
+        raise DownloadError(f"LibreOffice was downloaded but couldn't be unpacked: {e}") from e
+    shutil.rmtree(part, ignore_errors=True)
+    for p in _candidates(dest)[:2]:
+        if p.is_file():
+            return str(p)
+    raise DownloadError("LibreOffice was unpacked but its program isn't where it should be")

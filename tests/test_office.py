@@ -103,3 +103,71 @@ def test_convert_failure_is_none(tmp_path, monkeypatch):
         raise office.subprocess.TimeoutExpired(cmd, 1)
     monkeypatch.setattr(office.subprocess, "run", boom)
     assert office.convert(tmp_path / "cv.docx", soffice="/usr/bin/soffice") is None
+
+
+# ---- the pinned download ------------------------------------------------------------------------------------------
+
+import contextlib  # noqa: E402
+import hashlib  # noqa: E402
+
+import httpx  # noqa: E402
+
+
+def _fake_stream(pages: dict):
+    @contextlib.contextmanager
+    def stream(method, url, **kw):
+        body = pages.get(url)
+        r = httpx.Response(404 if body is None else 200, content=body or b"", request=httpx.Request(method, url))
+        yield r
+    return stream
+
+
+def test_fetch_checks_the_sum(tmp_path, monkeypatch):
+    body = b"pretend dmg"
+    monkeypatch.setattr(httpx, "stream", _fake_stream({"https://x/lo.dmg": body}))
+    assert office._fetch("https://x/lo.dmg", tmp_path / "a", hashlib.sha256(body).hexdigest(), None) is True
+    assert (tmp_path / "a").read_bytes() == body
+    with pytest.raises(office.DownloadError, match="checksum"):
+        office._fetch("https://x/lo.dmg", tmp_path / "b", "0" * 64, None)
+    assert not (tmp_path / "b").exists()  # a bad file is not kept
+    assert office._fetch("https://x/gone.dmg", tmp_path / "c", "0" * 64, None) is False
+
+
+def test_download_falls_back_to_the_archive_and_unpacks(tmp_path, monkeypatch):
+    body = b"pretend dmg"
+    key = "mac-arm64"
+    monkeypatch.setattr(office, "platform_key", lambda: key)
+    monkeypatch.setitem(office.PINNED, key, (office.PINNED[key][0], hashlib.sha256(body).hexdigest()))
+    stable, archive = office.urls(key)
+    assert "/stable/26.8.3/" in stable and "/old/26.8.3.1/" in archive and archive.endswith("26.8.3.1_MacOS_aarch64.dmg")
+    monkeypatch.setattr(httpx, "stream", _fake_stream({archive: body}))  # the mirrors moved on to a newer release
+    monkeypatch.setattr(office.sys, "platform", "darwin")
+    unpacked = []
+
+    def unpack(f, dest):
+        unpacked.append(f.read_bytes())
+        _exe(dest / "LibreOffice.app" / "Contents" / "MacOS" / "soffice")
+    monkeypatch.setattr(office, "_unpack_mac", unpack)
+    dest = tmp_path / "office"
+    got = office.download(dest)
+    assert got.endswith("LibreOffice.app/Contents/MacOS/soffice") and unpacked == [body]
+    assert not (tmp_path / "office.download").exists()  # the dmg is removed once unpacked
+    assert office.download(dest) == got and len(unpacked) == 1  # already there: no second download
+
+
+def test_download_says_why_it_cant(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_OFFICE_DIR", raising=False)
+    with pytest.raises(office.DownloadError, match="no folder"):
+        office.download()
+    monkeypatch.setattr(office, "platform_key", lambda: None)
+    with pytest.raises(office.DownloadError, match="package manager"):
+        office.download(tmp_path)
+    monkeypatch.setattr(office, "platform_key", lambda: "mac-arm64")
+    monkeypatch.setattr(httpx, "stream", _fake_stream({}))
+    with pytest.raises(office.DownloadError, match="isn't at its download address"):
+        office.download(tmp_path / "o")
+
+
+def test_pins_are_full_checksums():
+    for path, sha in office.PINNED.values():
+        assert len(sha) == 64 and int(sha, 16) >= 0 and "{v}" in path

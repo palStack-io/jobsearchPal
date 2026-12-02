@@ -55,7 +55,7 @@
    <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
   <span class="sep" aria-hidden="true"></span>
   {% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
-  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form {{ 'in ' ~ (finish_box.browser or 'Chrome') ~ ' on this computer' if finish_box.local else 'in the browser on your server' }} while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
+  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form {% if finish_box.local %}{% set bn = finish_box.browser or 'Chrome' %}in {{ 'an' if bn == 'Edge' else 'a' }} {{ bn }} window on this computer{% else %}in the browser on your server{% endif %} while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
  </div>
  {% elif job.status != 'submitted' %}<div class="act">
   <button class="btn" name="action" value="refill" title="Save your edits and fill the form again">Save and refill</button>
@@ -84,25 +84,26 @@
 
 {% if offer_finish %}<section class="card finish" style="margin-bottom:16px" id="finish">
  {% set here_ok = finish_box and finish_box.ok %}
- {% if here_ok %}<details class="finish-opt"><summary><b>Other ways to send it</b> <span class="muted">· on your Mac, or by hand</span></summary>
+ {% set own = finish_box and finish_box.local %}{# the desktop app: the form already opens on this computer, no Terminal #}
+ {% if here_ok %}<details class="finish-opt"><summary><b>Other ways to send it</b> <span class="muted">· {{ 'by hand' if own else 'on your Mac, or by hand' }}</span></summary>
  {% elif handoff %}<h2>Finish this one yourself</h2>
  <p class="why">{{ handoff }}</p>
  {% else %}<details class="finish-opt"><summary><b>Finish it yourself instead</b> <span class="muted">· the form opens filled in, and you press Submit there</span></summary>
  {% endif %}
  {% if finish_box and not here_ok %}<p class="ink2">{% if finish_box.local %}{{ finish_box.error }}{% else %}The browser on your server isn't answering, so use your Mac for now.{% endif %}</p>{% endif %}
- <ol class="steps">
+ {% if not own %}<ol class="steps">
   <li>On your Mac, open Terminal and run:
    <div class="cmd"><code>autoapply-finish {{ job.id }}</code>
     <button type="button" class="btn {{ '' if here_ok else 'primary' }}" onclick="copyText(this,this.dataset.v)" data-v="autoapply-finish {{ job.id }}">Copy command</button></div>
    <small>Chrome opens on the form with everything filled in and the files attached. Safari can't be filled this way.</small></li>
   <li>Answer anything still open there (a captcha, a code or a consent) and press <b>Submit</b>.</li>
   <li>Come back, reload this page and press <b>I sent it with the command</b> in the bar above.</li>
- </ol>
- <details><summary>No Mac handy? Fill it in by hand</summary>
+ </ol>{% endif %}
+ {% if own %}<div class="finish-hand">{% else %}<details><summary>No Mac handy? Fill it in by hand</summary>{% endif %}
  <p class="ink2">Open the <a href="{{ job.apply_url or job.url }}" target="_blank">application form</a>, attach the files, and copy each answer.</p>
  {% if files %}<p>{% for slot, name in files %}<a class="btn" href="/file/{{ slot }}/{{ job.id|urlencode }}" download="{{ name }}">{{ name }}</a> {% endfor %}</p>{% endif %}
  <table>{% for f in report.filled if f.source != 'file' %}<tr><td class="ink2" style="width:40%">{{ f.label }}</td><td>{{ f.value }}</td><td><button type="button" class="btn" onclick="copyText(this,this.dataset.v)" data-v="{{ f.value }}">Copy</button></td></tr>{% endfor %}</table>
-</details>
+{% if own %}</div>{% else %}</details>{% endif %}
 {% if here_ok or not handoff %}</details>{% endif %}
 </section>{% endif %}
 

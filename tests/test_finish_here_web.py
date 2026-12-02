@@ -385,6 +385,8 @@ def test_local_job_card_offers_open_it_in_a_window(tmp_path, monkeypatch):
     html = c.get("/job/manual:gh").text
     assert 'action="/finish-here/manual%3Agh"' in html and "Open it ready to send" in html
     assert "browser on your server" not in html and "isn't answering" not in html
+    card = html[html.index('id="finish"'):]
+    assert "Terminal" not in card and "on your Mac" not in card and "application form" in card  # no terminal in the app
 
 
 def test_local_job_card_without_any_browser_says_so(tmp_path, monkeypatch):
@@ -401,9 +403,9 @@ def test_local_viewer_has_no_live_picture(tmp_path, monkeypatch):
     fake.local = object()
     fake.st.update(state="ready", browser="Edge", code=None, inbox=True)
     html = c.get("/finish-here/manual:gh").text
-    assert "It's open in Edge on this computer" in html
+    assert "It's open in an Edge window." in html
     assert 'id="fh-screen"' not in html and "const LOCAL = true" in html
-    assert 'id="fh-paste"' in html  # the code and paste boxes still type into the form
+    assert 'id="fh-code"' in html and 'id="fh-paste"' not in html  # the code card stays; you type in the window itself
 
 
 def test_local_mode_refuses_the_live_picture(tmp_path, monkeypatch):

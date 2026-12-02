@@ -40,6 +40,8 @@ finish:
   host: finish
   cdp_port: 9222
   vnc_port: 5900
+  # local: true                 # on your own computer instead: the form opens in a Chrome or Edge window there
+                                # (no browser box; the desktop app sets it). The box wins if both are on.
 
 # Weekly work-search log (e.g. for unemployment benefits). Weeks run Sunday to Saturday.
 work_search:

@@ -160,6 +160,15 @@ def test_the_box_wins_when_both_are_set(tmp_path):
     assert s.local is None and s.status()["local"] is False
 
 
+def test_health_is_kept_between_page_views(monkeypatch):
+    calls = []
+    monkeypatch.setattr(finish_here, "_local_health", lambda: calls.append(1) or {"ok": True, "browser": "Chrome"})
+    monkeypatch.setattr(finish_here, "_HEALTH", {"at": 0.0, "value": None})
+    finish_here.local_health()
+    finish_here.local_health()
+    assert len(calls) == 1
+
+
 def test_the_agent_may_not_touch_the_profile():
     import json
     from pathlib import Path

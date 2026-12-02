@@ -80,8 +80,20 @@ def _installed() -> list[str | None]:
     return [*found, None]
 
 
+_HEALTH: dict = {"at": 0.0, "value": None}
+HEALTH_TTL_S = 300
+
+
 def local_health() -> dict:
-    """For the job page: can a window open here? Chrome or Edge installed, or Playwright's Chromium downloaded."""
+    """For the job page: can a window open here? Chrome or Edge installed, or Playwright's Chromium downloaded.
+    Kept for HEALTH_TTL_S: the Chromium check starts Playwright, too slow for every page view."""
+    now = time.monotonic()
+    if _HEALTH["value"] is None or now - _HEALTH["at"] > HEALTH_TTL_S:
+        _HEALTH.update(at=now, value=_local_health())
+    return dict(_HEALTH["value"])
+
+
+def _local_health() -> dict:
     chans = _installed()
     if len(chans) > 1:
         return {"ok": True, "version": "", "error": "", "browser": NAMES[chans[0]]}

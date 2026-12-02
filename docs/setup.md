@@ -90,6 +90,10 @@ the key's usage before and after, and the run is skipped once the month's budget
    docker-compose.finish.yml up -d`. Turn it off: `docker compose -f docker-compose.finish.yml down` and set
    `finish: {on_server: false}` in `config.yaml`.
 
+   On your own Mac or PC with no browser box, `finish: {local: true}` (or `AUTOAPPLY_FINISH_LOCAL=1`) opens the form in
+   a Chrome window on your screen instead (then Edge, then Chromium), with its own jobsearchPal profile in
+   `data/browser-profile`, so a job site you sign in to remembers you next time.
+
 Updating later: `git pull && .venv/bin/pip install -e . && systemctl --user restart autoapply-review`.
 
 Resume PDFs set in a wider, plainer font than your Word file? Most resumes use Calibri or Cambria, which Linux

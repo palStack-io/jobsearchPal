@@ -66,9 +66,6 @@ the key's usage before and after, and the run is skipped once the month's budget
 3. Put your files in `materials/` (see `materials/README.md`), and write `CLAUDE.local.md` with
    personal facts the agent should use (the same file works for Codex): work authorization, titles and dates, pay asks, location
    preferences, how to name files. Both are gitignored.
-   PDFs come from LibreOffice: on PATH (`soffice`), or its standard install on a Mac (`/Applications`) or Windows
-   (Program Files). `AUTOAPPLY_SOFFICE` names another copy, and `AUTOAPPLY_OFFICE_DIR` is the folder where the
-   desktop app keeps its own pinned copy (used first when set). Without LibreOffice, only the .docx files are made.
 4. Sign in once: `claude` in the folder (sign in and trust it), or `codex login`.
 5. `pytest` to check the form filler, then `bash scripts/daily.sh` for a first run.
 6. Start the dashboard as a service and schedule the daily run:
@@ -94,6 +91,10 @@ the key's usage before and after, and the run is skipped once the month's budget
    `finish: {on_server: false}` in `config.yaml`.
 
 Updating later: `git pull && .venv/bin/pip install -e . && systemctl --user restart autoapply-review`.
+
+PDFs come from LibreOffice: on PATH (`soffice`), or its standard install on a Mac (`/Applications`) or Windows (Program
+Files). `AUTOAPPLY_SOFFICE` names another copy, and `AUTOAPPLY_OFFICE_DIR` is the folder where the desktop app keeps its
+own pinned copy (used first when set). Without LibreOffice, only the .docx files are made.
 
 Resume PDFs set in a wider, plainer font than your Word file? Most resumes use Calibri or Cambria, which Linux
 doesn't have. Installs from before December 2026 need their free stand-ins (same letter widths, so lines and page breaks match):

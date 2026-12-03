@@ -571,15 +571,15 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(_auth.safe_next(back), status_code=303)
 
     def start_run(**extra) -> bool:
-        """Starts scripts/daily.sh in the background (manual trigger). False when a run is already going."""
+        """Starts the morning run (`autoapply daily`) in the background (manual trigger). False when a run is already going."""
         import subprocess
-        from . import demo
+        from . import daily, demo
         if demo.ON or run_state():  # the demo never starts the agent
             return False
-        script = Path(__file__).resolve().parent.parent / "scripts" / "daily.sh"
         log = open(settings.data_dir / "cron.log", "a")
         env = {**os.environ, "AUTOAPPLY_TRIGGER": "manual", **extra}
-        subprocess.Popen(["bash", str(script)], cwd=script.parent.parent, env=env, stdout=log, stderr=subprocess.STDOUT,
+        subprocess.Popen([*daily.self_command(), "--config", str(Path(settings.root) / "config.yaml"), "daily"],
+                         cwd=settings.root, env=env, stdout=log, stderr=subprocess.STDOUT,
                          stdin=subprocess.DEVNULL, start_new_session=True)  # keeps going if the dashboard restarts
         time.sleep(0.5)  # let it take the lock so the page shows it running
         return True
@@ -614,21 +614,13 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(safe_next(back) or "/", status_code=303)
 
     def run_state() -> dict | None:
-        """The run going right now, from daily.sh's lock and progress line; None when nothing runs."""
-        import fcntl
-        lock = settings.data_dir / "daily" / ".lock"
-        if not lock.exists():
+        """The run going right now, from the run's lock and progress line; None when nothing runs."""
+        from . import runlock
+        if not runlock.held(settings.data_dir / "daily" / ".lock"):
             return None
-        with open(lock) as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(f, fcntl.LOCK_UN)
-                return None  # nobody holds it
-            except OSError:
-                pass
         try:
             started, trigger, step = (settings.data_dir / "daily" / ".running").read_text().strip().split("\t", 2)
-            at = datetime.fromisoformat(started).strftime("%-I:%M %p").lower()
+            at = datetime.fromisoformat(started).strftime("%I:%M %p").lstrip("0").lower()  # no %-I: Windows lacks it
         except (OSError, ValueError):
             started, trigger, step, at = "", "", "", ""
         return {"at": at, "trigger": trigger, "step": step, "label": step_label(step)}

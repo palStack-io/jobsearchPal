@@ -159,15 +159,84 @@ def login_warning(home: Path | None = None, now: datetime | None = None) -> str 
 # `claude setup-token` needs a terminal. On the person's own computer it opens their browser, the sign-in comes back to
 # it on localhost, and it prints a token that lasts about a year. Here it runs in a pseudo-terminal nobody sees; the page
 # shows the link too (in case no browser opened) and a box for the code when someone signs in on another device.
-# Mac and Linux: the pty module. Windows: pywinpty (ConPTY), Phase 4.
+# Mac and Linux: the pty module. Windows: ConPTY through pywinpty (Phase 4.1). Both sit behind _Term.
 
 SETUP_TIMEOUT = 10 * 60
 _TOKEN = re.compile(r"sk-ant-oat01-[A-Za-z0-9_\-]{20,}")
 _claude: dict = {}
+COLS, ROWS = 1000, 50  # wide: the token never wraps
+
+
+class _Term:
+    """A program in a terminal nobody sees: read, write, poll, kill. pty on Mac and Linux, ConPTY on Windows."""
+
+    def __init__(self, argv: list[str], env: dict):
+        self.win = os.name == "nt"
+        if self.win:
+            from winpty import PtyProcess  # pywinpty: the Windows app bundles it
+            self.p = PtyProcess.spawn(argv, env=env, dimensions=(ROWS, COLS))
+            return
+        import fcntl
+        import pty
+        import struct
+        import termios
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
+        self.p = subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, env=env,
+                                  start_new_session=True, close_fds=True)
+        os.close(slave)
+        self.fd = master
+
+    def read(self) -> str | None:
+        """Some output, or None when the program is done."""
+        if self.win:
+            try:
+                return self.p.read(4096) or ""
+            except EOFError:
+                return None
+        try:
+            chunk = os.read(self.fd, 4096)
+        except OSError:  # the other end closed
+            return None
+        return chunk.decode("utf-8", "replace") if chunk else None  # UTF-8, spinner glyphs included (spike c)
+
+    def write(self, text: str) -> None:
+        if self.win:
+            self.p.write(text)
+        else:
+            os.write(self.fd, text.encode())
+
+    def poll(self) -> int | None:
+        if self.win:
+            return None if self.p.isalive() else (self.p.exitstatus if self.p.exitstatus is not None else -1)
+        return self.p.poll()
+
+    def kill(self) -> None:
+        if self.win:
+            self.p.terminate(force=True)
+        else:
+            self.p.kill()
+
+    def finish(self) -> int:
+        if self.win:
+            while self.p.isalive():
+                time.sleep(0.1)
+            return self.p.exitstatus if self.p.exitstatus is not None else -1
+        self.p.wait()
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+        return self.p.returncode
 
 
 def setup_supported() -> bool:
-    return os.name == "posix" and bool(find_cli("claude"))
+    if os.name == "nt":
+        try:
+            import winpty  # noqa: F401
+        except ImportError:
+            return False
+    return bool(find_cli("claude"))
 
 
 def find_token(text: str) -> str | None:
@@ -181,46 +250,41 @@ def find_token(text: str) -> str | None:
     return None
 
 
-def start_claude_setup(on_token, exe: str | None = None, env: dict | None = None) -> dict:
-    """Starts `claude setup-token` in a hidden pty unless one is already going. on_token(token) runs once, in the
-    reader thread, when the token appears; its return (a message) goes into the state. Returns the state."""
+def _running(t) -> bool:
+    return bool(t and t.poll() is None)
+
+
+def start_claude_setup(on_token, exe: str | list[str] | None = None, env: dict | None = None) -> dict:
+    """Starts `claude setup-token` in a hidden terminal unless one is already going. on_token(token) runs once, in the
+    reader thread, when the token appears; its return (a message) goes into the state. Returns the state.
+    exe: the claude program, or a whole command (tests run a fake under the real terminal)."""
     exe = exe or find_cli("claude")
     if not exe:
         return {"error": "Claude Code isn't on this computer yet."}
-    if os.name != "posix":
-        return {"error": "Signing in from here comes with the Windows app. Paste a token instead."}
-    import pty
-    import struct
-    import termios
-    import fcntl
     with _lock:
-        p = _claude.get("proc")
-        if p and p.poll() is None and time.time() - _claude["started"] < SETUP_TIMEOUT:
+        t = _claude.get("term")
+        if _running(t) and time.time() - _claude["started"] < SETUP_TIMEOUT:
             return claude_setup_state()
         _claude.clear()
         _claude.update(started=time.time(), url=None, exit=None, done=False, message=None, lines=[])
-        master, slave = pty.openpty()
-        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 1000, 0, 0))  # wide: the token on one line
         e = dict(os.environ if env is None else env)
         e.setdefault("TERM", "xterm-256color")
-        proc = subprocess.Popen([exe, "setup-token"], stdin=slave, stdout=slave, stderr=slave, env=e,
-                                start_new_session=True, close_fds=True)
-        os.close(slave)
-        _claude.update(proc=proc, fd=master)
-    threading.Thread(target=_read_pty, args=(proc, master, on_token), daemon=True).start()
+        try:
+            t = _Term(list(exe) if isinstance(exe, list) else [exe, "setup-token"], e)
+        except (OSError, ImportError) as err:
+            return {"error": f"Couldn't start Claude Code's sign-in ({err.__class__.__name__}). Paste a token instead."}
+        _claude["term"] = t
+    threading.Thread(target=_read_term, args=(t, on_token), daemon=True).start()
     return claude_setup_state()
 
 
-def _read_pty(proc: subprocess.Popen, fd: int, on_token):
+def _read_term(t: _Term, on_token):
     buf = ""
     while True:
-        try:
-            chunk = os.read(fd, 4096)
-        except OSError:  # the other end closed
+        chunk = t.read()
+        if chunk is None:
             break
-        if not chunk:
-            break
-        buf = (buf + chunk.decode("utf-8", "replace"))[-20000:]  # UTF-8, spinner glyphs included (spike c)
+        buf = (buf + chunk)[-20000:]
         with _lock:
             clean = _ANSI.sub("", buf)
             if not _claude.get("url") and (m := _URL.search(clean)):
@@ -238,22 +302,18 @@ def _read_pty(proc: subprocess.Popen, fd: int, on_token):
             with _lock:
                 _claude["message"] = msg
             buf = buf.replace(tok, "")
-    proc.wait()
-    try:
-        os.close(fd)
-    except OSError:
-        pass
+    code = t.finish()
     with _lock:
-        _claude["exit"] = proc.returncode
+        _claude["exit"] = code
 
 
 def claude_setup_state() -> dict:
     """What the page shows. Never the token."""
     with _lock:
-        p = _claude.get("proc")
-        if p and p.poll() is None and time.time() - _claude.get("started", 0) > SETUP_TIMEOUT:
-            p.kill()
-        return {"running": bool(p and p.poll() is None), "url": _claude.get("url"), "done": bool(_claude.get("done")),
+        t = _claude.get("term")
+        if _running(t) and time.time() - _claude.get("started", 0) > SETUP_TIMEOUT:
+            t.kill()
+        return {"running": _running(t), "url": _claude.get("url"), "done": bool(_claude.get("done")),
                 "message": _claude.get("message"), "exit": _claude.get("exit"),
                 "lines": list(_claude.get("lines") or [])}
 
@@ -264,15 +324,15 @@ def claude_setup_code(code: str) -> bool:
     if not code or len(code) > 400 or not re.fullmatch(r"[A-Za-z0-9#_\-]+", code):
         return False
     with _lock:
-        p, fd = _claude.get("proc"), _claude.get("fd")
-        if not (p and p.poll() is None and fd is not None):
+        t = _claude.get("term")
+        if not _running(t):
             return False
-        os.write(fd, (code + "\r").encode())
+        t.write(code + "\r")
     return True
 
 
 def cancel_claude_setup():
     with _lock:
-        p = _claude.get("proc")
-        if p and p.poll() is None:
-            p.kill()
+        t = _claude.get("term")
+        if _running(t):
+            t.kill()

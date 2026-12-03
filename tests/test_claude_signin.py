@@ -2,6 +2,7 @@
 is a fake: nothing mints a real token."""
 import json
 import os
+import sys
 import time
 
 import pytest
@@ -107,3 +108,20 @@ def test_a_token_from_the_terminal_is_checked_like_a_pasted_one(fresh, monkeypat
     assert st["message"] == "Claude is signed in. Every run uses your subscription."
     assert json.loads((s.data_dir / "secrets.json").read_text())[agentlogin.TOKEN_KEY] == TOKEN
     assert TOKEN not in c.get("/setup/claude-signin").text
+
+
+@pytest.mark.skipif(not sys.platform.startswith("win"), reason="ConPTY")
+def test_setup_token_under_conpty(tmp_path):
+    """Windows: the same flow through pywinpty, with a fake claude written in Python."""
+    pytest.importorskip("winpty")
+    fake = tmp_path / "fake_claude.py"
+    fake.write_text("import sys, time\n"
+                    "print('Opening https://claude.ai/oauth/authorize?code=true', flush=True)\n"
+                    "time.sleep(0.5)\n"
+                    f"print('{TOKEN}', flush=True)\n"
+                    "print('Store it safely', flush=True)\n")
+    got = []
+    agentlogin.start_claude_setup(lambda tok: got.append(tok) or "ok", exe=[sys.executable, str(fake)])
+    st = _wait(lambda s: s["exit"] is not None, secs=30)
+    assert got == [TOKEN] and st["url"].startswith("https://claude.ai/oauth/authorize")
+    assert TOKEN not in json.dumps(st)

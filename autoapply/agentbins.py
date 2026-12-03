@@ -9,6 +9,7 @@ app release moves the pins.
 - Claude Code: the native binary from downloads.claude.ai, SHA-256 from that version's manifest.json.
 - Codex CLI: the GitHub release archive (one binary inside), SHA-256 from the release's asset digest. Mac only: on
   Windows people who use ChatGPT are shown how to install it themselves (decided 2026-12-02).
+- Git for Windows (PortableGit), on Windows only, before Claude Code: Claude runs its tools through Git Bash.
 
 Moving a pin: `claude-code-releases/stable` names the version, `<version>/manifest.json` has the checksums; for Codex,
 `gh api repos/openai/codex/releases/latest` lists each asset's `digest`.
@@ -41,6 +42,11 @@ CODEX = {  # platform -> (release asset, sha256 digest)
     "darwin-x64": ("codex-x86_64-apple-darwin.tar.gz",
                    "3e12f3da9e9fadfabaf1985b27dc7fd6f320a015f5f807670d71cdc4d033f3db"),
 }
+# Claude Code on Windows runs its tools through Git Bash. PortableGit (MinGit has no bash.exe), unpacked into the agents
+# folder; CLAUDE_CODE_GIT_BASH_PATH points Claude at it. Self-extracting 7z: `-y -o<dir>` unpacks without asking.
+GIT_VERSION = "2.56.1.2"  # v2.56.1.windows.2, latest on 2026-12-02
+GIT = {"win32-x64": ("PortableGit-2.56.1.2-64-bit.7z.exe",
+                     "61c3b2828a05e801c8b0f70abfd6df3d8af8c25dfd117d96aadb28f6f326f391")}
 NAMES = ("claude", "codex")
 
 
@@ -88,6 +94,40 @@ def codex_url(key: str) -> str:
     return f"https://github.com/openai/codex/releases/download/rust-v{CODEX_VERSION}/{CODEX[key][0]}"
 
 
+def git_url(key: str) -> str:
+    return f"https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/{GIT[key][0]}"
+
+
+def git_bash(dest: Path | None = None) -> Path | None:
+    d = dest or home()
+    return d / "git" / "bin" / "bash.exe" if d else None
+
+
+def ensure_git(dest: Path, key: str, progress=None) -> Path:
+    """PortableGit for Claude Code on Windows, once. Returns bash.exe."""
+    bash = git_bash(dest)
+    if bash.is_file():
+        return bash
+    if key not in GIT:
+        raise DownloadError("Claude Code needs Git for Windows here; install it from git-scm.com, then try again")
+    part = Path(tempfile.mkdtemp(prefix=".git-", dir=dest))
+    try:
+        sfx = part / GIT[key][0]
+        if not fetch(git_url(key), sfx, GIT[key][1], progress, what="Git for Windows"):
+            raise DownloadError(f"Git for Windows {GIT_VERSION} isn't at its download address any more")
+        import subprocess
+        out = part / "git"
+        r = subprocess.run([str(sfx), "-y", f"-o{out}"], capture_output=True, timeout=900,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if r.returncode or not (out / "bin" / "bash.exe").is_file():
+            raise DownloadError("Git for Windows was downloaded but didn't unpack")
+        shutil.rmtree(dest / "git", ignore_errors=True)
+        os.replace(out, dest / "git")
+        return bash
+    finally:
+        shutil.rmtree(part, ignore_errors=True)
+
+
 def _executable(p: Path) -> None:
     p.chmod(p.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
@@ -102,10 +142,12 @@ def download(name: str, dest: Path | None = None, progress=None) -> str:
     key = platform_key()
     if not offered(name, key):
         raise DownloadError(f"jobsearchPal doesn't download {name} on this computer; install it yourself")
+    dest.mkdir(parents=True, exist_ok=True)
+    if name == "claude" and key.startswith("win32"):
+        ensure_git(dest, key, progress)  # first: without Git Bash, Claude Code on Windows can't run its tools
     have = own(name, dest)
     if have:
         return str(have)
-    dest.mkdir(parents=True, exist_ok=True)
     part = Path(tempfile.mkdtemp(prefix=f".{name}-", dir=dest))
     try:
         if name == "claude":
@@ -201,10 +243,16 @@ def app_env(root: Path, env: dict | None = None) -> dict:
         "CODEX_HOME": str(Path(root) / "data" / "agent-config" / "codex"),
         "DISABLE_AUTOUPDATER": "1",
     }
+    if sys.platform.startswith("win"):
+        changes["CLAUDE_CODE_GIT_BASH_PATH"] = str(tools / "agents" / "git" / "bin" / "bash.exe")
     for k, v in changes.items():
         env.setdefault(k, v)
     path = env.get("PATH", "")
     first = env["AUTOAPPLY_AGENTS_DIR"]
     if first not in path.split(os.pathsep):
-        env["PATH"] = os.pathsep.join([first, path]) if path else first
+        path = os.pathsep.join([first, path]) if path else first
+    npm = os.path.join(env["APPDATA"], "npm") if sys.platform.startswith("win") and env.get("APPDATA") else None
+    if npm and npm not in path.split(os.pathsep):  # Codex installed with npm after the app started (Windows)
+        path = os.pathsep.join([path, npm])
+    env["PATH"] = path
     return changes

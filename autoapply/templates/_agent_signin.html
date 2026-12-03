@@ -71,6 +71,12 @@
   {% if not agent_login.codex and agent_login.get_codex %}
   <div class="ag-get" data-name="codex"><p class="muted" style="font-size:14px;margin:6px 0">Use your ChatGPT plan through Codex, OpenAI's own tool. Get it once (about 115 MB); it stays inside jobsearchPal.</p>
    <button type="button" class="btn ghost ag-go">Get Codex</button> <small class="muted ag-note"></small></div>
+  {% elif not agent_login.codex and agent_login.desktop %}
+  <p class="muted" style="font-size:14px;margin:6px 0">To use your ChatGPT plan, install Codex, OpenAI's own tool, once:</p>
+  <ol class="muted" style="font-size:14px;padding-left:18px;margin:6px 0">
+   <li>Install Node.js: the LTS button at <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a>.</li>
+   <li>Open PowerShell and run <code>npm install -g @openai/codex</code></li>
+   <li>Quit jobsearchPal from its icon by the clock, then open it again. Sign in to ChatGPT here.</li></ol>
   {% elif not agent_login.codex %}<small class="muted">Codex CLI isn't installed here.</small>
   {% else %}
   <div id="codex-login" data-signed="{{ 1 if agent_login.codex_in else 0 }}">

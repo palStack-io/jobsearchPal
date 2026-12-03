@@ -121,6 +121,13 @@ def test_background_download_reports_progress_then_the_path(mac, monkeypatch):
 
 # ---------- the app's environment ----------
 
+def test_only_our_own_tool_names_make_a_path(tmp_path):
+    (tmp_path / agentbins.exe_name("claude")).write_text("")
+    assert agentbins.own("claude", tmp_path) == tmp_path / agentbins.exe_name("claude")
+    for bad in ("../claude", "/etc/passwd", "claude/../../x", ""):
+        assert agentbins.own(bad, tmp_path) is None
+
+
 def test_app_env_puts_its_tools_first_and_keeps_agents_apart(tmp_path):
     env = {"PATH": "/usr/bin", "CODEX_HOME": "/kept"}
     agentbins.app_env(tmp_path, env)

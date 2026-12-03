@@ -2363,9 +2363,14 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import agentlogin
         from .prefs import Prefs, find_cli
         pr = Prefs(settings.data_dir, settings.raw)
+        from . import agentbins
+        desktop = os.environ.get("AUTOAPPLY_DESKTOP") == "1"  # the person's own computer: the app can fetch and sign in
         return {"claude": bool(find_cli("claude")), "codex": bool(find_cli("codex")),
                 "token": pr.key_hint(agentlogin.TOKEN_KEY), "token_saved": bool(pr.key(agentlogin.TOKEN_KEY)),
-                "token_env": pr.from_env(agentlogin.TOKEN_KEY), "codex_in": agentlogin.codex_signed_in()}
+                "token_env": pr.from_env(agentlogin.TOKEN_KEY), "codex_in": agentlogin.codex_signed_in(),
+                "desktop": desktop, "get_claude": desktop and agentbins.offered("claude"),
+                "get_codex": desktop and agentbins.offered("codex"),
+                "claude_here": desktop and agentlogin.setup_supported()}
 
     def _mail_ctx() -> dict:
         """The Email step: providers, the main inbox's provider, forwarded addresses with their steps, extra inboxes."""
@@ -2451,6 +2456,62 @@ def make_app(settings, db: DB) -> FastAPI:
             pr.set_key(agentlogin.TOKEN_KEY, old)
             return go(f"Not saved: Claude Code couldn't sign in with that token ({res.get('error') or 'no answer'}).")
         return go("Claude is signed in. Every run uses your subscription.")
+
+    def _save_claude_token(tok: str) -> str:
+        """The same save and check as a pasted token; the token itself is never shown or logged."""
+        from . import agentlogin, classify
+        from .prefs import Prefs
+        pr = Prefs(settings.data_dir, settings.raw)
+        tok, problem = agentlogin.clean_token(tok)
+        if problem:
+            return f"Not saved: {problem}"
+        old = pr.key(agentlogin.TOKEN_KEY) or ""
+        pr.set_key(agentlogin.TOKEN_KEY, tok)
+        res = classify.test_source("claude", pr)
+        if not res.get("ok") and res.get("kind") is None:
+            pr.set_key(agentlogin.TOKEN_KEY, old)
+            return f"Not saved: Claude Code couldn't sign in with the new token ({res.get('error') or 'no answer'})."
+        return "Claude is signed in. Every run uses your subscription."
+
+    @app.post("/setup/claude-signin")
+    async def setup_claude_signin(request: Request):
+        """The desktop app: `claude setup-token` in a hidden terminal (agentlogin.start_claude_setup)."""
+        from . import agentlogin
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1":
+            raise HTTPException(404)
+        f = await request.form()
+        if f.get("action") == "cancel":
+            agentlogin.cancel_claude_setup()
+        elif f.get("action") == "code":
+            if not agentlogin.claude_setup_code(str(f.get("code") or "")):
+                return JSONResponse({**agentlogin.claude_setup_state(), "error": "That code didn't go through. Copy it again."})
+        else:
+            return JSONResponse(await run_in_threadpool(agentlogin.start_claude_setup, _save_claude_token))
+        return JSONResponse(agentlogin.claude_setup_state())
+
+    @app.get("/setup/claude-signin")
+    def setup_claude_signin_state():
+        from . import agentlogin
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1":
+            raise HTTPException(404)
+        return JSONResponse(agentlogin.claude_setup_state())
+
+    @app.post("/setup/agent-get")
+    async def setup_agent_get(request: Request):
+        """The desktop app downloads its pinned Claude Code or Codex (agentbins)."""
+        from . import agentbins
+        f = await request.form()
+        name = str(f.get("name") or "")
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1" or name not in agentbins.NAMES or not agentbins.offered(name):
+            raise HTTPException(404)
+        return JSONResponse(agentbins.start(name))
+
+    @app.get("/setup/agent-get")
+    def setup_agent_get_state(name: str = ""):
+        from . import agentbins
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1" or name not in agentbins.NAMES:
+            raise HTTPException(404)
+        return JSONResponse(agentbins.state(name))
 
     @app.post("/setup/codex-login")
     async def setup_codex_login(request: Request):

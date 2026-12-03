@@ -1,0 +1,343 @@
+"""The desktop app's launcher (`autoapply app`): the dashboard and the morning run in one process, for the menu bar.
+
+No GUI here: `tray.py` draws the menu and calls these. With `--no-tray` (tests, CI, a server that wants one process)
+it runs the same way without a menu.
+
+- One app at a time: a second launch opens the dashboard of the one already running and exits.
+- The port is picked once (8787, else the next free one) and stored, so bookmarks and the sign-in cookie keep working.
+- The dashboard and the scheduler run in background threads; the menu bar owns the main thread (AppKit needs it).
+- Pause: the morning run is skipped while paused, and the skipped run is counted as done, so turning pause off
+  doesn't start a missed run at once.
+- Quit: the dashboard and scheduler stop. A morning run already going is left to finish on its own (it holds its own
+  lock and log); stopping it halfway could leave a form half filled.
+- Data stays in `<folder>/data` for now, as on a server; Phase 3.2 decides the Application Support move.
+"""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import sys
+import threading
+import webbrowser
+from pathlib import Path
+
+from . import runlock
+
+NAME = "jobsearchPal"
+DEFAULT_PORT = 8787
+LABEL = "io.palstack.jobsearchpal"  # the login item's name
+
+
+def default_root() -> Path:
+    """The folder people see: their resume, tailored files and notes. AUTOAPPLY_APP_ROOT moves it (tests)."""
+    env = os.environ.get("AUTOAPPLY_APP_ROOT")
+    return Path(env).expanduser() if env else Path.home() / "Documents" / NAME
+
+
+def _data(root: Path) -> Path:
+    return root / "data"
+
+
+# ---------- one app at a time, and its port ----------
+
+def port_free(port: int, host: str = "127.0.0.1") -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
+def _app_json(root: Path) -> Path:
+    return _data(root) / "app.json"
+
+
+def app_settings(root: Path) -> dict:
+    """data/app.json: the stored port and whether to start at login (on unless the person turned it off)."""
+    try:
+        v = json.loads(_app_json(root).read_text())
+        return v if isinstance(v, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_app_settings(root: Path, **changes) -> None:
+    _app_json(root).parent.mkdir(parents=True, exist_ok=True)
+    _app_json(root).write_text(json.dumps({**app_settings(root), **changes}))
+
+
+def stored_port(root: Path) -> int | None:
+    try:
+        return int(app_settings(root)["port"])
+    except (KeyError, ValueError, TypeError):
+        return None
+
+
+def pick_port(root: Path, preferred: int = DEFAULT_PORT, tries: int = 50) -> int:
+    """The stored port when it's free; else the first free one from `preferred` on, which is then stored."""
+    for p in [stored_port(root), *range(preferred, preferred + tries)]:
+        if p and port_free(p):
+            if p != stored_port(root):
+                save_app_settings(root, port=p)
+            return p
+    raise RuntimeError(f"no free port between {preferred} and {preferred + tries - 1}")
+
+
+def lock_path(root: Path) -> Path:
+    return _data(root) / "app.lock"
+
+
+def url(port: int, path: str = "/") -> str:
+    return f"http://127.0.0.1:{port}{path}"
+
+
+# ---------- the folder ----------
+
+def ensure_root(root: Path) -> None:
+    """The folder and, on a first launch, the example config the dashboard's Setup page starts from."""
+    for d in (root, root / "materials", _data(root)):
+        d.mkdir(parents=True, exist_ok=True)
+    example = root / "config.example.yaml"
+    if not (root / "config.yaml").exists() and not example.exists():
+        here = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))  # the frozen app, or a checkout
+        src = here / "config.example.yaml"
+        if src.exists():
+            example.write_text(src.read_text())
+
+
+# ---------- pause ----------
+
+def _paused_file(root: Path) -> Path:
+    return _data(root) / "paused"
+
+
+def paused(root: Path) -> bool:
+    return _paused_file(root).exists()
+
+
+def set_paused(root: Path, on: bool) -> None:
+    f = _paused_file(root)
+    if on:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("The morning run is paused from the menu bar. Delete this file, or choose Resume, to restart it.\n")
+    else:
+        f.unlink(missing_ok=True)
+
+
+# ---------- the login item (Mac) ----------
+
+def bundle_path(executable: str | None = None) -> Path | None:
+    """The .app this process runs from, or None when it isn't a frozen app."""
+    if not getattr(sys, "frozen", False) and executable is None:
+        return None
+    exe = Path(executable or sys.executable)
+    for p in exe.parents:
+        if p.suffix == ".app":
+            return p
+    return None
+
+
+def login_item_blocked(bundle: Path) -> str | None:
+    """Why the app can't start at login from where it is: a download not yet moved to Applications runs from a
+    temporary, read-only copy (App Translocation) or straight from the disk image."""
+    s = str(bundle)
+    if "/AppTranslocation/" in s or s.startswith("/Volumes/"):
+        return "Move jobsearchPal to your Applications folder, then open it again, so it can start when you log in."
+    return None
+
+
+def login_plist(bundle: Path) -> str:
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>{LABEL}</string>
+  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>-a</string><string>{_xml_escape(str(bundle))}</string></array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+"""
+
+
+def _xml_escape(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def login_item_file(home: Path | None = None) -> Path:
+    return (home or Path.home()) / "Library" / "LaunchAgents" / f"{LABEL}.plist"
+
+
+def set_login_item(on: bool, bundle: Path | None, home: Path | None = None) -> str | None:
+    """Start at login, or stop. Rewritten on every launch, so a moved app keeps working. Returns a message for the
+    person when it can't be done, else None."""
+    f = login_item_file(home)
+    if not on:
+        f.unlink(missing_ok=True)
+        return None
+    if bundle is None:
+        return "Starting at login works from the installed app only."
+    why = login_item_blocked(bundle)
+    if why:
+        return why
+    f.parent.mkdir(parents=True, exist_ok=True)
+    text = login_plist(bundle)
+    if not f.exists() or f.read_text() != text:
+        f.write_text(text)
+    return None
+
+
+def login_item_on(home: Path | None = None) -> bool:
+    return login_item_file(home).exists()
+
+
+# ---------- the running app ----------
+
+class Launcher:
+    """The dashboard (uvicorn in a thread) and the scheduler (a thread), started and stopped together."""
+
+    def __init__(self, root: Path, port: int, run=None, say=lambda s: print(s, flush=True)):
+        self.root, self.port, self.say = root, port, say
+        self._run = run  # tests replace the morning run
+        self._stop = threading.Event()
+        self.server = None
+        self.threads: list[threading.Thread] = []
+        self._manual: threading.Thread | None = None
+
+    # -- start and stop --
+    def start(self, serve: bool = True, schedule: bool = True) -> None:
+        if serve:
+            self._start_server()
+        if schedule:
+            t = threading.Thread(target=self._schedule, name="scheduler", daemon=True)
+            t.start()
+            self.threads.append(t)
+
+    def _start_server(self) -> None:
+        import uvicorn
+
+        from . import config
+        from .cli import KEEP_ALIVE_SECONDS
+        from .db import DB
+        from .web import make_app
+        s = config.load(str(self.root / "config.yaml"), allow_example=True)
+        db = DB(s.data_dir / "autoapply.db")
+        cfg = uvicorn.Config(make_app(s, db), host="127.0.0.1", port=self.port, timeout_keep_alive=KEEP_ALIVE_SECONDS,
+                             log_level="warning")
+        self.server = uvicorn.Server(cfg)
+        self.server.install_signal_handlers = lambda: None  # a thread can't take signals; quit goes through stop()
+        t = threading.Thread(target=self.server.run, name="dashboard", daemon=True)
+        t.start()
+        self.threads.append(t)
+
+    def wait_until_serving(self, timeout: float = 20.0) -> bool:
+        import time
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if self.server is not None and self.server.started:
+                return True
+            time.sleep(0.05)
+        return False
+
+    def stop(self, timeout: float = 10.0) -> None:
+        self._stop.set()
+        if self.server is not None:
+            self.server.should_exit = True
+        for t in self.threads:
+            t.join(timeout)
+
+    # -- the morning run --
+    def _schedule(self) -> None:
+        from . import scheduler
+        at = os.environ.get("DAILY_AT", "06:30")
+        days = scheduler.parse_days(os.environ.get("DAILY_DAYS", "1-5"))
+        scheduler.loop(self.root, at, days, run=self._job, stop=self._stop.is_set, say=self.say,
+                       sleep=lambda s: self._stop.wait(s))
+
+    def _job(self, kind: str) -> None:
+        if kind == "daily" and paused(self.root):
+            self.say("morning run skipped: paused")  # the scheduler counted it as started: no catch-up later
+            return
+        if self._run:
+            self._run(kind)
+        else:
+            from . import scheduler
+            scheduler.run_job(self.root, kind)
+
+    def running(self) -> bool:
+        """A morning run going now, from the timer, Run now, or a terminal."""
+        return runlock.held(_data(self.root) / "daily" / ".lock") or bool(self._manual and self._manual.is_alive())
+
+    def run_now(self) -> bool:
+        """Starts the morning run now. False when one is already going."""
+        if self.running():
+            return False
+        self._manual = threading.Thread(target=self._job_now, name="run-now", daemon=True)
+        self._manual.start()
+        return True
+
+    def _job_now(self) -> None:
+        if self._run:
+            self._run("daily")
+        else:
+            from . import scheduler
+            scheduler.run_job(self.root, "daily")
+
+    # -- what the menu bar shows --
+    def status(self) -> str:
+        """working (a morning run is going), needs_you (setup not finished), or ready. Slow: call off the main thread."""
+        if self.running():
+            return "working"
+        try:
+            from . import config, setup
+            s = config.load(str(self.root / "config.yaml"), allow_example=True)
+            if s.raw.get("_from_example") or setup.status(s, os.environ)["left"]:
+                return "needs_you"
+        except (Exception, SystemExit):  # noqa: BLE001  a broken config is something for the person to look at
+            return "needs_you"
+        return "ready"
+
+    def open_dashboard(self, path: str = "/") -> None:
+        webbrowser.open(url(self.port, path))
+
+    def open_folder(self) -> None:
+        import subprocess
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", str(self.root)])
+        elif sys.platform.startswith("win"):
+            os.startfile(str(self.root))  # noqa: S606  (Windows only)
+        else:
+            subprocess.Popen(["xdg-open", str(self.root)])
+
+
+def main(root: Path | None = None, tray: bool = True) -> int:
+    root = Path(root or default_root())
+    ensure_root(root)
+    with runlock.hold(lock_path(root)) as first:
+        if not first:  # already running: show it and leave
+            port = stored_port(root) or DEFAULT_PORT
+            webbrowser.open(url(port))
+            print(f"{NAME} is already running: {url(port)}", flush=True)
+            return 0
+        port = pick_port(root)
+        launcher = Launcher(root, port)
+        launcher.start()
+        if not launcher.wait_until_serving():
+            launcher.stop()
+            print("The dashboard didn't start. See data/cron.log and the terminal output.", file=sys.stderr)
+            return 1
+        # rewritten on every launch so a moved app keeps starting; only while the person wants it
+        want = app_settings(root).get("login", True)
+        msg = set_login_item(want, bundle_path()) if bundle_path() else None
+        if tray and sys.platform == "darwin":
+            from . import tray as tray_mod
+            tray_mod.run(launcher, note=msg)
+        else:
+            print(f"{NAME} is running: {url(port)} (Ctrl+C to quit)", flush=True)
+            try:
+                threading.Event().wait()
+            except KeyboardInterrupt:
+                pass
+        launcher.stop()
+    return 0

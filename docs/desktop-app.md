@@ -32,7 +32,7 @@ The menu shows whether the app is working on a run, needs you (setup isn't finis
 |---|---|---|
 | The work folder: config, database, logs, the agent rules, your files | `~/Library/Application Support/jobsearchPal` | `%LOCALAPPDATA%\jobsearchPal` |
 | What you open: links to **Your files** and **Applications** | `~/Documents/jobsearchPal` | `Documents\jobsearchPal` |
-| Start at login | `~/Library/LaunchAgents/io.palstack.jobsearchpal.plist` | (Phase 4) |
+| Start at login | `~/Library/LaunchAgents/io.palstack.jobsearchpal.plist` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `jobsearchPal` |
 
 The database stays out of `Documents` because iCloud and OneDrive can evict a database file or fork it when two copies
 conflict. If `Documents/jobsearchPal` already holds a whole install (it has its own `config.yaml`), the app keeps using it
@@ -106,3 +106,24 @@ for light and dark menu bars.
 
 Note for testing: rumps creates `~/Library/Application Support/jobsearchPal` through the macOS folder lookup, which
 ignores `HOME`. A run with a throwaway `HOME` still leaves that empty folder in your real home.
+
+## Windows
+
+The Windows app works like the Mac one, with a few differences.
+
+- **The tray:** the icon by the clock (pystray) shows the mark in colour and has the same menu. Clicking the icon
+  opens the dashboard.
+- **Two programs from one build:**
+  - `jobsearchPal.exe` has no console. It runs the tray, the dashboard and the morning run.
+  - `autoapply.exe` is a console program. It runs the steps, for the morning run and for the agents' `autoapply.cmd`
+    command. A program without a console has no output stream, so it can't run the steps.
+
+  The tray starts every program with `CREATE_NO_WINDOW`, so a terminal window never opens.
+- **Start at login:** a value in the per-user Run key, which needs no admin rights. Settings > Apps > Startup lists it.
+- **Claude Code:** before it downloads Claude Code, the app downloads a pinned PortableGit 2.56.1.2, because Claude
+  Code runs its tools through Git Bash and MinGit has no `bash.exe`. `CLAUDE_CODE_GIT_BASH_PATH` points Claude at it.
+  **Sign in with Claude** runs `claude setup-token` in ConPTY (pywinpty).
+- **Codex:** the app doesn't download it on Windows. The Setup page says how to install it with npm, and the app
+  looks in npm's folder (`%APPDATA%\npm`) even when Codex was installed after the app started.
+- **Documents folder:** `Documents\jobsearchPal` holds directory junctions, which need no admin rights or developer
+  mode, unlike symlinks.

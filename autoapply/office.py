@@ -154,7 +154,7 @@ def urls(key: str) -> list[str]:
             f"https://downloadarchive.documentfoundation.org/libreoffice/old/{_FULL}/{path.format(v=_FULL)}"]
 
 
-def _fetch(url: str, to: Path, want: str, progress) -> bool:
+def fetch(url: str, to: Path, want: str, progress, what: str = "LibreOffice") -> bool:
     """Download url to `to`, checking the sha256 as it comes. False when the address doesn't answer."""
     import hashlib
 
@@ -174,10 +174,10 @@ def _fetch(url: str, to: Path, want: str, progress) -> bool:
                     if progress:
                         progress(done, total)
     except httpx.HTTPError as e:
-        raise DownloadError(f"the LibreOffice download stopped: {e}") from e
+        raise DownloadError(f"the {what} download stopped: {e}") from e
     if h.hexdigest() != want:
         to.unlink(missing_ok=True)
-        raise DownloadError("the LibreOffice download didn't match its checksum, so it was thrown away")
+        raise DownloadError(f"the {what} download didn't match its checksum, so it was thrown away")
     return True
 
 
@@ -216,7 +216,7 @@ def download(dest: Path | None = None, progress=None) -> str:
     part = dest.parent / (dest.name + ".download")
     part.mkdir(exist_ok=True)
     file = part / Path(PINNED[key][0]).name.format(v=VERSION)
-    if not any(_fetch(u, file, PINNED[key][1], progress) for u in urls(key)):
+    if not any(fetch(u, file, PINNED[key][1], progress) for u in urls(key)):
         raise DownloadError(f"LibreOffice {VERSION} isn't at its download address any more")
     try:
         (_unpack_mac if key.startswith("mac") else _unpack_windows)(file, dest)

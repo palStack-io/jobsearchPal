@@ -23,6 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
+app = ["rumps>=0.4; sys_platform == 'darwin'"]  # the desktop app's menu bar (about 7 MB with pyobjc); servers never need it
 
 [project.scripts]
 autoapply = "autoapply.cli:main"

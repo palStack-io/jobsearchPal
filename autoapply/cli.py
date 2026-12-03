@@ -185,10 +185,18 @@ def main(argv=None):
     a = sub.add_parser("brief"); a.add_argument("--send", action="store_true")
     a = sub.add_parser("skills"); a.add_argument("action", choices=["tag", "build", "show"]); a.add_argument("--limit", type=int)
     sub.add_parser("serve")
+    a = sub.add_parser("app", help="the desktop app: the dashboard and the morning run with a menu bar")
+    a.add_argument("--folder", default="", help="your jobsearchPal folder (default: Documents/jobsearchPal)")
+    a.add_argument("--no-tray", action="store_true", help="run without the menu bar (Ctrl+C quits)")
     sub.add_parser("setup-check")
     a = sub.add_parser("reset-password"); a.add_argument("--email", default="")
     a = sub.add_parser("finish"); a.add_argument("job_id"); a.add_argument("--server", default=os.environ.get("AUTOAPPLY_SERVER", ""))
+    if argv is None and getattr(sys, "frozen", False) and len(sys.argv) == 1:
+        argv = ["app"]  # the desktop app opened from Finder; its own morning-run steps always name a command
     args = ap.parse_args(argv)
+    if args.cmd == "app":
+        from . import app
+        return app.main(Path(args.folder).expanduser() if args.folder else None, tray=not args.no_tray)
     if args.cmd == "finish":
         return finish(args.job_id, args.server)
     if args.cmd == "agent-exec":

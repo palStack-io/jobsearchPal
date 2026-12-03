@@ -135,6 +135,28 @@ def test_reasons_are_plain_words(tmp_path):
     assert pdfmake.check(path) == ["a table", "the font Garamond"]
 
 
+def test_entities_in_a_docx_are_never_read(tmp_path):
+    """A crafted upload must not pull a local file into the PDF (XXE)."""
+    import zipfile
+    secret = tmp_path / "secret.txt"
+    secret.write_text("TOPSECRET")
+    src = FX / "a-short-navy-resume.docx"
+    bad = tmp_path / "bad.docx"
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(bad, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "word/document.xml":
+                head, _, rest = data.decode().partition("?>")
+                data = (head + f'?><!DOCTYPE d [<!ENTITY x SYSTEM "file://{secret}">]>' + rest).replace(
+                    "Jo Rivera", "&x;", 1).encode()
+            zout.writestr(item, data)
+    reasons = pdfmake.check(bad)
+    assert reasons and "TOPSECRET" not in " ".join(reasons)
+    with pytest.raises(Exception):
+        pdfmake.convert(bad, tmp_path)
+    assert not (tmp_path / "bad.pdf").exists()
+
+
 def test_not_a_docx(tmp_path):
     p = tmp_path / "x.docx"
     p.write_bytes(b"not a zip")

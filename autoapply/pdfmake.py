@@ -37,6 +37,17 @@ BULLET_SCALE, BULLET_DX, BULLET_DY = 1.517, -0.17, 0.083  # size, then x and bas
 BULLET_TEXT = {"", "•", ""}
 
 
+# One parser for every part of the .docx: a person's own upload goes through here, so no entities, DTDs or network.
+_PARSER = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
+
+
+def _xml(data: bytes):
+    root = etree.fromstring(data, _PARSER)
+    if root.getroottree().docinfo.internalDTD is not None:
+        raise etree.XMLSyntaxError("a DTD inside a Word part", None, 0, 0)
+    return root
+
+
 class Unsupported(Exception):
     """The .docx uses something this module does not draw. `reasons` names each part, in plain words."""
 
@@ -188,17 +199,17 @@ class Doc:
     def __init__(self, path: Path):
         z = zipfile.ZipFile(path)
         names = set(z.namelist())
-        self.doc = etree.fromstring(z.read("word/document.xml"))
-        self.styles = etree.fromstring(z.read("word/styles.xml"))
-        self.numbering = etree.fromstring(z.read("word/numbering.xml")) if "word/numbering.xml" in names else None
+        self.doc = _xml(z.read("word/document.xml"))
+        self.styles = _xml(z.read("word/styles.xml"))
+        self.numbering = _xml(z.read("word/numbering.xml")) if "word/numbering.xml" in names else None
         self.theme = {}
         if "word/theme/theme1.xml" in names:
-            t = etree.fromstring(z.read("word/theme/theme1.xml"))
+            t = _xml(z.read("word/theme/theme1.xml"))
             for kind in ("major", "minor"):
                 lat = t.find(f".//{A}{kind}Font/{A}latin")
                 if lat is not None:
                     self.theme[kind] = lat.get("typeface")
-        settings = etree.fromstring(z.read("word/settings.xml")) if "word/settings.xml" in names else None
+        settings = _xml(z.read("word/settings.xml")) if "word/settings.xml" in names else None
         self.default_tab = _tw(_attr(settings.find(W + "defaultTabStop") if settings is not None else None, "val", 720))
         self.by_id = {s.get(W + "styleId"): s for s in self.styles.findall(W + "style")}
         self.body = self.doc.find(W + "body")

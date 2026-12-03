@@ -29,10 +29,10 @@
       "Bash(sqlite3:*)",
       "WebFetch(domain:linkedin.com)",
       "WebFetch(domain:www.linkedin.com)",
+      "Read(data/browser-profile/**)",
+      "Edit(data/browser-profile/**)",
       "Edit(autoapply/**)",
-      "Write(autoapply/**)",
-      "Edit(.claude/**)",
-      "Write(.claude/**)"
+      "Edit(.claude/**)"
     ]
   }
 }

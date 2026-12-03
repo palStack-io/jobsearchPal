@@ -19,6 +19,7 @@ from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
 from . import stats
+from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
 
@@ -31,12 +32,13 @@ def _planner_checked() -> str:
     try:
         from . import next_steps
         d = next_steps.load_facts().get("checked") or ""
-        return datetime.strptime(d, "%Y-%m-%d").strftime("%B %-d, %Y") if d else ""
+        return nopad(datetime.strptime(d, "%Y-%m-%d"), "%B %-d, %Y") if d else ""
     except Exception:  # a broken rules file must not take the whole app down
         return ""
 
 
 env.globals["planner_checked"] = _planner_checked()
+env.globals["nopad"] = nopad
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company
 # "confirmed" (the stored kind) read as a confirmed interview; it only means the application was received.
@@ -57,8 +59,8 @@ def _dayname(iso: str, today: str) -> str:
         return str(iso or "")
     n = (d - t).days
     if n < 0:
-        return d.strftime("%b %-d")
-    return "Today" if n == 0 else "Tomorrow" if n == 1 else d.strftime("%a") if n < 7 else d.strftime("%b %-d")
+        return nopad(d, "%b %-d")
+    return "Today" if n == 0 else "Tomorrow" if n == 1 else d.strftime("%a") if n < 7 else nopad(d, "%b %-d")
 
 
 env.filters["dayname"] = _dayname
@@ -149,11 +151,18 @@ def make_app(settings, db: DB) -> FastAPI:
     from . import guide as _guide
     app.include_router(_guide.router(settings, db, read_only=lambda: demo.ON))  # first-run guidance (2026-12-02)
 
+    from . import localguard
+    local_only = localguard.on(settings.raw)
+
     @app.middleware("http")
     async def gate(request: Request, call_next):
         # Sign-in is required everywhere once the account exists, and the account is created first.
         from urllib.parse import quote
         path = request.url.path
+        if local_only:  # the desktop app: this computer only (DNS rebinding, forms posted from other sites)
+            why = localguard.refuse(request.method, request.headers.get("host"), request.headers.get("origin"))
+            if why:
+                return HTMLResponse(why, status_code=403)
         if demo.ON:  # public demo: no sign-in, and only the posts that stay inside the demo's own database
             if path in demo.NO_PAGES:
                 return RedirectResponse("/", status_code=303)
@@ -571,15 +580,15 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(_auth.safe_next(back), status_code=303)
 
     def start_run(**extra) -> bool:
-        """Starts scripts/daily.sh in the background (manual trigger). False when a run is already going."""
+        """Starts the morning run (`autoapply daily`) in the background (manual trigger). False when a run is already going."""
         import subprocess
-        from . import demo
+        from . import daily, demo
         if demo.ON or run_state():  # the demo never starts the agent
             return False
-        script = Path(__file__).resolve().parent.parent / "scripts" / "daily.sh"
         log = open(settings.data_dir / "cron.log", "a")
         env = {**os.environ, "AUTOAPPLY_TRIGGER": "manual", **extra}
-        subprocess.Popen(["bash", str(script)], cwd=script.parent.parent, env=env, stdout=log, stderr=subprocess.STDOUT,
+        subprocess.Popen([*daily.self_command(), "--config", str(Path(settings.root) / "config.yaml"), "daily"],
+                         cwd=settings.root, env=env, stdout=log, stderr=subprocess.STDOUT,
                          stdin=subprocess.DEVNULL, start_new_session=True)  # keeps going if the dashboard restarts
         time.sleep(0.5)  # let it take the lock so the page shows it running
         return True
@@ -614,21 +623,13 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(safe_next(back) or "/", status_code=303)
 
     def run_state() -> dict | None:
-        """The run going right now, from daily.sh's lock and progress line; None when nothing runs."""
-        import fcntl
-        lock = settings.data_dir / "daily" / ".lock"
-        if not lock.exists():
+        """The run going right now, from the run's lock and progress line; None when nothing runs."""
+        from . import runlock
+        if not runlock.held(settings.data_dir / "daily" / ".lock"):
             return None
-        with open(lock) as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(f, fcntl.LOCK_UN)
-                return None  # nobody holds it
-            except OSError:
-                pass
         try:
             started, trigger, step = (settings.data_dir / "daily" / ".running").read_text().strip().split("\t", 2)
-            at = datetime.fromisoformat(started).strftime("%-I:%M %p").lower()
+            at = nopad(datetime.fromisoformat(started), "%-I:%M %p").lower()
         except (OSError, ValueError):
             started, trigger, step, at = "", "", "", ""
         return {"at": at, "trigger": trigger, "step": step, "label": step_label(step)}
@@ -1498,6 +1499,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import finish_here
         box = finish_here.box_from(settings)
         if not box:
+            if finish_here.local_from(settings):  # this computer's own Chrome window (the desktop app)
+                return {**finish_here.local_health(), "local": True, "app_version": _app_version()}
             return None
         h = finish_here.health(box, timeout=1.5, with_version=with_version) if health_check else {"ok": False, "version": "", "error": ""}
         return {**h, "app_version": _app_version()}
@@ -1638,13 +1641,14 @@ def make_app(settings, db: DB) -> FastAPI:
 
     # ---- Finish it here: the form filled in the browser on this server, finished from any browser ----
     from . import finish_here
-    _box = finish_here.box_from(settings)
-    app.state.finish_sessions = finish_here.Sessions(_box) if _box else None
+    _box, _local = finish_here.box_from(settings), finish_here.local_from(settings)
+    app.state.finish_sessions = finish_here.Sessions(_box, _local) if (_box or _local) else None
     from . import remake as _remake
     app.state.remaker = _remake.Remaker()
 
     def _sessions():
-        if not finish_here.box_from(settings) or app.state.finish_sessions is None:
+        on = finish_here.box_from(settings) or finish_here.local_from(settings)
+        if not on or app.state.finish_sessions is None:
             raise HTTPException(404)
         return app.state.finish_sessions
 
@@ -1656,6 +1660,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import vnc_relay
         if not auth.valid_cookie(auth.load(settings.data_dir), ws.cookies.get(auth.COOKIE)):
             return await ws.close(code=4401)
+        if local_only and localguard.refuse("GET", ws.headers.get("host"), None):
+            return await ws.close(code=4403)
         origin = urlsplit(ws.headers.get("origin") or "").netloc
         if not origin or origin != ws.headers.get("host"):
             return await ws.close(code=4403)
@@ -1710,7 +1716,8 @@ def make_app(settings, db: DB) -> FastAPI:
     def finish_here_page(job_id: str, busy: int = 0):
         st = _sessions().status()
         job, _, _ = load(job_id)
-        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id)
+        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id,
+                    local=getattr(app.state.finish_sessions, "local", None) is not None)
 
     proof_root = settings.data_dir / "proof"
 
@@ -1939,7 +1946,7 @@ def make_app(settings, db: DB) -> FastAPI:
         pr.save()
         if verb == "test" and name in PROVIDERS:
             r = await run_in_threadpool(classify.test_source, name, pr)
-            d.setdefault("tests", {})[name] = {**r, "at": datetime.now().strftime("%b %-d, %-I:%M %p"), "model": pr.model(name)}
+            d.setdefault("tests", {})[name] = {**r, "at": nopad(datetime.now(), "%b %-d, %-I:%M %p"), "model": pr.model(name)}
             pr.save()
             msg = ""
         elif verb == "skills" and name in ("build", "tag"):
@@ -1997,7 +2004,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import benefits
         rows = sorted((t for t in benefits.tasks(db) if t["kind"] == "next_step"), key=lambda t: t["due"] or "9999")[:limit]
         for t in rows:
-            t["when"] = datetime.strptime(t["due"], "%Y-%m-%d").strftime("%a, %b %-d") if t["due"] else "Any time"
+            t["when"] = nopad(datetime.strptime(t["due"], "%Y-%m-%d"), "%a, %b %-d") if t["due"] else "Any time"
         return rows
 
     def _situation_answers(f, door: str) -> dict:
@@ -2273,7 +2280,7 @@ def make_app(settings, db: DB) -> FastAPI:
                 return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
                              "tailoring uses, and you can check it.", "profile", form=f)
             return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
-                         " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+                         " We couldn't make a PDF from this layout here (it needs LibreOffice), so upload one too."), "profile", form=f)
         finally:  # Resume check (2026-12-01): the free check of the file just uploaded, after any rebuild; never stops an upload
             try:
                 from . import resumecheck
@@ -2356,9 +2363,14 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import agentlogin
         from .prefs import Prefs, find_cli
         pr = Prefs(settings.data_dir, settings.raw)
+        from . import agentbins
+        desktop = os.environ.get("AUTOAPPLY_DESKTOP") == "1"  # the person's own computer: the app can fetch and sign in
         return {"claude": bool(find_cli("claude")), "codex": bool(find_cli("codex")),
                 "token": pr.key_hint(agentlogin.TOKEN_KEY), "token_saved": bool(pr.key(agentlogin.TOKEN_KEY)),
-                "token_env": pr.from_env(agentlogin.TOKEN_KEY), "codex_in": agentlogin.codex_signed_in()}
+                "token_env": pr.from_env(agentlogin.TOKEN_KEY), "codex_in": agentlogin.codex_signed_in(),
+                "desktop": desktop, "get_claude": desktop and agentbins.offered("claude"),
+                "get_codex": desktop and agentbins.offered("codex"),
+                "claude_here": desktop and agentlogin.setup_supported()}
 
     def _mail_ctx() -> dict:
         """The Email step: providers, the main inbox's provider, forwarded addresses with their steps, extra inboxes."""
@@ -2444,6 +2456,62 @@ def make_app(settings, db: DB) -> FastAPI:
             pr.set_key(agentlogin.TOKEN_KEY, old)
             return go(f"Not saved: Claude Code couldn't sign in with that token ({res.get('error') or 'no answer'}).")
         return go("Claude is signed in. Every run uses your subscription.")
+
+    def _save_claude_token(tok: str) -> str:
+        """The same save and check as a pasted token; the token itself is never shown or logged."""
+        from . import agentlogin, classify
+        from .prefs import Prefs
+        pr = Prefs(settings.data_dir, settings.raw)
+        tok, problem = agentlogin.clean_token(tok)
+        if problem:
+            return f"Not saved: {problem}"
+        old = pr.key(agentlogin.TOKEN_KEY) or ""
+        pr.set_key(agentlogin.TOKEN_KEY, tok)
+        res = classify.test_source("claude", pr)
+        if not res.get("ok") and res.get("kind") is None:
+            pr.set_key(agentlogin.TOKEN_KEY, old)
+            return f"Not saved: Claude Code couldn't sign in with the new token ({res.get('error') or 'no answer'})."
+        return "Claude is signed in. Every run uses your subscription."
+
+    @app.post("/setup/claude-signin")
+    async def setup_claude_signin(request: Request):
+        """The desktop app: `claude setup-token` in a hidden terminal (agentlogin.start_claude_setup)."""
+        from . import agentlogin
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1":
+            raise HTTPException(404)
+        f = await request.form()
+        if f.get("action") == "cancel":
+            agentlogin.cancel_claude_setup()
+        elif f.get("action") == "code":
+            if not agentlogin.claude_setup_code(str(f.get("code") or "")):
+                return JSONResponse({**agentlogin.claude_setup_state(), "error": "That code didn't go through. Copy it again."})
+        else:
+            return JSONResponse(await run_in_threadpool(agentlogin.start_claude_setup, _save_claude_token))
+        return JSONResponse(agentlogin.claude_setup_state())
+
+    @app.get("/setup/claude-signin")
+    def setup_claude_signin_state():
+        from . import agentlogin
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1":
+            raise HTTPException(404)
+        return JSONResponse(agentlogin.claude_setup_state())
+
+    @app.post("/setup/agent-get")
+    async def setup_agent_get(request: Request):
+        """The desktop app downloads its pinned Claude Code or Codex (agentbins)."""
+        from . import agentbins
+        f = await request.form()
+        name = str(f.get("name") or "")
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1" or name not in agentbins.NAMES or not agentbins.offered(name):
+            raise HTTPException(404)
+        return JSONResponse(agentbins.start(name))
+
+    @app.get("/setup/agent-get")
+    def setup_agent_get_state(name: str = ""):
+        from . import agentbins
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1" or name not in agentbins.NAMES:
+            raise HTTPException(404)
+        return JSONResponse(agentbins.state(name))
 
     @app.post("/setup/codex-login")
     async def setup_codex_login(request: Request):

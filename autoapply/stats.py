@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 
 from .db import DB
+from .datefmt import nopad
 
 RESPONDED = ("interview", "rejected", "offer")
 
@@ -39,7 +40,7 @@ def compute(db: DB, today: date | None = None, weeks: int = 12, floor: int = 3) 
 
     for j in applied:
         d = _d(j["submitted_at"])
-        j["applied_label"] = d.strftime("%b %-d") if d.year == today.year else d.strftime("%b %-d, %Y")
+        j["applied_label"] = nopad(d, "%b %-d") if d.year == today.year else nopad(d, "%b %-d, %Y")
         # Silence past a month is its own answer; don't keep calling it "waiting".
         j["state"] = j["outcome"] or ("no reply" if (today - d).days > 30 else "waiting")
 
@@ -154,7 +155,7 @@ def freshness(runs: dict, now: datetime | None = None) -> list[dict]:
             continue
         at = datetime.strptime(r["at"][:16], "%Y-%m-%d %H:%M")
         hours = (now - at).total_seconds() / 3600
-        when = at.strftime("%-I:%M %p today") if at.date() == now.date() else at.strftime("%b %-d, %-I:%M %p")
+        when = nopad(at, "%-I:%M %p today") if at.date() == now.date() else nopad(at, "%b %-d, %-I:%M %p")
         state = "fail" if not r["ok"] else ("stale" if stale_h and hours > stale_h else "ok")
         out.append({"kind": kind, "label": label, "state": state, "when": when, "summary": r["summary"] or ""})
     return out

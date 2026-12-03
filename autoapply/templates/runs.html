@@ -8,7 +8,7 @@
  This page refreshes itself; the step's result shows here when it finishes.</span></p>
  <script>setTimeout(()=>location.reload(),15000)</script>{% endif %}
 {% for d in days %}<section class="card mt runday">
- <h2>{{ strptime(d.date).strftime("%A, %B %-d") }}</h2>
+ <h2>{{ nopad(strptime(d.date), "%A, %B %-d") }}</h2>
  {% for r in d.runs %}<div class="run-block">
   <div class="run-h"><b>{{ r.kind }}</b>{% if r.at %} · {{ r.at }}{% endif %}
    {% if not r.ok %}<span class="pill rejected" style="text-transform:none">something stopped</span>{% endif %}</div>

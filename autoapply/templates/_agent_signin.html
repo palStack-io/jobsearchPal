@@ -1,9 +1,25 @@
 {# Sign in to the agent CLIs from the browser. Needs agent_login (web._agent_login_ctx) and `back` ('setup' or 'settings'). #}
+<style>.agent-signin [hidden]{display:none !important}</style>
 <div class="grid g11 agent-signin">
  <div class="opt"><div><b>Claude subscription</b> (Pro or Max)</div>
-  {% if not agent_login.claude %}<small class="muted">Claude Code isn't installed here.</small>
+  {% if not agent_login.claude and agent_login.get_claude %}
+  <div class="ag-get" data-name="claude"><p class="muted" style="font-size:14px;margin:6px 0">jobsearchPal works through Claude Code, Anthropic's own tool. Get it once (about 380 MB); it stays inside jobsearchPal.</p>
+   <button type="button" class="btn primary ag-go">Get Claude Code</button> <small class="muted ag-note"></small></div>
+  {% elif not agent_login.claude %}<small class="muted">Claude Code isn't installed here.</small>
   {% elif agent_login.token_env %}<small class="muted">Signed in with a token from <code>.env</code> ({{ agent_login.token }}).</small>
   {% else %}
+  {% if agent_login.claude_here %}
+  <div id="claude-signin">
+   <p class="muted" style="font-size:14px;margin:6px 0">{% if agent_login.token_saved %}Claude is signed in ({{ agent_login.token }}). Sign in again to switch accounts.{% else %}Your browser opens to sign in to Claude. Come back here when it says you're done.{% endif %}</p>
+   <div class="cs-show" hidden><small class="muted">No browser opened? <a class="cs-url" target="_blank" rel="noopener">Open the sign-in page</a>.</small>
+    <form class="cs-code" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0"><label class="fld" style="flex:1;min-width:220px"><span>Signed in on another device? Paste the code it shows</span>
+     <input name="code" autocomplete="off" spellcheck="false"></label><button type="submit" class="btn ghost">Send code</button></form></div>
+   <small class="muted cs-note" aria-live="polite"></small>
+   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn {{ 'ghost' if agent_login.token_saved else 'primary' }} cs-start">{{ 'Sign in again' if agent_login.token_saved else 'Sign in with Claude' }}</button>
+    <button type="button" class="btn ghost cs-cancel" hidden>Cancel</button></div>
+  </div>
+  <details style="margin-top:8px"><summary class="muted" style="font-size:14px">Or paste a token</summary>
+  {% endif %}
   <form method="post" action="/setup/claude-token" style="display:grid;gap:10px;margin:6px 0">
    <input type="hidden" name="back" value="{{ back }}">{% if back == "welcome" %}<input type="hidden" name="wizard" value="4">{% endif %}
    <ol class="muted" style="font-size:14px;padding-left:18px;margin:6px 0">
@@ -15,10 +31,53 @@
    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="btn primary">{{ 'Replace token' if agent_login.token_saved else 'Save and check' }}</button>
     {% if agent_login.token_saved %}<button type="submit" name="action" value="forget" class="btn ghost">Remove</button>{% endif %}</div>
   </form>
+  {% if agent_login.claude_here %}</details>
+  <script>
+  (() => {
+    const box = document.getElementById('claude-signin'); if (!box) return;
+    const q = (s) => box.querySelector(s); let timer = null;
+    const call = async (method, body) => {
+      const r = await fetch('/setup/claude-signin', {method, body, credentials: 'same-origin'});
+      return r.ok ? r.json() : {error: 'The dashboard answered ' + r.status};
+    };
+    const show = (st) => {
+      const note = q('.cs-note');
+      if (st.error) note.textContent = st.error;
+      q('.cs-show').hidden = !(st.running && st.url);
+      if (st.url) q('.cs-url').href = st.url;
+      q('.cs-cancel').hidden = !st.running; q('.cs-start').disabled = !!st.running;
+      if (st.running && !st.error) note.textContent = st.done ? 'Checking the sign-in...' : 'Waiting for you to sign in in your browser...';
+      if (!st.running && timer) { clearInterval(timer); timer = null;
+        note.textContent = st.message || (st.done ? 'Signed in.' : 'Stopped before sign-in finished. Try again, or paste a token below.');
+        if (st.message && !st.message.startsWith('Not saved')) setTimeout(() => location.reload(), 1200); }
+    };
+    q('.cs-start').addEventListener('click', async () => {
+      show(await call('POST', new FormData()));
+      if (!timer) timer = setInterval(async () => show(await call('GET')), 1500);
+    });
+    q('.cs-cancel').addEventListener('click', async () => {
+      const fd = new FormData(); fd.append('action', 'cancel'); show(await call('POST', fd));
+    });
+    q('.cs-code').addEventListener('submit', async (e) => {
+      e.preventDefault(); const fd = new FormData(e.target); fd.append('action', 'code'); show(await call('POST', fd));
+    });
+  })();
+  </script>
+  {% elif not agent_login.desktop %}
   <small class="muted">Or in a terminal on the server: <code>docker compose run --rm web claude</code>, then <code>/login</code>.</small>
+  {% endif %}
   {% endif %}</div>
  <div class="opt"><div><b>ChatGPT subscription</b> (Plus or Pro)</div>
-  {% if not agent_login.codex %}<small class="muted">Codex CLI isn't installed here.</small>
+  {% if not agent_login.codex and agent_login.get_codex %}
+  <div class="ag-get" data-name="codex"><p class="muted" style="font-size:14px;margin:6px 0">Use your ChatGPT plan through Codex, OpenAI's own tool. Get it once (about 115 MB); it stays inside jobsearchPal.</p>
+   <button type="button" class="btn ghost ag-go">Get Codex</button> <small class="muted ag-note"></small></div>
+  {% elif not agent_login.codex and agent_login.desktop %}
+  <p class="muted" style="font-size:14px;margin:6px 0">To use your ChatGPT plan, install Codex, OpenAI's own tool, once:</p>
+  <ol class="muted" style="font-size:14px;padding-left:18px;margin:6px 0">
+   <li>Install Node.js: the LTS button at <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a>.</li>
+   <li>Open PowerShell and run <code>npm install -g @openai/codex</code></li>
+   <li>Quit jobsearchPal from its icon by the clock, then open it again. Sign in to ChatGPT here.</li></ol>
+  {% elif not agent_login.codex %}<small class="muted">Codex CLI isn't installed here.</small>
   {% else %}
   <div id="codex-login" data-signed="{{ 1 if agent_login.codex_in else 0 }}">
    <p class="muted" style="font-size:14px;margin:6px 0">{% if agent_login.codex_in %}Codex is signed in. Sign in again to switch accounts.{% else %}Start, open the link on any device, and enter the code.{% endif %}</p>
@@ -60,3 +119,29 @@
   </script>
   {% endif %}</div>
 </div>
+{% if agent_login.get_claude or agent_login.get_codex %}
+<script>
+(() => {
+  document.querySelectorAll('.ag-get').forEach((box) => {
+    const name = box.dataset.name, note = box.querySelector('.ag-note'), go = box.querySelector('.ag-go'); let timer = null;
+    const mb = (n) => Math.round(n / 1048576);
+    const show = (st) => {
+      go.disabled = !!st.running;
+      if (st.error) note.textContent = st.error + ' Try again.';
+      else if (st.path) { note.textContent = 'Ready.'; clearInterval(timer); timer = null; setTimeout(() => location.reload(), 600); }
+      else if (st.running) note.textContent = st.total ? `Downloading: ${mb(st.done)} of ${mb(st.total)} MB` : 'Starting the download...';
+      if (!st.running && timer) { clearInterval(timer); timer = null; }
+    };
+    go.addEventListener('click', async () => {
+      const fd = new FormData(); fd.append('name', name);
+      const r = await fetch('/setup/agent-get', {method: 'POST', body: fd, credentials: 'same-origin'});
+      show(r.ok ? await r.json() : {error: 'The dashboard answered ' + r.status + '.'});
+      if (!timer) timer = setInterval(async () => {
+        const r2 = await fetch('/setup/agent-get?name=' + name, {credentials: 'same-origin'});
+        if (r2.ok) show(await r2.json());
+      }, 1000);
+    });
+  });
+})();
+</script>
+{% endif %}

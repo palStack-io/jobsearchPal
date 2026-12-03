@@ -11,7 +11,7 @@ import yaml
 from docx import Document
 from fastapi.testclient import TestClient
 
-from autoapply import config, setup
+from autoapply import config, office, setup
 from autoapply.db import DB
 from autoapply.web import make_app
 from web_client import client
@@ -61,7 +61,7 @@ def test_fresh_install_goes_to_welcome_and_nothing_runs(fresh, tmp_path):
 
 def test_walkthrough_writes_the_files(fresh, tmp_path, monkeypatch):
     s, c = fresh
-    monkeypatch.setattr(setup.shutil, "which", lambda n: None)  # no LibreOffice in the test
+    monkeypatch.setattr(office, "find", lambda: None)  # no LibreOffice in the test
     monkeypatch.setattr(setup, "agent_ready", lambda prefs=None: {"done": False, "note": "", "who": [], "claude": False, "codex": False})
     r = c.post("/setup/resume", files={"docx": ("cv.docx", _resume())})
     assert r.status_code == 200
@@ -225,9 +225,7 @@ def _shaped_resume() -> bytes:
 
 def test_pick_a_resume_look_and_preview_it(fresh, tmp_path, monkeypatch):
     s, c = fresh
-    monkeypatch.setattr(setup.shutil, "which", lambda n: None)
-    from autoapply import docs
-    monkeypatch.setattr(docs.shutil, "which", lambda n: None)
+    monkeypatch.setattr(office, "find", lambda: None)
     c.post("/setup/resume", files={"docx": ("cv.docx", _shaped_resume())})
     page = c.get("/setup").text
     assert 'value="navy" checked' in page and "Teal band" in page and "applicant tracking" in page
@@ -247,7 +245,10 @@ def test_pick_a_resume_look_and_preview_it(fresh, tmp_path, monkeypatch):
     (tmp_path / "profile.yaml").write_text(yaml.safe_dump(p))
     assert "resume_accent" not in yaml.safe_load((tmp_path / "profile.yaml").read_text())
     r = c.post("/setup/look/preview", data={"look": "slate"})
-    assert r.status_code == 200 and r.content[:2] == b"PK"  # the Word file when LibreOffice is missing
+    assert r.status_code == 200 and r.content[:5] == b"%PDF-"  # made in Python: no LibreOffice needed (2026-12-02)
+    monkeypatch.setenv("AUTOAPPLY_PDF_ENGINE", "libreoffice")
+    r = c.post("/setup/look/preview", data={"look": "slate"})
+    assert r.status_code == 200 and r.content[:2] == b"PK"  # LibreOffice chosen but missing: the Word file
     built = Document(io.BytesIO(r.content))
     assert str(built.paragraphs[0].runs[0].font.color.rgb) == "334155"
     assert yaml.safe_load((tmp_path / "profile.yaml").read_text())["resume_look"] == "navy"  # preview saves nothing

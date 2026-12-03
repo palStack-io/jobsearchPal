@@ -7,7 +7,6 @@ opens each embedded board (lazy-loaded iframes too), lets their scripts run, and
 """
 from __future__ import annotations
 
-import os
 import re
 from html import unescape
 from urllib.parse import urljoin, urlparse
@@ -58,7 +57,8 @@ def jobs_on_page(url: str, title: str = "", limit: int = 60) -> dict:
                 out["jobs"].append({"title": t, "url": h, **({"board": True} if board else {})})
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, executable_path=os.environ.get("AUTOAPPLY_CHROMIUM") or None)
+        from .browsers import launch
+        browser = launch(p, headless=True)
         page = browser.new_context(viewport={"width": 1280, "height": 1600}).new_page()
         try:
             page.goto(url, wait_until="domcontentloaded", timeout=45000)

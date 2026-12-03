@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from docx import Document
 
-from autoapply import config, resumecheck
+from autoapply import config, office, resumecheck
 from autoapply.db import DB
 from web_client import client
 
@@ -26,7 +26,7 @@ def fresh(tmp_path, monkeypatch):
     s = config.load(str(tmp_path / "config.yaml"), allow_example=True)
     db = DB(s.data_dir / "t.db")
     from autoapply import setup
-    monkeypatch.setattr(setup.shutil, "which", lambda n: None)  # no LibreOffice in the test
+    monkeypatch.setattr(office, "find", lambda: None)  # no LibreOffice in the test
     monkeypatch.setattr(setup, "agent_ready", lambda *a, **k: {"done": False})  # never a real AI rebuild in a test
     yield s, db, client(s, db)
     config.FROM_SECRETS.clear()

@@ -1,0 +1,49 @@
+name: desktop-mac
+# Builds the Mac app (.dmg) on a clean Mac and checks it (packaging/smoke-mac.sh). Unsigned (ad-hoc) until the
+# Developer ID certificate is in the repo's secrets; then build-mac.sh signs and notarizes with SIGN_IDENTITY and
+# NOTARY_PROFILE. The .dmg is kept as a run artifact for 14 days, for testing only.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/desktop-app]
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "autoapply/app.py"
+      - "autoapply/tray.py"
+      - "autoapply/workfolder.py"
+      - "autoapply/agentbins.py"
+      - ".github/workflows/desktop-mac.yml"
+permissions:
+  contents: read
+concurrency:
+  group: desktop-mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build
+        env:
+          PYTHON: python3.12
+        run: packaging/build-mac.sh
+      - name: Check the built app
+        run: |
+          { sw_vers; uname -m; } | tee build/runner.txt
+          packaging/smoke-mac.sh
+      - name: Gatekeeper's view (expected to refuse until it's signed and notarized)
+        continue-on-error: true
+        run: spctl -a -vv build/dist/jobsearchPal.app 2>&1 | tee -a build/runner.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jobsearchPal-mac
+          retention-days: 14
+          path: |
+            build/jobsearchPal-*.dmg
+            build/jobsearchPal-*.dmg.sha256
+            build/runner.txt

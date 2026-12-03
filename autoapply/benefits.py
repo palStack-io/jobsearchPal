@@ -10,6 +10,8 @@ import re
 from datetime import date, datetime, timedelta
 from urllib.parse import urlparse
 
+from .datefmt import nopad
+
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 TASKS_SCHEMA = """
@@ -196,8 +198,8 @@ def letters(db) -> list[dict]:
             at = datetime.now()
         appt = appointment(body, at)
         due = None if appt else due_date(body, at)
-        when = (f"appointment {appt[0].strftime('%a %b %-d')}" + (f", {appt[1]}" if appt[1] else "")) if appt else (
-            f"due {due.strftime('%a %b %-d')}" if due else "")
+        when = (f"appointment {nopad(appt[0], '%a %b %-d')}" + (f", {appt[1]}" if appt[1] else "")) if appt else (
+            f"due {nopad(due, '%a %b %-d')}" if due else "")
         out.append({**e, "resea": bool(RESEA.search(body)), "denial": bool(DENIAL.search(body)), "when": when,
                     "from": (e["sender"] or "").split(" <")[0]})
     return out
@@ -253,7 +255,7 @@ def task_from_letter(db, event_id: str, subject: str, text: str, at: datetime) -
         return None
     title = ("RESEA appointment" + (f" at {appt[1]}" if appt and appt[1] else "")) if appt else _due_sentence(body) or "RESEA: reply or step due"
     return add_task(db, title, due.isoformat(), kind="resea",
-                    note=f"From the letter of {at:%b %-d}: {subject[:120]} {tag}")
+                    note=f"From the letter of {nopad(at, '%b %-d')}: {subject[:120]} {tag}")
 
 
 def state_domain(rule: dict | None) -> str:
@@ -309,7 +311,7 @@ def todos(db, settings, rule: dict | None, floor: int, this_week: int, last_week
         if d is None or (d - today).days <= 14 or t["kind"] == "resea":  # RESEA steps can stop benefits: always shown
             nxt = t["kind"] == "next_step"  # a step from Your next step (2026-11-24): its own label, no letter to wait for
             when = ("any time" if nxt else "no date yet: add it from your letter") if d is None else (
-                f"due {d.strftime('%a %b %-d')}" + (" (overdue)" if d < today else f", in {(d - today).days} days" if d > today else " (today)"))
+                f"due {nopad(d, '%a %b %-d')}" + (" (overdue)" if d < today else f", in {(d - today).days} days" if d > today else " (today)"))
             item(f"task-{t['id']}", "resea" if t["kind"] == "resea" else ("next" if nxt else "task"), t["title"], when,
                  re.sub(r"\s*\[next_step:[^\]]+\]", "", t["note"] or "") or ("Missing a RESEA step can stop your benefits." if t["kind"] == "resea" else "From your unemployment to-dos."),
                  days=(today - d).days if d else -999)  # soonest date first, undated last
@@ -329,7 +331,7 @@ def todos(db, settings, rule: dict | None, floor: int, this_week: int, last_week
                  + "Keep certifying every week while you appeal. Free legal aid: lawhelp.org.", days=(now - at).days, since=e["at"])
         else:
             item(f"agency-{_h(e['id'])}", "agency", f"Read: {e['subject'][:80]}",
-                 f"From {e['sender'].split(' <')[0]}" + (f" · due {due.strftime('%b %-d')}" if due else ""),
+                 f"From {e['sender'].split(' <')[0]}" + (f" · due {nopad(due, '%b %-d')}" if due else ""),
                  "A letter from your unemployment agency. Many need an answer or an appointment by a date.",
                  days=(now - at).days, since=e["at"])
     return out

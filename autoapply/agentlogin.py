@@ -2,6 +2,8 @@
 
 - Claude: you paste a token from `claude setup-token` (run on any computer with Claude Code). It is saved in
   data/secrets.json as CLAUDE_CODE_OAUTH_TOKEN, checked with one tiny call, and handed to every run.
+- Claude on the person's own computer (the desktop app): the page starts `claude setup-token` in a hidden pseudo-terminal,
+  the browser opens for the sign-in, and the token it prints is saved the same way, never shown (Phase 3.3).
 - Codex: the page starts `codex login --device-auth` here and shows its link and code; you open the link on any
   device, enter the code, and Codex saves its own login (~/.codex/auth.json).
 """
@@ -17,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .prefs import find_cli
+from .datefmt import nopad
 
 TOKEN_KEY = "CLAUDE_CODE_OAUTH_TOKEN"
 WARN_DAYS = 5  # the brief warns this many days before a browser sign-in runs out
@@ -44,7 +47,9 @@ def clean_token(raw: str) -> tuple[str | None, str | None]:
 
 
 def codex_signed_in() -> bool:
-    return Path("~/.codex/auth.json").expanduser().exists()
+    """CODEX_HOME is the desktop app's own Codex folder; else the usual ~/.codex."""
+    base = os.environ.get("CODEX_HOME")
+    return (Path(base) if base else Path("~/.codex").expanduser()).joinpath("auth.json").exists()
 
 
 def _read(proc: subprocess.Popen, state: dict):
@@ -114,15 +119,18 @@ def claude_login(home: Path | None = None, now: datetime | None = None) -> dict:
     'ends' is the end date when the login file says one, else None (macOS keeps it in the keychain)."""
     if os.environ.get(TOKEN_KEY):
         return {"state": "token", "ends": None, "days": None}
+    cfg_dir = os.environ.get("CLAUDE_CONFIG_DIR") if home is None else None  # the desktop app's own Claude folder
     home = home or Path.home()
     now = now or datetime.now()
+    creds, account = ((Path(cfg_dir) / ".credentials.json", Path(cfg_dir) / ".claude.json") if cfg_dir
+                      else (home / ".claude" / ".credentials.json", home / ".claude.json"))
     try:
-        oauth = json.loads((home / ".claude" / ".credentials.json").read_text()).get("claudeAiOauth") or {}
+        oauth = json.loads(creds.read_text()).get("claudeAiOauth") or {}
     except (OSError, ValueError, AttributeError):
         oauth = None
     if oauth is None:  # ~/.claude.json exists after the first start, signed in or not; it names an account only after /login
         try:
-            signed = bool(json.loads((home / ".claude.json").read_text()).get("oauthAccount"))
+            signed = bool(json.loads(account.read_text()).get("oauthAccount"))
         except (OSError, ValueError, AttributeError):
             signed = False
         return {"state": "ok" if signed else "none", "ends": None, "days": None}
@@ -139,9 +147,192 @@ def login_warning(home: Path | None = None, now: datetime | None = None) -> str 
     """One line for the brief when Claude's sign-in has run out or is about to, else None."""
     lg = claude_login(home, now)
     if lg["state"] == "expired":
-        return (f"Claude's sign-in on this server ran out on {lg['ends']:%b %-d}, so email sorting, the coach and the "
+        return (f"Claude's sign-in on this server ran out on {nopad(lg['ends'], '%b %-d')}, so email sorting, the coach and the "
                 f"drafts can't run. To fix it, {FIX}.")
     if lg["state"] == "expiring":
-        return (f"Claude's sign-in on this server runs out on {lg['ends']:%b %-d}. After that, email sorting, the "
+        return (f"Claude's sign-in on this server runs out on {nopad(lg['ends'], '%b %-d')}. After that, email sorting, the "
                 f"coach and the drafts stop. To keep them going, {FIX}.")
     return None
+
+
+# ---------- Claude's setup-token in a hidden terminal (the desktop app) ----------
+# `claude setup-token` needs a terminal. On the person's own computer it opens their browser, the sign-in comes back to
+# it on localhost, and it prints a token that lasts about a year. Here it runs in a pseudo-terminal nobody sees; the page
+# shows the link too (in case no browser opened) and a box for the code when someone signs in on another device.
+# Mac and Linux: the pty module. Windows: ConPTY through pywinpty (Phase 4.1). Both sit behind _Term.
+
+SETUP_TIMEOUT = 10 * 60
+_TOKEN = re.compile(r"sk-ant-oat01-[A-Za-z0-9_\-]{20,}")
+_claude: dict = {}
+COLS, ROWS = 1000, 50  # wide: the token never wraps
+
+
+class _Term:
+    """A program in a terminal nobody sees: read, write, poll, kill. pty on Mac and Linux, ConPTY on Windows."""
+
+    def __init__(self, argv: list[str], env: dict):
+        self.win = os.name == "nt"
+        if self.win:
+            from winpty import PtyProcess  # pywinpty: the Windows app bundles it
+            self.p = PtyProcess.spawn(argv, env=env, dimensions=(ROWS, COLS))
+            return
+        import fcntl
+        import pty
+        import struct
+        import termios
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
+        self.p = subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, env=env,
+                                  start_new_session=True, close_fds=True)
+        os.close(slave)
+        self.fd = master
+
+    def read(self) -> str | None:
+        """Some output, or None when the program is done."""
+        if self.win:
+            try:
+                return self.p.read(4096) or ""
+            except EOFError:
+                return None
+        try:
+            chunk = os.read(self.fd, 4096)
+        except OSError:  # the other end closed
+            return None
+        return chunk.decode("utf-8", "replace") if chunk else None  # UTF-8, spinner glyphs included (spike c)
+
+    def write(self, text: str) -> None:
+        if self.win:
+            self.p.write(text)
+        else:
+            os.write(self.fd, text.encode())
+
+    def poll(self) -> int | None:
+        if self.win:
+            return None if self.p.isalive() else (self.p.exitstatus if self.p.exitstatus is not None else -1)
+        return self.p.poll()
+
+    def kill(self) -> None:
+        if self.win:
+            self.p.terminate(force=True)
+        else:
+            self.p.kill()
+
+    def finish(self) -> int:
+        if self.win:
+            while self.p.isalive():
+                time.sleep(0.1)
+            return self.p.exitstatus if self.p.exitstatus is not None else -1
+        self.p.wait()
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+        return self.p.returncode
+
+
+def setup_supported() -> bool:
+    if os.name == "nt":
+        try:
+            import winpty  # noqa: F401
+        except ImportError:
+            return False
+    return bool(find_cli("claude"))
+
+
+def find_token(text: str) -> str | None:
+    """The token in what the CLI printed, escape codes out. The terminal is 1000 columns wide so it never wraps; joining
+    lines instead would glue the next line's words onto it. Only a whole line (the token ends where the line does)."""
+    lines = re.split(r"[\r\n]+", _ANSI.sub("", text))
+    for line in lines[:-1]:  # finished lines only: the last one may still be arriving
+        m = _TOKEN.search(line)
+        if m and not line[m.end():].strip():
+            return m.group(0)
+    return None
+
+
+def _running(t) -> bool:
+    return bool(t and t.poll() is None)
+
+
+def start_claude_setup(on_token, exe: str | list[str] | None = None, env: dict | None = None) -> dict:
+    """Starts `claude setup-token` in a hidden terminal unless one is already going. on_token(token) runs once, in the
+    reader thread, when the token appears; its return (a message) goes into the state. Returns the state.
+    exe: the claude program, or a whole command (tests run a fake under the real terminal)."""
+    exe = exe or find_cli("claude")
+    if not exe:
+        return {"error": "Claude Code isn't on this computer yet."}
+    with _lock:
+        t = _claude.get("term")
+        if _running(t) and time.time() - _claude["started"] < SETUP_TIMEOUT:
+            return claude_setup_state()
+        _claude.clear()
+        _claude.update(started=time.time(), url=None, exit=None, done=False, message=None, lines=[])
+        e = dict(os.environ if env is None else env)
+        e.setdefault("TERM", "xterm-256color")
+        try:
+            t = _Term(list(exe) if isinstance(exe, list) else [exe, "setup-token"], e)
+        except (OSError, ImportError) as err:
+            return {"error": f"Couldn't start Claude Code's sign-in ({err.__class__.__name__}). Paste a token instead."}
+        _claude["term"] = t
+    threading.Thread(target=_read_term, args=(t, on_token), daemon=True).start()
+    return claude_setup_state()
+
+
+def _read_term(t: _Term, on_token):
+    buf = ""
+    while True:
+        chunk = t.read()
+        if chunk is None:
+            break
+        buf = (buf + chunk)[-20000:]
+        with _lock:
+            clean = _ANSI.sub("", buf)
+            if not _claude.get("url") and (m := _URL.search(clean)):
+                _claude["url"] = m.group(0).rstrip(".,)")
+            _claude["lines"] = [ln.strip() for ln in clean.splitlines() if ln.strip() and "sk-ant-" not in ln][-6:]
+            done = _claude.get("done")
+        tok = None if done else find_token(buf)
+        if tok:
+            with _lock:
+                _claude["done"] = True
+            try:
+                msg = on_token(tok)
+            except Exception as e:  # noqa: BLE001  saving failed: say so, never the token
+                msg = f"Not saved: {e.__class__.__name__}"
+            with _lock:
+                _claude["message"] = msg
+            buf = buf.replace(tok, "")
+    code = t.finish()
+    with _lock:
+        _claude["exit"] = code
+
+
+def claude_setup_state() -> dict:
+    """What the page shows. Never the token."""
+    with _lock:
+        t = _claude.get("term")
+        if _running(t) and time.time() - _claude.get("started", 0) > SETUP_TIMEOUT:
+            t.kill()
+        return {"running": _running(t), "url": _claude.get("url"), "done": bool(_claude.get("done")),
+                "message": _claude.get("message"), "exit": _claude.get("exit"),
+                "lines": list(_claude.get("lines") or [])}
+
+
+def claude_setup_code(code: str) -> bool:
+    """The code from the paste-the-code link (signing in on another device), typed into the hidden terminal."""
+    code = re.sub(r"\s", "", code or "")
+    if not code or len(code) > 400 or not re.fullmatch(r"[A-Za-z0-9#_\-]+", code):
+        return False
+    with _lock:
+        t = _claude.get("term")
+        if not _running(t):
+            return False
+        t.write(code + "\r")
+    return True
+
+
+def cancel_claude_setup():
+    with _lock:
+        t = _claude.get("term")
+        if _running(t):
+            t.kill()

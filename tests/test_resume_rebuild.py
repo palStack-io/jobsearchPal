@@ -153,6 +153,6 @@ def test_check_page_files_and_confirm(web):
 
 def test_daily_run_rebuilds_a_waiting_resume_first():
     from pathlib import Path
-    sh = (Path(__file__).resolve().parent.parent / "scripts" / "daily.sh").read_text()
-    assert "autoapply resume-rebuild" in sh
-    assert sh.index("autoapply resume-rebuild") < sh.index('for stage in $(')
+    src = (Path(__file__).resolve().parent.parent / "autoapply" / "daily.py").read_text()  # the run, since 2026-12-02
+    steps = src[src.index("def _steps"):]
+    assert '"resume-rebuild"' in steps and steps.index('"resume-rebuild"') < steps.index("for stage in stages")

@@ -1,32 +1,60 @@
-# jobsearchPal
+<p align="center">
+  <img src="packaging/icon-512.png" width="112" alt="The jobsearchPal sunrise mark">
+</p>
 
-Your job search, and the unemployment paperwork if you have it.
+<h1 align="center">jobsearchPal</h1>
 
-A self-hosted assistant for people looking for work. It runs on a computer you own (a Mac or Windows PC with Docker
-Desktop, or a small always-on server) and does two jobs:
+<p align="center">
+  <strong>Your job search, and the unemployment paperwork if you have it.</strong><br>
+  An assistant that runs on your own computer, prepares every application, and never presses Submit.
+</p>
 
-- **The job search.** Every weekday morning an AI agent on your own subscription
-  ([Claude Code](https://claude.com/claude-code) or OpenAI's [Codex CLI](https://github.com/openai/codex)) finds new
-  roles, picks the best fits, tailors your resume and cover letter, and fills in the real application form, PDFs
-  included. **It never presses Submit.** You review each application on a private dashboard and send it yourself.
-- **The unemployment paperwork, if you're claiming.** Say so in the welcome steps and it keeps your state's work-search log as you go (every application, recruiter
-  contact and interview, with the original emails and submit screenshots as proof), knows your state's weekly
-  rule, and reminds you about claim day, RESEA meetings and other deadlines. Rules for all 50 states, DC,
-  Puerto Rico and the US Virgin Islands are built in.
+<p align="center">
+  <a href="https://github.com/palStack-io/jobsearchPal/releases"><img alt="Release" src="https://img.shields.io/github/v/release/palStack-io/jobsearchPal?include_prereleases&label=release&color=3fb3a5"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-3fb3a5"></a>
+  <img alt="Runs on macOS, Windows and Docker" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows%20%7C%20Docker-555">
+  <a href="https://discord.gg/mcgcp7RdYs"><img alt="Discord" src="https://img.shields.io/badge/chat-Discord-555"></a>
+</p>
 
-It reads your job email (read-only), files every reply, reminds you who to follow up with and drafts the reply,
+<p align="center">
+  <a href="https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-mac-apple-silicon.dmg"><img alt="Download for Mac" src="https://img.shields.io/badge/Download%20for%20Mac-Apple%20silicon-3fb3a5?style=for-the-badge"></a>
+  &nbsp;
+  <a href="https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-windows-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-10%20and%2011-3fb3a5?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="#the-desktop-app-preview">Desktop app</a> &middot;
+  <a href="#run-it-on-a-server">Run it on a server</a> &middot;
+  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#documentation">Docs</a> &middot;
+  <a href="https://palstack.io">palStack.io</a>
+</p>
+
+<p align="center">
+  <img src="docs/dashboard.png" alt="The jobsearchPal dashboard" width="900">
+</p>
+
+## What it does
+
+Every weekday morning an AI agent on your own subscription ([Claude Code](https://claude.com/claude-code) or
+OpenAI's [Codex CLI](https://github.com/openai/codex)) does two jobs for you:
+
+| | |
+|---|---|
+| **The job search** | Finds new roles, picks the best fits, tailors your resume and cover letter, and fills in the real application form, PDFs included. **It never presses Submit.** You review each application on a private dashboard and send it yourself. |
+| **The unemployment paperwork, if you're claiming** | Keeps your state's work-search log as you go (every application, recruiter contact and interview, with the original emails and submit screenshots as proof), knows your state's weekly rule, and reminds you about claim day, RESEA meetings and other deadlines. Rules for all 50 states, DC, Puerto Rico and the US Virgin Islands are built in. |
+
+It also reads your job email (read-only), files every reply, reminds you who to follow up with and drafts the reply,
 and writes an interview prep pack when an interview comes in.
 
 jobsearchPal is part of [palStack.io](https://palstack.io), a family of privacy-first tools built to make everyday
 life a little easier. Like the other pals, it runs on your own computer: no tracking, no ads, nothing sold.
 
-![Dashboard](docs/dashboard.png)
-
 **Your coach** reads your whole search each morning and says where to aim this week: the roles worth your time and
 what each letter should lead with, people who could help (the note drafted, you send it), what's coming up, and a
 week plan you can take with one press. Replies and follow-ups stay on the dashboard's To do.
 
-![Your coach](docs/coach.png)
+<p align="center"><img src="docs/coach.png" alt="Your coach" width="900"></p>
 
 <details><summary>Work-search log, job sources, stats, emails, settings and the phone layout</summary>
 
@@ -41,6 +69,33 @@ week plan you can take with one press. Replies and follow-ups stay on the dashbo
 </details>
 
 The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them with `scripts/screenshots.py`).
+
+## The desktop app (preview)
+
+> **Preview.** The desktop app is built from the `feat/desktop-app` branch and isn't on `main` yet. Downloads are on
+> the [preview release](https://github.com/palStack-io/jobsearchPal/releases/tag/desktop-v1.1.0-preview.1); the server install below
+> is unchanged.
+
+Install it like any other app: no Docker and no terminal. It lives in the menu bar on a Mac and by the clock on
+Windows, opens the dashboard in a window of its own, and runs the morning run while your computer is on.
+
+| | Mac | Windows |
+|---|---|---|
+| **Download** | [jobsearchPal-1.1.0-mac-apple-silicon.dmg](https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-mac-apple-silicon.dmg) (73 MB) | [jobsearchPal-1.1.0-windows-setup.exe](https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-windows-setup.exe) (62 MB) |
+| **For** | Macs with Apple silicon (M1 and later) | Windows 10 and 11, 64-bit |
+| **Install** | Open the `.dmg` and drag jobsearchPal to Applications | Run the installer; it installs for you only, no admin rights needed |
+| **Signed** | Yes: Developer ID, notarized by Apple | Not yet: Windows shows "Windows protected your PC" the first time. Choose **More info**, then **Run anyway** |
+
+Checksums are in [SHA256SUMS.txt](https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/SHA256SUMS.txt).
+
+- **Your AI, signed in from the app.** The Setup page downloads Claude Code for you (a pinned version, checked
+  before it runs) and signs you in with your Claude subscription. Codex works too.
+- **Your files, easy to find.** Your resume and applications show up in `Documents/jobsearchPal`. The app keeps its
+  own data in your user folder (Application Support on a Mac, AppData on Windows).
+- **Starts at login** (you can turn it off in the menu), and closing the window leaves the morning run going.
+- **Forms are filled in your own Chrome or Edge.** One of them needs to be installed.
+
+How it's built, and what's checked on each change: [The desktop app](docs/desktop-app.md).
 
 ## At a glance
 
@@ -85,7 +140,7 @@ The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them
 ## How it works
 
 ```
-6:30am weekdays (cron or the Docker scheduler) ─► scripts/daily.sh, in short steps:
+6:30am weekdays (cron or the Docker scheduler) ─► autoapply daily, in short steps:
   no AI:     autoapply sync-email (a small model sorts the emails) · autoapply find (boards, job sites)
   light model, one fresh session each (prompts/stages/):
     ├─ prep      interviews ─► prep pack: reported questions with sources, your stories
@@ -112,7 +167,10 @@ The details, step by step: [How it works](docs/how-it-works.md).
 
 More in [Privacy and permissions](docs/privacy-and-permissions.md).
 
-## Quick start
+## Run it on a server
+
+The original way to run jobsearchPal, and still the one to use on an always-on machine.
+
 
 You need a computer that's on in the morning (a Mac or Windows PC with Docker Desktop, or an always-on Linux box)
 and either a ChatGPT subscription (Plus or Pro) or a Claude subscription (Pro or Max). On a Mac or PC, install
@@ -162,6 +220,7 @@ phone, is in [docs/setup.md](docs/setup.md).
 | Guide | What is in it |
 |---|---|
 | [Setup](docs/setup.md) | install on a Linux server or with Docker, the Setup page, updating |
+| [The desktop app](docs/desktop-app.md) | the Mac and Windows app (preview): the menu, the app window, where things live, building it |
 | [How it works](docs/how-it-works.md) | the morning run step by step, where jobs come from, email sorting, interview prep, follow-up reminders |
 | [The dashboard and the pal](docs/dashboard.md) | every page, the Settings tabs, the pal's voice, what helps a search |
 | [Unemployment help](docs/unemployment.md) | the work-search log, your state's rules, claim and RESEA reminders |
@@ -179,8 +238,9 @@ phone, is in [docs/setup.md](docs/setup.md).
 jobsearchPal is young: it's used daily by its author and has been tested from a clean Docker install, but expect
 rough edges. Known limits today:
 
-- **You need a computer that's on in the morning** (your own Mac or Windows PC with Docker Desktop, or a home server,
-  mini PC or cheap cloud VM) and to run a few terminal commands once. The welcome steps and everything after happen in
+- **You need a computer that's on in the morning** (your own Mac or Windows PC with the desktop app or Docker Desktop,
+  or a home server, mini PC or cheap cloud VM). The server install needs a few terminal commands once; the desktop app
+  needs none. The welcome steps and everything after happen in
   the browser. On a laptop that sleeps, press **Run now** whenever you sit down instead.
 - **You need an AI subscription:** ChatGPT Plus or Pro, or Claude Pro or Max (an OpenRouter key works too).
 - **Email is Gmail, iCloud or Yahoo** (an app password, read-only). Outlook.com and Hotmail need forwarding. Off Gmail,

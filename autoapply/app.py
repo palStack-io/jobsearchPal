@@ -10,7 +10,8 @@ it runs the same way without a menu.
   doesn't start a missed run at once.
 - Quit: the dashboard and scheduler stop. A morning run already going is left to finish on its own (it holds its own
   lock and log); stopping it halfway could leave a form half filled.
-- Data stays in `<folder>/data` for now, as on a server; Phase 3.2 decides the Application Support move.
+- Where things live (Phase 3.2, workfolder.py): the work folder is in Application Support (Mac) or %LOCALAPPDATA%
+  (Windows); `Documents/jobsearchPal` holds links to the person's files and the tailored applications.
 """
 from __future__ import annotations
 
@@ -30,9 +31,16 @@ LABEL = "io.palstack.jobsearchpal"  # the login item's name
 
 
 def default_root() -> Path:
-    """The folder people see: their resume, tailored files and notes. AUTOAPPLY_APP_ROOT moves it (tests)."""
+    """The work folder: AUTOAPPLY_APP_ROOT (tests), else a Documents/jobsearchPal that is already a whole install
+    (it has its own config.yaml: kept where it is), else the app's data place (workfolder.app_home)."""
+    from . import workfolder
     env = os.environ.get("AUTOAPPLY_APP_ROOT")
-    return Path(env).expanduser() if env else Path.home() / "Documents" / NAME
+    if env:
+        return Path(env).expanduser()
+    docs = workfolder.documents_folder()
+    if (docs / "config.yaml").is_file():
+        return docs
+    return workfolder.app_home()
 
 
 def _data(root: Path) -> Path:
@@ -197,8 +205,9 @@ def login_item_on(home: Path | None = None) -> bool:
 class Launcher:
     """The dashboard (uvicorn in a thread) and the scheduler (a thread), started and stopped together."""
 
-    def __init__(self, root: Path, port: int, run=None, say=lambda s: print(s, flush=True)):
+    def __init__(self, root: Path, port: int, run=None, say=lambda s: print(s, flush=True), folder: Path | None = None):
         self.root, self.port, self.say = root, port, say
+        self.folder = folder  # what "Open your folder" opens: Documents/jobsearchPal, else materials/
         self._run = run  # tests replace the morning run
         self._stop = threading.Event()
         self.server = None
@@ -303,12 +312,24 @@ class Launcher:
 
     def open_folder(self) -> None:
         import subprocess
+        where = str(self.folder or self.root / "materials")
         if sys.platform == "darwin":
-            subprocess.Popen(["open", str(self.root)])
+            subprocess.Popen(["open", where])
         elif sys.platform.startswith("win"):
-            os.startfile(str(self.root))  # noqa: S606  (Windows only)
+            os.startfile(where)  # noqa: S606  (Windows only)
         else:
-            subprocess.Popen(["xdg-open", str(self.root)])
+            subprocess.Popen(["xdg-open", where])
+
+
+def _prepare(root: Path) -> Path | None:
+    """The agent rules, the shim and the Documents links, on every launch (install and update). A failure here is
+    logged and the app still opens: the dashboard says what's missing."""
+    from . import daily, workfolder
+    try:
+        return workfolder.prepare(root, daily.self_command())
+    except Exception as e:  # noqa: BLE001
+        print(f"couldn't prepare the work folder: {e}", file=sys.stderr, flush=True)
+        return None
 
 
 def main(root: Path | None = None, tray: bool = True) -> int:
@@ -321,7 +342,7 @@ def main(root: Path | None = None, tray: bool = True) -> int:
             print(f"{NAME} is already running: {url(port)}", flush=True)
             return 0
         port = pick_port(root)
-        launcher = Launcher(root, port)
+        launcher = Launcher(root, port, folder=_prepare(root))
         launcher.start()
         if not launcher.wait_until_serving():
             launcher.stop()

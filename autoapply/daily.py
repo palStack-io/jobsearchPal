@@ -52,7 +52,9 @@ class Run:
         # The agent CLIs usually install to ~/.local/bin, which cron and `ssh host cmd` leave off PATH.
         # The agents call `autoapply` too: the folder this program runs from goes on PATH (daily.sh got it from the venv).
         here = [] if not self.me or self.me[0] != sys.executable else [str(Path(sys.executable).parent)]
-        self.env["PATH"] = os.pathsep.join([*here, str(home / ".local" / "bin"), str(home / ".npm-global" / "bin"),
+        # The desktop app's work folder has its own bin/ (the `autoapply` shim, and a quiet `git` on a Mac): first.
+        shims = [str(self.root / "bin")] if any((self.root / "bin" / n).exists() for n in ("autoapply", "autoapply.cmd")) else []
+        self.env["PATH"] = os.pathsep.join([*shims, *here, str(home / ".local" / "bin"), str(home / ".npm-global" / "bin"),
                                             self.env.get("PATH", "")])
         self.daily = self.root / "data" / "daily"
         self.cron = self.root / "data" / "cron.log"

@@ -516,7 +516,8 @@ def watch_for_sent(page: Page, a: ATS, on_sent=None, poll_ms: int = 1000, max_s:
     return sent
 
 
-def handoff(plan: dict, profile: dict, wait: bool = True, on_sent=None, browser=None, on_page=None, tick=None) -> Report:
+def handoff(plan: dict, profile: dict, wait: bool = True, on_sent=None, browser=None, on_page=None, tick=None,
+            context=None) -> Report:
     """Fills the form in a visible browser and leaves it open for you to finish and submit.
 
     Never clicks Submit. Uses the installed Google Chrome when there is one. While you finish, it watches for the
@@ -526,18 +527,22 @@ def handoff(plan: dict, profile: dict, wait: bool = True, on_sent=None, browser=
     Finish here passes `browser` (the server's browser box, already connected): then only this application's own
     context is opened and closed, never the browser. `on_page(page, report)` runs once the form is filled; `tick()` runs on
     every poll while watching and ends the watch by returning False.
+
+    Finish it here on the person's own computer passes `context` instead (a persistent Chrome profile on their screen):
+    the form opens in a new tab there, and only that tab is closed here; the caller closes the window.
     """
     a = detect(plan["url"], plan.get("ats"))
     url = a.form_url(plan["url"])
     report = Report(url=url)
-    with (contextlib.nullcontext() if browser is not None else sync_playwright()) as p:
-        own = browser is None
+    with (contextlib.nullcontext() if browser is not None or context is not None else sync_playwright()) as p:
+        own = browser is None and context is None
         if own:
             try:
                 browser = p.chromium.launch(headless=False, channel="chrome")
             except Exception:
                 browser = p.chromium.launch(headless=False, executable_path=os.environ.get("AUTOAPPLY_CHROMIUM") or None)
-        ctx = browser.new_context(viewport=None)
+        ctx = context if context is not None else browser.new_context(viewport=None)
+        page = None
         try:
             page = ctx.new_page()
             page.set_default_timeout(8000)
@@ -554,7 +559,11 @@ def handoff(plan: dict, profile: dict, wait: bool = True, on_sent=None, browser=
                 report.submitted = bool(report.confirmation)
         finally:
             try:
-                (browser if own else ctx).close()
+                if context is not None:
+                    if page is not None and not page.is_closed():
+                        page.close()  # the person's window stays theirs: only this tab goes
+                else:
+                    (browser if own else ctx).close()
             except Exception:
                 pass  # already closed by you
     return report

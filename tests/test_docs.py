@@ -301,7 +301,10 @@ def test_libreoffice_profile_folder_works_without_getuid(monkeypatch):
     assert docs.lo_profile_dir().name == "lo-profile-Jo Rivera"
 
 
-def test_setup_uses_the_shared_profile_folder():
+def test_every_pdf_goes_through_the_locator():
+    # One place finds LibreOffice and gives it its profile folder (desktop app plan 2.3, 2026-12-02).
     from pathlib import Path
-    src = (Path(docs.__file__).parent / "setup.py").read_text()
-    assert "getuid" not in src and "lo_profile_dir()" in src
+    pkg = Path(docs.__file__).parent
+    for name in ("setup.py", "docs.py"):
+        src = (pkg / name).read_text()
+        assert "getuid" not in src and 'which("soffice")' not in src and "office.convert(" in src

@@ -96,6 +96,10 @@ the key's usage before and after, and the run is skipped once the month's budget
 
 Updating later: `git pull && .venv/bin/pip install -e . && systemctl --user restart autoapply-review`.
 
+PDFs come from LibreOffice: on PATH (`soffice`), or its standard install on a Mac (`/Applications`) or Windows (Program
+Files). `AUTOAPPLY_SOFFICE` names another copy, and `AUTOAPPLY_OFFICE_DIR` is the folder where the desktop app keeps its
+own pinned copy (used first when set). Without LibreOffice, only the .docx files are made.
+
 Resume PDFs set in a wider, plainer font than your Word file? Most resumes use Calibri or Cambria, which Linux
 doesn't have. Installs from before December 2026 need their free stand-ins (same letter widths, so lines and page breaks match):
 `sudo apt-get install -y fonts-crosextra-carlito fonts-crosextra-caladea`. The Docker image has them.

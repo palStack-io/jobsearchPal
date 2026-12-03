@@ -229,7 +229,10 @@ def _make_link(target: Path, link: Path, platform: str) -> None:
 
 
 def prepare(root: Path, command: list[str]) -> Path | None:
-    """Everything above, on each launch. Returns the Documents folder (or None)."""
+    """Everything above, on each launch. Returns the Documents folder (or None). A work folder named by
+    AUTOAPPLY_APP_ROOT (tests, a second copy) never touches Documents: it would repoint the person's real links at it."""
     sync(root)
     write_shims(root, command)
+    if os.environ.get("AUTOAPPLY_APP_ROOT"):
+        return None
     return link_documents(root)

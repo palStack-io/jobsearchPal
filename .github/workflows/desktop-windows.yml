@@ -1,0 +1,49 @@
+name: desktop-windows
+# The desktop app on a real Windows machine (there is no other one yet): the desktop tests (junctions, the .cmd shim,
+# ConPTY sign-in with a fake claude, the Run key, the tray module), with a home folder whose name has a space and an
+# umlaut.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/desktop-app]
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "autoapply/app.py"
+      - "autoapply/tray_win.py"
+      - "autoapply/workfolder.py"
+      - "autoapply/agentbins.py"
+      - "autoapply/agentlogin.py"
+      - "autoapply/daily.py"
+      - "autoapply/runlock.py"
+      - "autoapply/scheduler.py"
+      - "tests/test_app*.py"
+      - "tests/test_workfolder.py"
+      - "tests/test_claude_signin.py"
+      - ".github/workflows/desktop-windows.yml"
+permissions:
+  contents: read
+concurrency:
+  group: desktop-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -q -e ".[dev,app]"
+      - name: Desktop tests
+        run: |
+          $h = "C:\Users\jsp tester $([char]0xE4)"; New-Item -ItemType Directory -Force $h | Out-Null
+          $env:TEMP = "$h\Temp"; $env:TMP = $env:TEMP; New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+          python -m pytest -q -p no:cacheprovider tests/test_app.py tests/test_app_windows.py tests/test_workfolder.py `
+            tests/test_claude_signin.py tests/test_agentbins.py tests/test_tray_icons.py tests/test_scheduler_catchup.py `
+            tests/test_packaging.py tests/test_office.py -rs

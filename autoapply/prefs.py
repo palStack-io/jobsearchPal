@@ -12,8 +12,10 @@ from pathlib import Path
 
 
 def find_cli(name: str) -> str | None:
-    """systemd's PATH skips ~/.local/bin and npm's global bin, where the agent CLIs usually live."""
-    for p in (shutil.which(name), f"~/.local/bin/{name}", f"~/.npm-global/bin/{name}", f"/usr/local/bin/{name}"):
+    """systemd's PATH skips ~/.local/bin and npm's global bin, where the agent CLIs usually live. On Windows npm puts
+    them in %APPDATA%\\npm, which a program started before the install doesn't have on PATH yet."""
+    win = [os.path.join(os.environ["APPDATA"], "npm", f"{name}.cmd")] if os.name == "nt" and os.environ.get("APPDATA") else []
+    for p in (shutil.which(name), f"~/.local/bin/{name}", f"~/.npm-global/bin/{name}", f"/usr/local/bin/{name}", *win):
         if p and Path(os.path.expanduser(p)).is_file():
             return os.path.expanduser(p)
     return None

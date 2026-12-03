@@ -67,6 +67,7 @@ def test_windows_install_folders(monkeypatch):
     assert Path(r"C:\Program Files\LibreOffice\program\soffice.exe") in office._candidates()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="a Mac simulated with POSIX paths")
 def test_mac_app_gets_a_fonts_file(tmp_path, monkeypatch):
     monkeypatch.setattr(office.sys, "platform", "darwin")
     monkeypatch.setattr(office, "lo_profile_dir", lambda: tmp_path / "lo-profile-501")
@@ -130,6 +131,7 @@ def test_fetch_checks_the_sum(tmp_path, monkeypatch):
     assert office.fetch("https://x/gone.dmg", tmp_path / "c", "0" * 64, None) is False
 
 
+@pytest.mark.skipif(os.name == "nt", reason="a Mac simulated with POSIX paths")
 def test_download_falls_back_to_the_archive_and_unpacks(tmp_path, monkeypatch):
     body = b"pretend dmg"
     key = "mac-arm64"

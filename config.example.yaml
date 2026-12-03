@@ -28,6 +28,7 @@ search:
 review:
   host: 127.0.0.1                # use your Tailscale IP to reach it from your phone
   port: 8787
+  # local_only: true            # answer only to this computer (the desktop app sets it); leave off on a server
 
 browser:
   headless: true

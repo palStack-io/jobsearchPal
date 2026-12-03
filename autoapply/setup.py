@@ -14,7 +14,6 @@ import json
 import os
 import re
 import shutil
-import tempfile
 import subprocess
 import zipfile
 from datetime import datetime
@@ -437,8 +436,8 @@ def save_resume(root: Path, last_name: str, docx: bytes | None, pdf: bytes | Non
             try:
                 # A user id with no passwd entry (Docker with APP_UID=501 on a Mac) has no usable home, and
                 # LibreOffice then quits on "User installation could not be completed": give it its own profile dir.
-                lo_profile = Path(tempfile.gettempdir()) / f"lo-profile-{os.getuid()}"
-                subprocess.run([soffice, f"-env:UserInstallation={lo_profile.as_uri()}", "--headless", "--convert-to", "pdf",
+                from .docs import lo_profile_dir
+                subprocess.run([soffice, f"-env:UserInstallation={lo_profile_dir().as_uri()}", "--headless", "--convert-to", "pdf",
                                 "--outdir", str(m), str(m / f"{stem}.docx")],
                                capture_output=True, timeout=180, check=True)
                 out["pdf"] = f"{stem}.pdf" if (m / f"{stem}.pdf").exists() else None

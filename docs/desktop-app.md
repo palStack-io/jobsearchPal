@@ -127,3 +127,26 @@ The Windows app works like the Mac one, with a few differences.
   looks in npm's folder (`%APPDATA%\npm`) even when Codex was installed after the app started.
 - **Documents folder:** `Documents\jobsearchPal` holds directory junctions, which need no admin rights or developer
   mode, unlike symlinks.
+
+### Building the Windows app and its installer
+
+On Windows, with Python 3.12 and Inno Setup 6:
+
+```powershell
+packaging\build-windows.ps1                 # build\dist\jobsearchPal\ and build\jobsearchPal-<version>-setup.exe
+packaging\smoke-windows.ps1                 # checks the built program folder
+packaging\smoke-windows.ps1 -Installer      # also installs silently, checks, and uninstalls
+```
+
+- **The installer** (`packaging/jobsearchPal.iss`):
+  - installs for the current user only, into `%LOCALAPPDATA%\Programs\jobsearchPal`; it needs no admin rights and
+    shows no UAC prompt;
+  - adds a Start menu entry and, if the person picks it, a desktop shortcut;
+  - an update removes the old `_internal` folder first, so no stale library is left behind.
+- **Uninstalling** closes the app and removes the start-at-login value. The person's work folder
+  (`%LOCALAPPDATA%\jobsearchPal`) and `Documents\jobsearchPal` stay.
+- **CI:** the `build` job in `.github/workflows/desktop-windows.yml` builds the app, runs the smoke check with
+  `-Installer`, scans the program folder with Defender, and uploads the setup program for 14 days.
+- **Signing:** not yet. Without a signature, SmartScreen warns "Windows protected your PC" on first run. Once
+  Microsoft Trusted Signing or a code-signing certificate is set up, `SIGN_COMMAND` in `build-windows.ps1` signs both
+  programs and the setup program.

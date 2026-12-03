@@ -18,8 +18,20 @@ def test_every_file_the_app_syncs_is_in_the_bundle():
 
 def test_playwright_is_pinned_like_the_docker_image():
     docker = re.search(r"playwright==([\d.]+)", (REPO / "Dockerfile").read_text()).group(1)
-    build = re.search(r'PLAYWRIGHT_VERSION="([\d.]+)"', (REPO / "packaging" / "build-mac.sh").read_text()).group(1)
-    assert docker == build
+    mac = re.search(r'PLAYWRIGHT_VERSION="([\d.]+)"', (REPO / "packaging" / "build-mac.sh").read_text()).group(1)
+    win = re.search(r'\$PlaywrightVersion = "([\d.]+)"', (REPO / "packaging" / "build-windows.ps1").read_text()).group(1)
+    assert docker == mac == win
+    py_mac = re.search(r'PYINSTALLER_VERSION="([\d.]+)"', (REPO / "packaging" / "build-mac.sh").read_text()).group(1)
+    py_win = re.search(r'\$PyInstallerVersion = "([\d.]+)"', (REPO / "packaging" / "build-windows.ps1").read_text()).group(1)
+    assert py_mac == py_win
+
+
+def test_the_installer_is_per_user_and_keeps_the_persons_data():
+    iss = (REPO / "packaging" / "jobsearchPal.iss").read_text()
+    assert "PrivilegesRequired=lowest" in iss and r"DefaultDirName={localappdata}\Programs\jobsearchPal" in iss
+    assert "UninstallDelete" not in iss  # the work folder (%LOCALAPPDATA%\jobsearchPal) stays on uninstall
+    from autoapply import app
+    assert f'Subkey: "{app.RUN_KEY}"; ValueType: none; ValueName: "{app.NAME}"; Flags: uninsdeletevalue' in iss
 
 
 def test_the_app_is_a_menu_bar_app_with_the_right_name():

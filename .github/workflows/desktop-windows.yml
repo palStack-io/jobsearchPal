@@ -1,7 +1,7 @@
 name: desktop-windows
 # The desktop app on a real Windows machine (there is no other one yet): the desktop tests (junctions, the .cmd shim,
 # ConPTY sign-in with a fake claude, the Run key, the tray module), with a home folder whose name has a space and an
-# umlaut.
+# umlaut; then the build, the installer and a check of both.
 on:
   workflow_dispatch:
   push:
@@ -20,6 +20,7 @@ on:
       - "tests/test_app*.py"
       - "tests/test_workfolder.py"
       - "tests/test_claude_signin.py"
+      - "pyproject.toml"
       - ".github/workflows/desktop-windows.yml"
 permissions:
   contents: read
@@ -47,3 +48,37 @@ jobs:
           python -m pytest -q -p no:cacheprovider tests/test_app.py tests/test_app_windows.py tests/test_workfolder.py `
             tests/test_claude_signin.py tests/test_agentbins.py tests/test_tray_icons.py tests/test_scheduler_catchup.py `
             tests/test_packaging.py tests/test_office.py -rs
+  build:
+    # The program folder and the per-user installer (Inno Setup), then packaging/smoke-windows.ps1: both programs, a real
+    # browser page, the work folder, junctions, the shim, the dashboard, the tray program, and a silent install and
+    # uninstall. Unsigned until Microsoft Trusted Signing is set up. The installer is kept for 14 days, for testing only.
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build
+        run: packaging\build-windows.ps1
+      - name: Check the built app and its installer
+        run: |
+          $setup = Get-ChildItem build\jobsearchPal-*-setup.exe | Select-Object -First 1
+          packaging\smoke-windows.ps1 -Installer $setup.FullName
+      - name: Defender scan of the program folder
+        continue-on-error: true
+        run: |
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\build\dist" -DisableRemediation
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jobsearchPal-windows
+          retention-days: 14
+          path: |
+            build/jobsearchPal-*-setup.exe
+            build/jobsearchPal-*-setup.exe.sha256

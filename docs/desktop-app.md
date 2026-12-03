@@ -78,3 +78,31 @@ To move a pin:
 - Claude Code: `https://downloads.claude.ai/claude-code-releases/stable` names the version, and
   `<version>/manifest.json` has the checksums.
 - Codex: `gh api repos/openai/codex/releases/latest` lists each file's `digest`.
+
+## Building the Mac app
+
+```bash
+packaging/build-mac.sh      # build/jobsearchPal.app and build/jobsearchPal-<version>-<arch>.dmg (about 40 s)
+packaging/smoke-mac.sh      # checks the built app with a throwaway HOME (about 8 s)
+```
+
+The build pins Playwright (the same version as the Docker image), PyInstaller and rumps. It freezes one folder with the
+agent rules bundled, signs every file inside out, and makes a `.dmg` you install by dragging the app to Applications.
+The app is about 180 MB and the `.dmg` about 70 MB.
+
+Signing:
+- By default the build is **ad-hoc signed** (hardened runtime). That's for testing on your own Mac; other Macs warn
+  that it comes from an unidentified developer.
+- With `SIGN_IDENTITY="Developer ID Application: …"` it gets the real signature.
+- Add `NOTARY_PROFILE=<notarytool keychain profile>` and the `.dmg` is also notarized and stapled.
+- Playwright's `node` is signed with `com.apple.security.cs.allow-jit` (it crashes at start under the hardened
+  runtime without it).
+
+The `desktop-mac` GitHub Actions run builds and checks the app on a clean Mac for each change to the packaging. It keeps
+the `.dmg` as a run artifact for 14 days.
+
+`packaging/make_icons.py` draws the menu bar icons from the sunrise mark. They are template images, so macOS tints them
+for light and dark menu bars.
+
+Note for testing: rumps creates `~/Library/Application Support/jobsearchPal` through the macOS folder lookup, which
+ignores `HOME`. A run with a throwaway `HOME` still leaves that empty folder in your real home.

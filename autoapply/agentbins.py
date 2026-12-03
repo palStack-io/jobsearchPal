@@ -71,10 +71,11 @@ def exe_name(name: str, system: str | None = None) -> str:
 
 
 def own(name: str, dest: Path | None = None) -> Path | None:
+    known = next((n for n in NAMES if n == name), None)  # the path is built from our own names, never from the request
     d = dest or home()
-    if d is None:
+    if d is None or known is None:
         return None
-    p = d / exe_name(name)
+    p = d / exe_name(known)
     return p if p.is_file() else None
 
 

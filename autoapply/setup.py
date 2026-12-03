@@ -409,7 +409,7 @@ def _is_docx(data: bytes) -> bool:
 
 
 def save_resume(root: Path, last_name: str, docx: bytes | None, pdf: bytes | None) -> dict:
-    """Saves the base resume. Without a PDF, LibreOffice makes one when it's installed."""
+    """Saves the base resume. Without a PDF, one is made from the Word file (docs.to_pdf)."""
     m = materials(root)
     m.mkdir(parents=True, exist_ok=True)
     name = re.sub(r"[^\w .'-]", "", last_name or "").strip() or "My"
@@ -429,8 +429,8 @@ def save_resume(root: Path, last_name: str, docx: bytes | None, pdf: bytes | Non
         (m / f"{stem}.pdf").write_bytes(pdf)
         out["pdf"] = f"{stem}.pdf"
     elif docx is not None:
-        from . import office
-        made = office.convert(m / f"{stem}.docx")
+        from . import docs
+        made = docs.to_pdf(m / f"{stem}.docx")
         out["pdf"] = made.name if made else None
     return out
 

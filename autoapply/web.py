@@ -2269,7 +2269,7 @@ def make_app(settings, db: DB) -> FastAPI:
                 return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
                              "tailoring uses, and you can check it.", "profile", form=f)
             return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
-                         " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+                         " We couldn't make a PDF from this layout here (it needs LibreOffice), so upload one too."), "profile", form=f)
         finally:  # Resume check (2026-12-01): the free check of the file just uploaded, after any rebuild; never stops an upload
             try:
                 from . import resumecheck

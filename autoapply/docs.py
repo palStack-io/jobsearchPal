@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import os
 import re
 from pathlib import Path
 
@@ -409,9 +410,31 @@ def _cover(base: Path, spec: dict, company: str, today: dt.date, color: RGBColor
 from .office import lo_profile_dir  # noqa: E402,F401  (kept here: older callers import it from docs)
 
 
-def to_pdf(path: Path) -> Path | None:
-    """LibreOffice conversion next to the .docx. None when LibreOffice isn't installed or fails."""
-    from . import office
+PDF_ENGINES = ("auto", "python", "libreoffice")
+
+
+def pdf_engine() -> str:
+    """AUTOAPPLY_PDF_ENGINE: auto (default: Python, LibreOffice for what it can't draw), python, or libreoffice."""
+    v = (os.environ.get("AUTOAPPLY_PDF_ENGINE") or "auto").strip().lower()
+    return v if v in PDF_ENGINES else "auto"
+
+
+def to_pdf(path: Path, why: list | None = None) -> Path | None:
+    """The PDF next to the .docx, or None. Python makes it when the file uses only what pdfmake draws (every file the
+    app builds); otherwise LibreOffice, when it's there. `why` collects what sent the file past Python, in plain words."""
+    from . import office, pdfmake
+    engine = pdf_engine()
+    if engine != "libreoffice":
+        reasons = pdfmake.check(path)
+        if not reasons:
+            try:
+                return pdfmake.convert(path)
+            except Exception as e:  # noqa: BLE001  never lose a PDF to a bug here: LibreOffice can still make it
+                reasons = [f"an error in the PDF maker ({e.__class__.__name__})"]
+        if why is not None:
+            why.extend(reasons)
+        if engine == "python":
+            return None
     return office.convert(path)
 
 
@@ -518,9 +541,12 @@ def build(base: Path, spec: dict, out_dir: Path, last_name: str = "", pdf: bool 
         for kind in ("resume", "cover_letter"):
             if kind not in out:
                 continue
-            made = to_pdf(Path(out[kind]))
+            why: list[str] = []
+            made = to_pdf(Path(out[kind]), why)
             if made is None:
-                problems.append(f"PDF not made for {Path(out[kind]).name}: LibreOffice (soffice) is missing or failed.")
+                problems.append(f"PDF not made for {Path(out[kind]).name}: " + (
+                    f"it uses {', '.join(why)}, which needs LibreOffice, and LibreOffice is missing or failed." if why
+                    else "LibreOffice (soffice) is missing or failed."))
                 continue
             out["pdf"][kind] = str(made)
             n = out["pages"][kind] = pdf_pages(made)

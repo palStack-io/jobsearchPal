@@ -347,6 +347,14 @@ def test_daily_agent_steps_load_no_mcp_servers():
     assert "--max-turns \"$turns\" --strict-mcp-config" in sh
 
 
+def test_daily_agent_steps_pass_the_allow_list_with_settings():
+    """claude -p ignores .claude/settings.json's allow list in a folder nobody trusted interactively (an install signed
+    in with the Setup page's token never was): every stage was refused at its first autoapply command (2026-12-02)."""
+    from pathlib import Path
+    sh = (Path(__file__).resolve().parent.parent / "scripts" / "daily.sh").read_text()
+    assert '--settings "$PWD/.claude/settings.json"' in sh
+
+
 def _closed_report(*a, **k):
     from autoapply.fillers.base import CLOSED_MSG, Report
     return Report(url="u", closed=True, errors=[{"label": "(posting)", "error": CLOSED_MSG}])
@@ -449,3 +457,13 @@ def test_morning_run_checks_forms_instead_of_filling_them():
     text = (Path(__file__).resolve().parents[1] / "prompts" / "stages" / "apply.md").read_text()
     fills = re.findall(r"`autoapply fill [^`]*`", text)
     assert fills and all("--check" in f or "--prep-only" in f for f in fills), fills
+
+
+def test_file_deny_rules_are_edit_rules():
+    """Claude Code matches file paths only against Edit(path) rules, which cover every file-editing tool: a Write(path)
+    rule is ignored with a warning (seen 2026-12-02). Keep the code and .claude/ closed with Edit rules."""
+    import json
+    from pathlib import Path
+    deny = json.loads((Path(__file__).resolve().parent.parent / ".claude" / "settings.json").read_text())["permissions"]["deny"]
+    assert not [r for r in deny if r.startswith("Write(")]
+    assert {"Edit(autoapply/**)", "Edit(.claude/**)"} <= set(deny)

@@ -66,7 +66,7 @@ the key's usage before and after, and the run is skipped once the month's budget
 3. Put your files in `materials/` (see `materials/README.md`), and write `CLAUDE.local.md` with
    personal facts the agent should use (the same file works for Codex): work authorization, titles and dates, pay asks, location
    preferences, how to name files. Both are gitignored.
-4. Sign in once: `claude` in the folder (sign in and trust it), or `codex login`.
+4. Sign in once: `claude` in the folder, or `codex login`. (The morning run passes its allow list with `--settings`, so it works whether or not the folder was trusted.)
 5. `pytest` to check the form filler, then `bash scripts/daily.sh` for a first run.
 6. Start the dashboard as a service and schedule the daily run:
    ```

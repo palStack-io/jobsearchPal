@@ -32,9 +32,7 @@
       "Read(data/browser-profile/**)",
       "Edit(data/browser-profile/**)",
       "Edit(autoapply/**)",
-      "Write(autoapply/**)",
-      "Edit(.claude/**)",
-      "Write(.claude/**)"
+      "Edit(.claude/**)"
     ]
   }
 }

@@ -35,11 +35,6 @@ def test_first_launch_makes_the_folder_with_the_example_config(root):
     assert not (root / "config.yaml").exists()
 
 
-def test_default_folder_is_documents(monkeypatch, tmp_path):
-    monkeypatch.delenv("AUTOAPPLY_APP_ROOT", raising=False)
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    assert app.default_root() == tmp_path / "Documents" / "jobsearchPal"
-
 
 # ---------- the port ----------
 

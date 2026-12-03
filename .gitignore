@@ -17,3 +17,5 @@ __pycache__/
 
 # Internal design notes (kept out of the public repo)
 docs/superpowers/
+/build/
+/dist/

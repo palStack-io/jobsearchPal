@@ -6,6 +6,7 @@ runs in a worker thread; the timer only copies its last answer into the menu.
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 
 import rumps
 
@@ -13,12 +14,17 @@ from . import app
 
 TITLES = {"ready": "jobsearchPal", "working": "jobsearchPal: working on this morning's run",
           "needs_you": "jobsearchPal: needs you (finish setup)"}
-MARKS = {"ready": "◉", "working": "◎", "needs_you": "◉!"}  # a text mark until the template icon lands (3.4)
+ICONS = Path(__file__).resolve().parent / "static" / "menubar"  # packaging/make_icons.py draws them
+
+
+def icon(state: str) -> str:
+    """The template image for a state (black on clear; macOS tints it for light and dark menu bars)."""
+    return str(ICONS / f"{'needs' if state == 'needs_you' else state}@2x.png")
 
 
 class Tray(rumps.App):
     def __init__(self, launcher: app.Launcher, note: str | None = None):
-        super().__init__(app.NAME, title=MARKS["ready"], quit_button=None)
+        super().__init__(app.NAME, icon=icon("ready"), template=True, quit_button=None)
         self.launcher = launcher
         self.state = "ready"
         self.status_item = rumps.MenuItem(TITLES["ready"])
@@ -45,7 +51,8 @@ class Tray(rumps.App):
         if not self._checking:
             self._checking = True
             threading.Thread(target=self._check, daemon=True).start()
-        self.title = MARKS[self.state]
+        if self.icon != icon(self.state):
+            self.icon = icon(self.state)
         self.status_item.title = TITLES[self.state]
         self._sync_checks()
 

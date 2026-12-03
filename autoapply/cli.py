@@ -188,6 +188,9 @@ def main(argv=None):
     a = sub.add_parser("app", help="the desktop app: the dashboard and the morning run with a menu bar")
     a.add_argument("--folder", default="", help="your jobsearchPal folder (default: Documents/jobsearchPal)")
     a.add_argument("--no-tray", action="store_true", help="run without the menu bar (Ctrl+C quits)")
+    a = sub.add_parser("window", help="the desktop app's window (the menu bar or tray opens it)")
+    a.add_argument("--root", required=True); a.add_argument("--url", required=True)
+    a.add_argument("--check", action="store_true", help="load the page, print its title, close (smoke checks)")
     sub.add_parser("setup-check")
     a = sub.add_parser("reset-password"); a.add_argument("--email", default="")
     a = sub.add_parser("finish"); a.add_argument("job_id"); a.add_argument("--server", default=os.environ.get("AUTOAPPLY_SERVER", ""))
@@ -197,6 +200,9 @@ def main(argv=None):
     if args.cmd == "app":
         from . import app
         return app.main(Path(args.folder).expanduser() if args.folder else None, tray=not args.no_tray)
+    if args.cmd == "window":
+        from . import window
+        return window.main(Path(args.root), args.url, check=args.check)
     if args.cmd == "finish":
         return finish(args.job_id, args.server)
     if args.cmd == "agent-exec":

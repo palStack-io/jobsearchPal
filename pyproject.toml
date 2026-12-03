@@ -24,7 +24,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
 app = ["rumps>=0.4; sys_platform == 'darwin'", "pystray>=0.19; sys_platform == 'win32'", "pillow>=10; sys_platform == 'win32'",
-       "pywinpty>=2; sys_platform == 'win32'"]  # the desktop app's menu bar (about 7 MB with pyobjc); servers never need it
+       "pywinpty>=2; sys_platform == 'win32'",
+       "pywebview>=6.2; sys_platform == 'darwin' or sys_platform == 'win32'"]  # the desktop app's menu bar and window; servers never need it
 
 [project.scripts]
 autoapply = "autoapply.cli:main"

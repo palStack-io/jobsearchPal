@@ -288,6 +288,11 @@ class Launcher:
 
     def stop(self, timeout: float = 10.0) -> None:
         self._stop.set()
+        try:
+            from . import window
+            window.close_window(self.root)
+        except OSError:
+            pass
         if self.server is not None:
             self.server.should_exit = True
         for t in self.threads:
@@ -345,6 +350,11 @@ class Launcher:
         return "ready"
 
     def open_dashboard(self, path: str = "/") -> None:
+        """The app's own window (autoapply/window.py), or the browser where there is none."""
+        from . import window
+        window.open_window(self.root, url(self.port, path))
+
+    def open_in_browser(self, path: str = "/") -> None:
         webbrowser.open(url(self.port, path))
 
     def open_folder(self) -> None:
@@ -409,7 +419,9 @@ def main(root: Path | None = None, tray: bool = True) -> int:
     with runlock.hold(lock_path(root)) as first:
         if not first:  # already running: show it and leave
             port = stored_port(root) or DEFAULT_PORT
-            webbrowser.open(url(port))
+            if tray:
+                from . import window
+                window.open_window(root, url(port))
             print(f"{NAME} is already running: {url(port)}", flush=True)
             return 0
         from . import agentbins

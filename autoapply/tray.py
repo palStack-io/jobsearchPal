@@ -32,6 +32,7 @@ class Tray(rumps.App):
         self.menu = [
             self.status_item, None,
             rumps.MenuItem("Open jobsearchPal", callback=lambda _: launcher.open_dashboard()),
+            rumps.MenuItem("Open in your browser", callback=lambda _: launcher.open_in_browser()),
             rumps.MenuItem("Run now", callback=self.run_now),
             self.pause_item, None,
             rumps.MenuItem("Open your folder", callback=lambda _: launcher.open_folder()),

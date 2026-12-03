@@ -341,6 +341,8 @@ def main(root: Path | None = None, tray: bool = True) -> int:
             webbrowser.open(url(port))
             print(f"{NAME} is already running: {url(port)}", flush=True)
             return 0
+        from . import agentbins
+        agentbins.app_env(root)  # its own tools on PATH, the agents' own config folders, no self-updating CLIs
         port = pick_port(root)
         launcher = Launcher(root, port, folder=_prepare(root))
         launcher.start()

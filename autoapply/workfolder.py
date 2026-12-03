@@ -26,6 +26,8 @@ from pathlib import Path
 NAME = "jobsearchPal"
 AGENT_FILES = ("CLAUDE.md", "AGENTS.md", "prompts", ".claude/settings.json")
 DROP_FROM_ALLOW = ("Bash(python3", "Bash(soffice")  # prefixes: python3:*, soffice --headless ...
+APP_DENY = ("Read(data/agent-config/**)", "Edit(data/agent-config/**)", "Read(data/secrets.json)",
+            "Edit(data/secrets.json)")
 LINKS = {"Your files": Path("materials"), "Applications": Path("data") / "applications"}
 MANIFEST = Path("data") / "app-files.json"
 NOTE = """This folder is jobsearchPal's, for you.
@@ -65,10 +67,15 @@ def source_dir() -> Path:
 # ---------- the agent rules ----------
 
 def app_settings_json(text: str) -> str:
-    """The repo's .claude/settings.json for the app: the allow list without python3 or soffice."""
+    """The repo's .claude/settings.json for the app: the allow list without python3 or soffice, and the agents kept out
+    of their own sign-in files and the saved secrets."""
     d = json.loads(text)
     allow = d.get("permissions", {}).get("allow", [])
     d["permissions"]["allow"] = [a for a in allow if not a.startswith(DROP_FROM_ALLOW)]
+    deny = d["permissions"].setdefault("deny", [])
+    for rule in APP_DENY:  # the agents' own sign-ins live in the work folder in the app
+        if rule not in deny:
+            deny.append(rule)
     return json.dumps(d, indent=2) + "\n"
 
 

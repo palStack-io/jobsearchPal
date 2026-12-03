@@ -47,3 +47,34 @@ The app never changes your own files: `CLAUDE.local.md`, `config.yaml`, `profile
 `bin/` in the work folder holds two things the morning run puts first on the agents' PATH:
 - an `autoapply` command that runs the app itself with this folder's config;
 - on a Mac, a `git` that fails quietly. Claude Code runs `git` when it starts, and the real one would open the install dialog.
+
+## The AI tools
+
+The app downloads its own copy of each AI tool the first time you choose it on the Setup page. Each is one pinned
+version, and its SHA-256 is checked as it downloads (`autoapply/agentbins.py`):
+
+- **Claude Code** 2.1.332 (about 380 MB), from Anthropic's download server.
+- **Codex** 0.173.0 (about 115 MB), from OpenAI's GitHub release. Mac only: on Windows, people who use ChatGPT install
+  Codex themselves.
+
+They go in `tools/agents/` in the work folder, which the app puts first on PATH. Their self-updaters are off; a new app
+release moves the pins.
+
+The agents keep their own settings folders, so plugins and hooks from your own Claude or Codex setup don't run during
+the morning run:
+- Claude: `data/agent-config/claude`, set with `CLAUDE_CONFIG_DIR`;
+- Codex: `data/agent-config/codex`, set with `CODEX_HOME`.
+
+The app's agent settings keep the agents out of those two folders and out of `data/secrets.json`.
+
+**Signing in to Claude:** press **Sign in with Claude** on the Setup page. The app runs `claude setup-token` in a
+hidden terminal, and your browser opens to sign in. The token it prints is saved and checked the same way as a pasted
+token, and is never shown.
+
+The page also shows the sign-in link, in case no browser opened, and a box for the code when you sign in on another
+device. **Or paste a token** is still there as a fallback.
+
+To move a pin:
+- Claude Code: `https://downloads.claude.ai/claude-code-releases/stable` names the version, and
+  `<version>/manifest.json` has the checksums.
+- Codex: `gh api repos/openai/codex/releases/latest` lists each file's `digest`.

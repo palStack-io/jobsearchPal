@@ -2,6 +2,8 @@
 
 - Claude: you paste a token from `claude setup-token` (run on any computer with Claude Code). It is saved in
   data/secrets.json as CLAUDE_CODE_OAUTH_TOKEN, checked with one tiny call, and handed to every run.
+- Claude on the person's own computer (the desktop app): the page starts `claude setup-token` in a hidden pseudo-terminal,
+  the browser opens for the sign-in, and the token it prints is saved the same way, never shown (Phase 3.3).
 - Codex: the page starts `codex login --device-auth` here and shows its link and code; you open the link on any
   device, enter the code, and Codex saves its own login (~/.codex/auth.json).
 """
@@ -45,7 +47,9 @@ def clean_token(raw: str) -> tuple[str | None, str | None]:
 
 
 def codex_signed_in() -> bool:
-    return Path("~/.codex/auth.json").expanduser().exists()
+    """CODEX_HOME is the desktop app's own Codex folder; else the usual ~/.codex."""
+    base = os.environ.get("CODEX_HOME")
+    return (Path(base) if base else Path("~/.codex").expanduser()).joinpath("auth.json").exists()
 
 
 def _read(proc: subprocess.Popen, state: dict):
@@ -115,15 +119,18 @@ def claude_login(home: Path | None = None, now: datetime | None = None) -> dict:
     'ends' is the end date when the login file says one, else None (macOS keeps it in the keychain)."""
     if os.environ.get(TOKEN_KEY):
         return {"state": "token", "ends": None, "days": None}
+    cfg_dir = os.environ.get("CLAUDE_CONFIG_DIR") if home is None else None  # the desktop app's own Claude folder
     home = home or Path.home()
     now = now or datetime.now()
+    creds, account = ((Path(cfg_dir) / ".credentials.json", Path(cfg_dir) / ".claude.json") if cfg_dir
+                      else (home / ".claude" / ".credentials.json", home / ".claude.json"))
     try:
-        oauth = json.loads((home / ".claude" / ".credentials.json").read_text()).get("claudeAiOauth") or {}
+        oauth = json.loads(creds.read_text()).get("claudeAiOauth") or {}
     except (OSError, ValueError, AttributeError):
         oauth = None
     if oauth is None:  # ~/.claude.json exists after the first start, signed in or not; it names an account only after /login
         try:
-            signed = bool(json.loads((home / ".claude.json").read_text()).get("oauthAccount"))
+            signed = bool(json.loads(account.read_text()).get("oauthAccount"))
         except (OSError, ValueError, AttributeError):
             signed = False
         return {"state": "ok" if signed else "none", "ends": None, "days": None}
@@ -146,3 +153,126 @@ def login_warning(home: Path | None = None, now: datetime | None = None) -> str 
         return (f"Claude's sign-in on this server runs out on {nopad(lg['ends'], '%b %-d')}. After that, email sorting, the "
                 f"coach and the drafts stop. To keep them going, {FIX}.")
     return None
+
+
+# ---------- Claude's setup-token in a hidden terminal (the desktop app) ----------
+# `claude setup-token` needs a terminal. On the person's own computer it opens their browser, the sign-in comes back to
+# it on localhost, and it prints a token that lasts about a year. Here it runs in a pseudo-terminal nobody sees; the page
+# shows the link too (in case no browser opened) and a box for the code when someone signs in on another device.
+# Mac and Linux: the pty module. Windows: pywinpty (ConPTY), Phase 4.
+
+SETUP_TIMEOUT = 10 * 60
+_TOKEN = re.compile(r"sk-ant-oat01-[A-Za-z0-9_\-]{20,}")
+_claude: dict = {}
+
+
+def setup_supported() -> bool:
+    return os.name == "posix" and bool(find_cli("claude"))
+
+
+def find_token(text: str) -> str | None:
+    """The token in what the CLI printed, escape codes out. The terminal is 1000 columns wide so it never wraps; joining
+    lines instead would glue the next line's words onto it. Only a whole line (the token ends where the line does)."""
+    lines = re.split(r"[\r\n]+", _ANSI.sub("", text))
+    for line in lines[:-1]:  # finished lines only: the last one may still be arriving
+        m = _TOKEN.search(line)
+        if m and not line[m.end():].strip():
+            return m.group(0)
+    return None
+
+
+def start_claude_setup(on_token, exe: str | None = None, env: dict | None = None) -> dict:
+    """Starts `claude setup-token` in a hidden pty unless one is already going. on_token(token) runs once, in the
+    reader thread, when the token appears; its return (a message) goes into the state. Returns the state."""
+    exe = exe or find_cli("claude")
+    if not exe:
+        return {"error": "Claude Code isn't on this computer yet."}
+    if os.name != "posix":
+        return {"error": "Signing in from here comes with the Windows app. Paste a token instead."}
+    import pty
+    import struct
+    import termios
+    import fcntl
+    with _lock:
+        p = _claude.get("proc")
+        if p and p.poll() is None and time.time() - _claude["started"] < SETUP_TIMEOUT:
+            return claude_setup_state()
+        _claude.clear()
+        _claude.update(started=time.time(), url=None, exit=None, done=False, message=None, lines=[])
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 1000, 0, 0))  # wide: the token on one line
+        e = dict(os.environ if env is None else env)
+        e.setdefault("TERM", "xterm-256color")
+        proc = subprocess.Popen([exe, "setup-token"], stdin=slave, stdout=slave, stderr=slave, env=e,
+                                start_new_session=True, close_fds=True)
+        os.close(slave)
+        _claude.update(proc=proc, fd=master)
+    threading.Thread(target=_read_pty, args=(proc, master, on_token), daemon=True).start()
+    return claude_setup_state()
+
+
+def _read_pty(proc: subprocess.Popen, fd: int, on_token):
+    buf = ""
+    while True:
+        try:
+            chunk = os.read(fd, 4096)
+        except OSError:  # the other end closed
+            break
+        if not chunk:
+            break
+        buf = (buf + chunk.decode("utf-8", "replace"))[-20000:]  # UTF-8, spinner glyphs included (spike c)
+        with _lock:
+            clean = _ANSI.sub("", buf)
+            if not _claude.get("url") and (m := _URL.search(clean)):
+                _claude["url"] = m.group(0).rstrip(".,)")
+            _claude["lines"] = [ln.strip() for ln in clean.splitlines() if ln.strip() and "sk-ant-" not in ln][-6:]
+            done = _claude.get("done")
+        tok = None if done else find_token(buf)
+        if tok:
+            with _lock:
+                _claude["done"] = True
+            try:
+                msg = on_token(tok)
+            except Exception as e:  # noqa: BLE001  saving failed: say so, never the token
+                msg = f"Not saved: {e.__class__.__name__}"
+            with _lock:
+                _claude["message"] = msg
+            buf = buf.replace(tok, "")
+    proc.wait()
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+    with _lock:
+        _claude["exit"] = proc.returncode
+
+
+def claude_setup_state() -> dict:
+    """What the page shows. Never the token."""
+    with _lock:
+        p = _claude.get("proc")
+        if p and p.poll() is None and time.time() - _claude.get("started", 0) > SETUP_TIMEOUT:
+            p.kill()
+        return {"running": bool(p and p.poll() is None), "url": _claude.get("url"), "done": bool(_claude.get("done")),
+                "message": _claude.get("message"), "exit": _claude.get("exit"),
+                "lines": list(_claude.get("lines") or [])}
+
+
+def claude_setup_code(code: str) -> bool:
+    """The code from the paste-the-code link (signing in on another device), typed into the hidden terminal."""
+    code = re.sub(r"\s", "", code or "")
+    if not code or len(code) > 400 or not re.fullmatch(r"[A-Za-z0-9#_\-]+", code):
+        return False
+    with _lock:
+        p, fd = _claude.get("proc"), _claude.get("fd")
+        if not (p and p.poll() is None and fd is not None):
+            return False
+        os.write(fd, (code + "\r").encode())
+    return True
+
+
+def cancel_claude_setup():
+    with _lock:
+        p = _claude.get("proc")
+        if p and p.poll() is None:
+            p.kill()

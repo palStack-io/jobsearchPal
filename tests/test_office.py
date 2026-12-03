@@ -122,12 +122,12 @@ def _fake_stream(pages: dict):
 def test_fetch_checks_the_sum(tmp_path, monkeypatch):
     body = b"pretend dmg"
     monkeypatch.setattr(httpx, "stream", _fake_stream({"https://x/lo.dmg": body}))
-    assert office._fetch("https://x/lo.dmg", tmp_path / "a", hashlib.sha256(body).hexdigest(), None) is True
+    assert office.fetch("https://x/lo.dmg", tmp_path / "a", hashlib.sha256(body).hexdigest(), None) is True
     assert (tmp_path / "a").read_bytes() == body
     with pytest.raises(office.DownloadError, match="checksum"):
-        office._fetch("https://x/lo.dmg", tmp_path / "b", "0" * 64, None)
+        office.fetch("https://x/lo.dmg", tmp_path / "b", "0" * 64, None)
     assert not (tmp_path / "b").exists()  # a bad file is not kept
-    assert office._fetch("https://x/gone.dmg", tmp_path / "c", "0" * 64, None) is False
+    assert office.fetch("https://x/gone.dmg", tmp_path / "c", "0" * 64, None) is False
 
 
 def test_download_falls_back_to_the_archive_and_unpacks(tmp_path, monkeypatch):
@@ -178,7 +178,7 @@ def test_download_ignores_a_system_copy(tmp_path, monkeypatch):
     monkeypatch.setattr(office.sys, "platform", "darwin")
     monkeypatch.setattr(office, "platform_key", lambda: "mac-arm64")
     fetched = []
-    monkeypatch.setattr(office, "_fetch", lambda u, to, want, progress: fetched.append(u) or True)
+    monkeypatch.setattr(office, "fetch", lambda u, to, want, progress, what="LibreOffice": fetched.append(u) or True)
     monkeypatch.setattr(office, "_unpack_mac", lambda f, dest: None)  # unpacks nothing
     with pytest.raises(office.DownloadError, match="isn't where it should be"):
         office.download(tmp_path / "office")

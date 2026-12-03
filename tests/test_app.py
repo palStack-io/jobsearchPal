@@ -151,13 +151,16 @@ def test_login_item_path_is_escaped(tmp_path):
 # ---------- one app at a time ----------
 
 def test_a_second_launch_opens_the_first_and_leaves(root, monkeypatch):
+    from autoapply import window
     opened = []
-    monkeypatch.setattr(app.webbrowser, "open", opened.append)
+    monkeypatch.setattr(window, "open_window", lambda r, u: opened.append((r, u)))
     app.save_app_settings(root, port=8799)
     with runlock.hold(app.lock_path(root)) as got:
         assert got
-        assert app.main(root, tray=False) == 0
-    assert opened == ["http://127.0.0.1:8799/"]
+        assert app.main(root, tray=False) == 0  # a server or the smoke check: nothing opens
+        assert opened == []
+        assert app.main(root) == 0  # the app opened again: its window comes up
+    assert opened == [(root, "http://127.0.0.1:8799/")]
 
 
 # ---------- the real dashboard and scheduler, in threads ----------

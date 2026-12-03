@@ -170,3 +170,13 @@ def test_windows_shim_runs_autoapply(root):
     wf.write_shims(root, daily.self_command())
     r = subprocess.run([str(root / "bin" / "autoapply.cmd"), "--help"], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0 and "usage" in r.stdout.lower(), r.stderr[-500:]
+
+
+def test_a_named_work_folder_leaves_documents_alone(root, tmp_path, monkeypatch):
+    """2026-12-02: a run with AUTOAPPLY_APP_ROOT repointed the real Documents/jobsearchPal links at a scratch folder."""
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("AUTOAPPLY_APP_ROOT", str(root))
+    assert wf.prepare(root, daily.self_command()) is None
+    assert not (tmp_path / "Documents" / "jobsearchPal").exists()
+    monkeypatch.delenv("AUTOAPPLY_APP_ROOT")
+    assert wf.prepare(root, daily.self_command()) == tmp_path / "Documents" / "jobsearchPal"

@@ -25,13 +25,14 @@ datas = [
 datas += collect_data_files("autoapply")  # templates, static files, fonts, the yaml facts, fillers/scan.js
 binaries = []
 hiddenimports = collect_submodules("autoapply") + collect_submodules("uvicorn")
-for pkg in ("playwright",):  # the driver (node) and its package
+for pkg in ("playwright", "webview"):  # the driver (node) and its package; the window (its js, the WebView2 loader)
     d, b, h = collect_all(pkg)
     datas, binaries, hiddenimports = datas + d, binaries + b, hiddenimports + h
 if MAC:
-    hiddenimports += ["rumps"]
+    hiddenimports += ["rumps", "webview.platforms.cocoa"]
 else:  # Windows: the tray, its pictures and ConPTY for the Claude sign-in
-    hiddenimports += ["pystray", "pystray._win32", "PIL", "winpty"]
+    hiddenimports += ["pystray", "pystray._win32", "PIL", "winpty", "webview.platforms.winforms",
+                      "webview.platforms.edgechromium", "clr"]
 
 a = Analysis(
     [str(REPO / "packaging" / "entry.py")],

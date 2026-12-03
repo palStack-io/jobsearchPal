@@ -38,3 +38,12 @@ def test_the_app_is_a_menu_bar_app_with_the_right_name():
     assert '"LSUIElement": True' in SPEC and 'bundle_identifier="io.palstack.jobsearchpal"' in SPEC
     from autoapply import app
     assert app.LABEL == "io.palstack.jobsearchpal"
+
+
+def test_both_builds_ship_the_same_window():
+    mac = re.search(r'PYWEBVIEW_VERSION="([\d.]+)"', (REPO / "packaging" / "build-mac.sh").read_text()).group(1)
+    win = re.search(r'"pywebview==([\d.]+)"', (REPO / "packaging" / "build-windows.ps1").read_text()).group(1)
+    assert mac == win
+    assert '"webview"' in SPEC  # its js and the WebView2 loader are collected, not left to a hook
+    for smoke in ("smoke-mac.sh", "smoke-windows.ps1"):
+        assert "window --root" in (REPO / "packaging" / smoke).read_text() and "--check" in (REPO / "packaging" / smoke).read_text()

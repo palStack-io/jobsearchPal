@@ -32,6 +32,7 @@ class Tray:
             m(lambda _: TITLES[self.state], None, enabled=False),
             pystray.Menu.SEPARATOR,
             m("Open jobsearchPal", lambda: launcher.open_dashboard(), default=True),  # a click on the icon opens it
+            m("Open in your browser", lambda: launcher.open_in_browser()),
             m("Run now", self.run_now),
             m("Pause the morning run", self.toggle_pause, checked=lambda _: app.paused(launcher.root)),
             pystray.Menu.SEPARATOR,

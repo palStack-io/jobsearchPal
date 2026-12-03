@@ -6,25 +6,54 @@ on the `feat/desktop-app` branch and isn't released yet. The server install (Doc
 ## Running it from a checkout
 
 ```bash
-pip install -e '.[app]'          # rumps, for the Mac menu bar
+pip install -e '.[app]'          # rumps (the Mac menu bar) and pywebview (the app window)
 autoapply app                    # the menu bar, the dashboard and the morning run in one process
 autoapply app --no-tray          # the same without the menu (Ctrl+C to quit)
 autoapply app --folder ~/somewhere   # use another work folder
 ```
 
-Starting it a second time opens the dashboard of the one already running. It picks a port once (8787, or the next free
+Starting it a second time opens the window of the one already running (with `--no-tray`, it only says so). It picks a port once (8787, or the next free
 one) and keeps it in `data/app.json`, so bookmarks and the sign-in keep working.
 
 ## The menu
 
 The menu shows whether the app is working on a run, needs you (setup isn't finished) or is ready. It has these items:
 
-- **Open jobsearchPal:** opens the dashboard.
+- **Open jobsearchPal:** opens the dashboard in the app's window. On Windows, clicking the icon does the same.
+- **Open in your browser:** opens the dashboard in a browser tab instead.
 - **Run now:** starts the morning run. It does nothing if a run is already going.
 - **Pause the morning run:** skips the morning run until you turn it back on. The skipped run doesn't start when you resume.
 - **Open your folder:** opens `Documents/jobsearchPal`.
 - **Start at login:** on by default.
-- **Quit:** closes the app. A morning run that's already going is left to finish.
+- **Quit:** closes the app and its window. A morning run that's already going is left to finish.
+
+## The app window
+
+The dashboard opens in a window of its own, not in a browser tab (`autoapply/window.py`, pywebview 6.2.1). The window
+uses the system's own web view: WebKit on the Mac, WebView2 on Windows 10 and 11. Nothing else is downloaded, and it
+adds about 2 MB to the Mac app.
+
+- **Its own program:** the window runs as a separate process, `autoapply window --root <folder> --url <dashboard>`,
+  because on the Mac the menu bar and the window both need the main thread. The Mac app shows in the Dock while the
+  window is open.
+- **One window:** the window holds `data/window.lock`. Opening it again writes the page to `data/window.show`, and
+  the open window loads that page and comes forward.
+- **Links:**
+  - links to other sites, and email links, open in your browser;
+  - the dashboard's own pages that open in a new tab (notes, files, proofs, screenshots) open in another app window,
+    which is already signed in;
+  - downloads such as "Download CSV" and the resume files are saved where you choose.
+
+  A small script that runs on every page decides where each link goes. The page can ask the app for only two
+  things: to open a link in the browser (`http`, `https` and `mailto` only) and to open a dashboard page in a window.
+- **Closing:** closing the window doesn't stop the morning run, which carries on in the menu bar or tray. Quitting
+  from the menu closes the window too.
+- **Staying signed in:** the sign-in cookie is kept between launches. On Windows it's stored in `data/window/`; on
+  the Mac, in WebKit's store for the app.
+- **Where there is no web view** (a server, Linux, a checkout without the `app` extra, or a Windows PC without
+  WebView2), the dashboard opens in the browser as before.
+- **The check the smoke scripts run:** `autoapply window ... --check` loads the page in a hidden window, prints its
+  title and whether the link script is in, then closes.
 
 ## Where things live
 

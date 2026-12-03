@@ -135,7 +135,7 @@ def test_cover_letter_keeps_header_and_writes_letter(base, tmp_path):
 
 
 def test_resume_over_two_pages_is_reported(base, tmp_path, monkeypatch):
-    monkeypatch.setattr(docs, "to_pdf", lambda path: path.with_suffix(".pdf"))
+    monkeypatch.setattr(docs, "to_pdf", lambda path, why=None: path.with_suffix(".pdf"))
     monkeypatch.setattr(docs, "pdf_pages", lambda path: 3 if "Resume" in path.name else 1)
     r = docs.build(base, {"company": "Acme", "cover_letter": {"paragraphs": ["Hi."]}}, tmp_path, last_name="E")
     assert r["pages"] == {"resume": 3, "cover_letter": 1}
@@ -143,7 +143,7 @@ def test_resume_over_two_pages_is_reported(base, tmp_path, monkeypatch):
 
 
 def test_missing_libreoffice_is_reported_not_raised(base, tmp_path, monkeypatch):
-    monkeypatch.setattr(docs, "to_pdf", lambda path: None)
+    monkeypatch.setattr(docs, "to_pdf", lambda path, why=None: None)
     r = docs.build(base, {"company": "Acme"}, tmp_path, last_name="E")
     assert any("PDF" in p for p in r["problems"])
 
@@ -245,7 +245,7 @@ def test_every_look_keeps_plain_text_for_resume_scanners(base, tmp_path, look):
 
 def test_a_resume_slightly_over_two_pages_is_tightened_to_fit(base, tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(docs, "to_pdf", lambda path: path.with_suffix(".pdf"))
+    monkeypatch.setattr(docs, "to_pdf", lambda path, why=None: path.with_suffix(".pdf"))
 
     def pages(path):
         calls.append(path.name)
@@ -289,3 +289,26 @@ def test_a_different_role_at_the_same_place_is_not_guessed():
         r.block("Software Engineer | Northeastern University, SAIL")   # two roles there, neither close
     with pytest.raises(SpecError, match="No experience heading"):
         r.block("Chief Marketing Officer | palStack.io")              # one role there, but not this one
+
+
+def test_libreoffice_profile_folder_works_without_getuid(monkeypatch):
+    # Windows has no os.getuid: making a PDF must not crash there (desktop app spike, 2026-12-02).
+    import os
+    unix = docs.lo_profile_dir()
+    assert unix.name == f"lo-profile-{os.getuid()}"  # unchanged on Mac and Linux: the existing profile is reused
+    monkeypatch.delattr(os, "getuid")
+    monkeypatch.setenv("USERNAME", "Jo Rivera")
+    assert docs.lo_profile_dir().name == "lo-profile-Jo Rivera"
+
+
+def test_every_pdf_goes_through_the_locator():
+    # One place finds LibreOffice and gives it its profile folder (desktop app plan 2.3, 2026-12-02), and every PDF
+    # goes through docs.to_pdf, which tries Python first (spike (e), 2026-12-02).
+    from pathlib import Path
+    pkg = Path(docs.__file__).parent
+    for name in ("setup.py", "docs.py"):
+        src = (pkg / name).read_text()
+        assert "getuid" not in src and 'which("soffice")' not in src
+    assert "office.convert(" in (pkg / "docs.py").read_text()
+    setup_src = (pkg / "setup.py").read_text()
+    assert "docs.to_pdf(" in setup_src and "office.convert(" not in setup_src

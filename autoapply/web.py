@@ -124,6 +124,9 @@ def _field_label(name: str) -> str:
     return name.replace("%22", '"').replace("%0D%0A", "\n").replace("%0A", "\n").replace("%0D", "\r")
 
 
+SHOT_MAX = 15_000_000  # a full-page PNG of a long confirmation page is a few MB
+
+
 def make_app(settings, db: DB) -> FastAPI:
     app = FastAPI()
     shots = settings.data_dir / "screenshots"
@@ -148,11 +151,18 @@ def make_app(settings, db: DB) -> FastAPI:
     from . import guide as _guide
     app.include_router(_guide.router(settings, db, read_only=lambda: demo.ON))  # first-run guidance (2026-12-02)
 
+    from . import localguard
+    local_only = localguard.on(settings.raw)
+
     @app.middleware("http")
     async def gate(request: Request, call_next):
         # Sign-in is required everywhere once the account exists, and the account is created first.
         from urllib.parse import quote
         path = request.url.path
+        if local_only:  # the desktop app: this computer only (DNS rebinding, forms posted from other sites)
+            why = localguard.refuse(request.method, request.headers.get("host"), request.headers.get("origin"))
+            if why:
+                return HTMLResponse(why, status_code=403)
         if demo.ON:  # public demo: no sign-in, and only the posts that stay inside the demo's own database
             if path in demo.NO_PAGES:
                 return RedirectResponse("/", status_code=303)
@@ -570,15 +580,15 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(_auth.safe_next(back), status_code=303)
 
     def start_run(**extra) -> bool:
-        """Starts scripts/daily.sh in the background (manual trigger). False when a run is already going."""
+        """Starts the morning run (`autoapply daily`) in the background (manual trigger). False when a run is already going."""
         import subprocess
-        from . import demo
+        from . import daily, demo
         if demo.ON or run_state():  # the demo never starts the agent
             return False
-        script = Path(__file__).resolve().parent.parent / "scripts" / "daily.sh"
         log = open(settings.data_dir / "cron.log", "a")
         env = {**os.environ, "AUTOAPPLY_TRIGGER": "manual", **extra}
-        subprocess.Popen(["bash", str(script)], cwd=script.parent.parent, env=env, stdout=log, stderr=subprocess.STDOUT,
+        subprocess.Popen([*daily.self_command(), "--config", str(Path(settings.root) / "config.yaml"), "daily"],
+                         cwd=settings.root, env=env, stdout=log, stderr=subprocess.STDOUT,
                          stdin=subprocess.DEVNULL, start_new_session=True)  # keeps going if the dashboard restarts
         time.sleep(0.5)  # let it take the lock so the page shows it running
         return True
@@ -613,18 +623,10 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(safe_next(back) or "/", status_code=303)
 
     def run_state() -> dict | None:
-        """The run going right now, from daily.sh's lock and progress line; None when nothing runs."""
-        import fcntl
-        lock = settings.data_dir / "daily" / ".lock"
-        if not lock.exists():
+        """The run going right now, from the run's lock and progress line; None when nothing runs."""
+        from . import runlock
+        if not runlock.held(settings.data_dir / "daily" / ".lock"):
             return None
-        with open(lock) as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(f, fcntl.LOCK_UN)
-                return None  # nobody holds it
-            except OSError:
-                pass
         try:
             started, trigger, step = (settings.data_dir / "daily" / ".running").read_text().strip().split("\t", 2)
             at = nopad(datetime.fromisoformat(started), "%-I:%M %p").lower()
@@ -1497,6 +1499,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import finish_here
         box = finish_here.box_from(settings)
         if not box:
+            if finish_here.local_from(settings):  # this computer's own Chrome window (the desktop app)
+                return {**finish_here.local_health(), "local": True, "app_version": _app_version()}
             return None
         h = finish_here.health(box, timeout=1.5, with_version=with_version) if health_check else {"ok": False, "version": "", "error": ""}
         return {**h, "app_version": _app_version()}
@@ -1568,9 +1572,9 @@ def make_app(settings, db: DB) -> FastAPI:
         job, _, _ = load(job_id)
         return {"status": job["status"], "submitted_at": job.get("submitted_at")}
 
-    def _mark_finished(job_id: str, confirmation: str) -> dict:
+    def _mark_finished(job_id: str, confirmation: str, shot: bytes | None = None) -> dict:
         """The site's confirmation page showed (`autoapply finish`, or Finish it here): mark it sent with the command.
-        Undo is on the job page."""
+        `shot` is Finish it here's picture of that page (PNG bytes), kept as the DUA proof. Undo is on the job page."""
         from . import finish
         job, _, _ = load(job_id)
         if job["status"] == "submitted":
@@ -1579,16 +1583,40 @@ def make_app(settings, db: DB) -> FastAPI:
         db.update(job_id, status="submitted", error=None, submitted_at=time.strftime("%Y-%m-%d %H:%M"))
         _set_lead(job_id, "applied" if before["lead"] is not None else None)
         finish.mark(db, job_id, "auto", before, (confirmation or "")[:200])
-        _record_applied(job, None)
+        _record_applied(job, _save_shot(job, shot))
         return {"ok": True}
+
+    def _save_shot(job: dict, shot: bytes | None) -> str | None:
+        if not shot or not shot.startswith(b"\x89PNG"):
+            return None
+        try:
+            shots.mkdir(parents=True, exist_ok=True)
+            path = shots / f"{job['ats'] or 'job'}-{time.strftime('%Y%m%d-%H%M%S')}-after-submit.png"
+            path.write_bytes(shot)
+            return str(path)
+        except OSError:
+            return None
 
     @app.post("/finished/{job_id:path}")
     async def finished(job_id: str, request: Request):
+        """The laptop command's mark: the confirmation text and, since 2026-12-02, its picture of that page (base64 PNG)."""
         try:
-            conf = str((await request.json()).get("confirmation") or "")
+            body = await request.json()
         except ValueError:
-            conf = ""
-        return _mark_finished(job_id, conf)
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        return _mark_finished(job_id, str(body.get("confirmation") or ""), _shot_from(body.get("screenshot")))
+
+    def _shot_from(value) -> bytes | None:
+        """Base64 PNG from the laptop, at most SHOT_MAX bytes; anything else is ignored (the mark still counts)."""
+        import base64
+        import binascii
+        if not isinstance(value, str) or len(value) > SHOT_MAX * 4 // 3 + 4:
+            return None
+        try:
+            return base64.b64decode(value, validate=True)
+        except (binascii.Error, ValueError):
+            return None
 
     @app.get("/bundle/{job_id:path}")
     def bundle(job_id: str):
@@ -1613,13 +1641,14 @@ def make_app(settings, db: DB) -> FastAPI:
 
     # ---- Finish it here: the form filled in the browser on this server, finished from any browser ----
     from . import finish_here
-    _box = finish_here.box_from(settings)
-    app.state.finish_sessions = finish_here.Sessions(_box) if _box else None
+    _box, _local = finish_here.box_from(settings), finish_here.local_from(settings)
+    app.state.finish_sessions = finish_here.Sessions(_box, _local) if (_box or _local) else None
     from . import remake as _remake
     app.state.remaker = _remake.Remaker()
 
     def _sessions():
-        if not finish_here.box_from(settings) or app.state.finish_sessions is None:
+        on = finish_here.box_from(settings) or finish_here.local_from(settings)
+        if not on or app.state.finish_sessions is None:
             raise HTTPException(404)
         return app.state.finish_sessions
 
@@ -1631,6 +1660,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import vnc_relay
         if not auth.valid_cookie(auth.load(settings.data_dir), ws.cookies.get(auth.COOKIE)):
             return await ws.close(code=4401)
+        if local_only and localguard.refuse("GET", ws.headers.get("host"), None):
+            return await ws.close(code=4403)
         origin = urlsplit(ws.headers.get("origin") or "").netloc
         if not origin or origin != ws.headers.get("host"):
             return await ws.close(code=4403)
@@ -1685,7 +1716,8 @@ def make_app(settings, db: DB) -> FastAPI:
     def finish_here_page(job_id: str, busy: int = 0):
         st = _sessions().status()
         job, _, _ = load(job_id)
-        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id)
+        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id,
+                    local=getattr(app.state.finish_sessions, "local", None) is not None)
 
     proof_root = settings.data_dir / "proof"
 
@@ -2248,7 +2280,7 @@ def make_app(settings, db: DB) -> FastAPI:
                 return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
                              "tailoring uses, and you can check it.", "profile", form=f)
             return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
-                         " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+                         " We couldn't make a PDF from this layout here (it needs LibreOffice), so upload one too."), "profile", form=f)
         finally:  # Resume check (2026-12-01): the free check of the file just uploaded, after any rebuild; never stops an upload
             try:
                 from . import resumecheck

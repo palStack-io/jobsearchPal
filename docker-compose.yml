@@ -30,7 +30,7 @@ services:
     networks: [default, finish-inner]
   scheduler:
     <<: *app
-    command: ["python3", "scripts/scheduler.py"]
+    command: ["autoapply", "scheduler"]   # the morning run and evening check-in, with catch-up (autoapply/scheduler.py)
     depends_on: [web]   # web makes the shared agent-home volume first; starting both at once on a fresh install raced
     environment:
       TZ: ${TZ:-America/New_York}

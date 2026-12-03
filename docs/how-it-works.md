@@ -3,7 +3,7 @@
 What happens each morning, where roles come from, and how replies, interviews and follow-ups are handled.
 
 ```
-6:30am weekdays (cron or the Docker scheduler) ─► scripts/daily.sh, in short steps:
+6:30am weekdays (cron or the Docker scheduler) ─► autoapply daily, in short steps:
   no AI:     autoapply sync-email (a small model sorts the emails) · autoapply find (boards, job sites)
   the coach (Settings > Daily run), one call each, checked against your data:
     ├─ autoapply drafts-once   follow-ups and outreach ─► drafted notes you send yourself

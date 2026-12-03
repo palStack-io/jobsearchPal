@@ -157,6 +157,8 @@ def main(argv=None):
     a.add_argument("via", nargs="?", default="subscription"); a.add_argument("--stage", default="")
     sub.add_parser("daily-env")
     a = sub.add_parser("agent-exec"); a.add_argument("command", nargs=argparse.REMAINDER)
+    sub.add_parser("daily")
+    sub.add_parser("scheduler")
     a = sub.add_parser("emails"); a.add_argument("action", nargs="?", choices=["set"]); a.add_argument("event_id", nargs="?")
     a.add_argument("kind", nargs="?"); a.add_argument("--job", default=""); a.add_argument("--pending", action="store_true")
     a = sub.add_parser("import-history"); a.add_argument("file")
@@ -191,6 +193,12 @@ def main(argv=None):
         return finish(args.job_id, args.server)
     if args.cmd == "agent-exec":
         return agent_exec(args.config, args.command)
+    if args.cmd == "daily":  # the morning run (autoapply/daily.py); runs on a fresh install too, setup-check says why not
+        from . import daily
+        return daily.run(Path(args.config).resolve().parent)
+    if args.cmd == "scheduler":  # the morning run and evening check-in on a timer, with catch-up after sleep
+        from . import scheduler
+        return scheduler.main(Path(args.config).resolve().parent)
 
     s = config.load(args.config, allow_example=args.cmd in ("serve", "setup-check", "reset-password"))
     if args.cmd == "reset-password":
@@ -838,12 +846,21 @@ def finish(job_id: str, server: str):
             plan["files"][slot] = str(dest)
     job = b["job"]
     page = f"{base}/job/{job_id}"
-    marked = []
+    marked, form = [], []
+
+    def on_page(p, _report):
+        form.append(p)
 
     def on_sent(confirmation: str):
+        import base64
+        from .fillers.base import confirmation_shot
+        shot = confirmation_shot(form[0] if form else None)  # the proof for the work-search record
+        body = {"confirmation": confirmation}
+        if shot:
+            body["screenshot"] = base64.b64encode(shot).decode()
         try:
-            with httpx.Client(base_url=base, params=params, timeout=30) as c:
-                ok = c.post(f"/finished/{job_id}", json={"confirmation": confirmation}).status_code == 200
+            with httpx.Client(base_url=base, params=params, timeout=60) as c:
+                ok = c.post(f"/finished/{job_id}", json=body).status_code == 200
         except httpx.HTTPError:
             ok = False
         marked.append(ok)
@@ -851,7 +868,7 @@ def finish(job_id: str, server: str):
 
     print(f"Opening {job['company']} · {job['title']} in Chrome. Check it, answer any captcha, and press Submit yourself.")
     print("It watches for the confirmation page and marks the job sent when it shows. Close the tab when you're done.")
-    report = handoff(plan, b["profile"], on_sent=on_sent)
+    report = handoff(plan, b["profile"], on_sent=on_sent, on_page=on_page)
     left = [u["label"] for u in report.unanswered]
     if left:
         print("Left for you to answer:", "; ".join(left))

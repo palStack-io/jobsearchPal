@@ -117,6 +117,31 @@ def test_mark_sent_marks_the_job(tmp_path):
     assert db.get("manual:gh")["status"] == "submitted"
 
 
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+
+
+def _applied(db):
+    return next(e for e in db.events() if e["id"] == "applied:manual:gh")
+
+
+def test_mark_sent_keeps_the_confirmation_screenshot_as_proof(tmp_path):
+    # Open it ready to send logged the application with no picture; the Dec 10 post promises submit screenshots.
+    db, c, fake = _setup(tmp_path, ON)
+    c.post("/finish-here/manual:gh", follow_redirects=False)
+    _, _, mark_sent = fake.started[0]
+    assert mark_sent("manual:gh", "Thank you for applying", PNG) == {"ok": True}
+    proof = _applied(db)["proof"]
+    assert proof and proof.endswith("_applied.png") and open(proof, "rb").read() == PNG
+
+
+def test_mark_sent_without_a_picture_still_marks_it(tmp_path):
+    db, c, fake = _setup(tmp_path, ON)
+    c.post("/finish-here/manual:gh", follow_redirects=False)
+    _, _, mark_sent = fake.started[0]
+    assert mark_sent("manual:gh", "Thanks", b"not a png") == {"ok": True}
+    assert db.get("manual:gh")["status"] == "submitted" and _applied(db)["proof"] is None
+
+
 def test_finished_endpoint_still_marks_sent(tmp_path):
     db, c, _ = _setup(tmp_path)
     assert c.post("/finished/manual:gh", json={"confirmation": "Thanks"}).json() == {"ok": True}
@@ -340,3 +365,71 @@ def test_closed_does_not_claim_nothing_was_sent(tmp_path):
     html = c.get("/finish-here/manual:gh").text
     assert "Nothing was sent from here" not in html
     assert "Closed. We didn't see a confirmation page. If you pressed Submit, mark it sent on the job page." in html
+
+
+# ---- on the person's own computer (desktop app plan 2.1): a Chrome window, no live picture ----
+
+LOCAL = {"local": True}
+
+
+def _local_ok(monkeypatch, ok=True):
+    from autoapply import finish_here
+    monkeypatch.setattr(finish_here, "local_health", lambda: {
+        "ok": ok, "version": "", "error": "" if ok else finish_here.NO_BROWSER, "browser": "Chrome" if ok else ""})
+
+
+def test_local_job_card_offers_open_it_in_a_window(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _local_ok(monkeypatch)
+    _, c, _ = _setup(tmp_path, LOCAL)
+    html = c.get("/job/manual:gh").text
+    assert 'action="/finish-here/manual%3Agh"' in html and "Open it ready to send" in html
+    assert "browser on your server" not in html and "isn't answering" not in html
+    card = html[html.index('id="finish"'):]
+    assert "Terminal" not in card and "on your Mac" not in card and "application form" in card  # no terminal in the app
+
+
+def test_local_job_card_without_any_browser_says_so(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _local_ok(monkeypatch, ok=False)
+    _, c, _ = _setup(tmp_path, LOCAL)
+    html = c.get("/job/manual:gh").text
+    assert "No Chrome, Edge or Chromium was found" in html and "data-finish-here" not in html
+
+
+def test_local_viewer_has_no_live_picture(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _, c, fake = _setup(tmp_path, LOCAL)
+    fake.local = object()
+    fake.st.update(state="ready", browser="Edge", code=None, inbox=True)
+    html = c.get("/finish-here/manual:gh").text
+    assert "It's open in an Edge window." in html
+    assert 'id="fh-screen"' not in html and "const LOCAL = true" in html
+    assert 'id="fh-code"' in html and 'id="fh-paste"' not in html  # the code card stays; you type in the window itself
+
+
+def test_local_mode_refuses_the_live_picture(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    from starlette.websockets import WebSocketDisconnect
+    _, c, fake = _setup(tmp_path, LOCAL)
+    with pytest.raises(WebSocketDisconnect) as e:
+        with c.websocket_connect("/finish-here/vnc", headers={"origin": "http://testserver", "host": "testserver"}) as ws:
+            ws.receive_text()
+    assert e.value.code == 4404
+
+
+def test_local_settings_has_no_server_browser_line(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _local_ok(monkeypatch)
+    _, c, _ = _setup(tmp_path, LOCAL)
+    assert "Browser on your server" not in c.get("/settings").text
+
+
+def test_brief_offers_open_it_ready_in_local_mode(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    from autoapply import finish_here
+    s = Settings(root=tmp_path, raw={"data_dir": str(tmp_path / "data"), "finish": LOCAL}, profile=PROFILE)
+    assert finish_here.local_from(s) is not None and finish_here.box_from(s) is None
+    import inspect
+    from autoapply import brief
+    assert "local_from(settings)" in inspect.getsource(brief)

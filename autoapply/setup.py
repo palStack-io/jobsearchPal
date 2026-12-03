@@ -14,8 +14,6 @@ import json
 import os
 import re
 import shutil
-import tempfile
-import subprocess
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -303,7 +301,6 @@ def save_interests(settings, form: dict) -> dict:
         elif line.strip():
             bad.append(line.strip()[:120])
     cfg["rss_feeds"] = feeds[:50]
-    import os
     names = {"ADZUNA_APP_ID": "app ID", "ADZUNA_APP_KEY": "app key", "USAJOBS_API_KEY": "key",
              "USAJOBS_EMAIL": "sign-up email"}
     missing = []
@@ -412,7 +409,7 @@ def _is_docx(data: bytes) -> bool:
 
 
 def save_resume(root: Path, last_name: str, docx: bytes | None, pdf: bytes | None) -> dict:
-    """Saves the base resume. Without a PDF, LibreOffice makes one when it's installed."""
+    """Saves the base resume. Without a PDF, one is made from the Word file (docs.to_pdf)."""
     m = materials(root)
     m.mkdir(parents=True, exist_ok=True)
     name = re.sub(r"[^\w .'-]", "", last_name or "").strip() or "My"
@@ -432,18 +429,9 @@ def save_resume(root: Path, last_name: str, docx: bytes | None, pdf: bytes | Non
         (m / f"{stem}.pdf").write_bytes(pdf)
         out["pdf"] = f"{stem}.pdf"
     elif docx is not None:
-        soffice = shutil.which("soffice") or shutil.which("libreoffice")
-        if soffice:
-            try:
-                # A user id with no passwd entry (Docker with APP_UID=501 on a Mac) has no usable home, and
-                # LibreOffice then quits on "User installation could not be completed": give it its own profile dir.
-                lo_profile = Path(tempfile.gettempdir()) / f"lo-profile-{os.getuid()}"
-                subprocess.run([soffice, f"-env:UserInstallation={lo_profile.as_uri()}", "--headless", "--convert-to", "pdf",
-                                "--outdir", str(m), str(m / f"{stem}.docx")],
-                               capture_output=True, timeout=180, check=True)
-                out["pdf"] = f"{stem}.pdf" if (m / f"{stem}.pdf").exists() else None
-            except (subprocess.SubprocessError, OSError):
-                pass
+        from . import docs
+        made = docs.to_pdf(m / f"{stem}.docx")
+        out["pdf"] = made.name if made else None
     return out
 
 
@@ -544,7 +532,6 @@ def test_gmail(user: str, pw: str, provider: str = "gmail") -> str:
 def set_finish(settings, host: str, cdp_port: int = 9222, vnc_port: int = 5900) -> None:
     """Turns Finish it here on (Setup's check found the browser box). config.yaml is copied to .bak-<date> first,
     because writing it again drops any comments in it."""
-    import shutil
     import time
     root = settings.root
     path = root / "config.yaml"

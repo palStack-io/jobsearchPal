@@ -28,6 +28,9 @@ from . import runlock
 NAME = "jobsearchPal"
 DEFAULT_PORT = 8787
 LABEL = "io.palstack.jobsearchpal"  # the login item's name
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"  # Windows: the per-user start-at-login list
+TITLES = {"ready": "jobsearchPal", "working": "jobsearchPal: working on this morning's run",
+          "needs_you": "jobsearchPal: needs you (finish setup)"}  # the menu's status line, Mac and Windows
 
 
 def default_root() -> Path:
@@ -136,11 +139,13 @@ def set_paused(root: Path, on: bool) -> None:
 
 # ---------- the login item (Mac) ----------
 
-def bundle_path(executable: str | None = None) -> Path | None:
-    """The .app this process runs from, or None when it isn't a frozen app."""
+def bundle_path(executable: str | None = None, platform: str | None = None) -> Path | None:
+    """What starts the app: the .app on a Mac, the program itself on Windows. None when it isn't a frozen app."""
     if not getattr(sys, "frozen", False) and executable is None:
         return None
     exe = Path(executable or sys.executable)
+    if (platform or sys.platform).startswith("win"):
+        return exe if exe.suffix.lower() == ".exe" else None
     for p in exe.parents:
         if p.suffix == ".app":
             return p
@@ -180,6 +185,8 @@ def login_item_file(home: Path | None = None) -> Path:
 def set_login_item(on: bool, bundle: Path | None, home: Path | None = None) -> str | None:
     """Start at login, or stop. Rewritten on every launch, so a moved app keeps working. Returns a message for the
     person when it can't be done, else None."""
+    if sys.platform.startswith("win") and home is None:
+        return _set_run_key(on, bundle)
     f = login_item_file(home)
     if not on:
         f.unlink(missing_ok=True)
@@ -197,7 +204,37 @@ def set_login_item(on: bool, bundle: Path | None, home: Path | None = None) -> s
 
 
 def login_item_on(home: Path | None = None) -> bool:
+    if sys.platform.startswith("win") and home is None:
+        return _run_key() is not None
     return login_item_file(home).exists()
+
+
+# Windows: a value in the per-user Run key (no admin rights; Settings > Apps > Startup lists it and can turn it off).
+
+def _run_key() -> str | None:
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            return winreg.QueryValueEx(k, NAME)[0]
+    except OSError:
+        return None
+
+
+def _set_run_key(on: bool, exe: Path | None) -> str | None:
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+        if not on:
+            try:
+                winreg.DeleteValue(k, NAME)
+            except OSError:
+                pass
+            return None
+        if exe is None:
+            return "Starting at login works from the installed app only."
+        value = f'"{exe}"'
+        if _run_key() != value:
+            winreg.SetValueEx(k, NAME, 0, winreg.REG_SZ, value)
+    return None
 
 
 # ---------- the running app ----------
@@ -321,6 +358,24 @@ class Launcher:
             subprocess.Popen(["xdg-open", where])
 
 
+def quiet_children() -> None:
+    """Windows: the tray app has no console, so every console program it starts (a step, the morning run, an agent,
+    LibreOffice) would open a terminal window of its own. Starting them with CREATE_NO_WINDOW gives them a console
+    nobody sees, which their own children then share. Only in the tray process, set once at start."""
+    import subprocess
+    flag = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    if getattr(subprocess.Popen, "_jsp_quiet", False):
+        return
+    original = subprocess.Popen.__init__
+
+    def init(self, *args, **kwargs):
+        if not kwargs.get("creationflags"):
+            kwargs["creationflags"] = flag
+        original(self, *args, **kwargs)
+    subprocess.Popen.__init__ = init
+    subprocess.Popen._jsp_quiet = True
+
+
 def _prepare(root: Path) -> Path | None:
     """The agent rules, the shim and the Documents links, on every launch (install and update). A failure here is
     logged and the app still opens: the dashboard says what's missing."""
@@ -343,6 +398,8 @@ def main(root: Path | None = None, tray: bool = True) -> int:
             return 0
         from . import agentbins
         agentbins.app_env(root)  # its own tools on PATH, the agents' own config folders, no self-updating CLIs
+        if sys.platform.startswith("win") and tray:
+            quiet_children()
         port = pick_port(root)
         launcher = Launcher(root, port, folder=_prepare(root))
         launcher.start()
@@ -356,6 +413,9 @@ def main(root: Path | None = None, tray: bool = True) -> int:
         if tray and sys.platform == "darwin":
             from . import tray as tray_mod
             tray_mod.run(launcher, note=msg)
+        elif tray and sys.platform.startswith("win"):
+            from . import tray_win
+            tray_win.run(launcher, note=msg)
         else:
             print(f"{NAME} is running: {url(port)} (Ctrl+C to quit)", flush=True)
             try:

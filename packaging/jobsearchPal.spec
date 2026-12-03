@@ -1,6 +1,6 @@
-# PyInstaller spec for the jobsearchPal desktop app (Phase 3.4). One folder, so start-up is quick and signing sees
-# every file. Build with packaging/build-mac.sh (it pins the tools and signs); `pyinstaller packaging/jobsearchPal.spec`
-# alone gives an unsigned build.
+# PyInstaller spec for the jobsearchPal desktop app (Phase 3.4 Mac, 4.1 Windows). One folder, so start-up is quick and
+# signing sees every file. Build with packaging/build-mac.sh or packaging/build-windows.ps1 (they pin the tools, make
+# the icon and sign); `pyinstaller packaging/jobsearchPal.spec` alone gives an unsigned build.
 # -*- mode: python ; coding: utf-8 -*-
 import sys
 import tomllib
@@ -30,6 +30,8 @@ for pkg in ("playwright",):  # the driver (node) and its package
     datas, binaries, hiddenimports = datas + d, binaries + b, hiddenimports + h
 if MAC:
     hiddenimports += ["rumps"]
+else:  # Windows: the tray, its pictures and ConPTY for the Claude sign-in
+    hiddenimports += ["pystray", "pystray._win32", "PIL", "winpty"]
 
 a = Analysis(
     [str(REPO / "packaging" / "entry.py")],
@@ -47,11 +49,18 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="jobsearchPal",
-    console=not MAC,  # Windows (Phase 4) needs a console program for the agents' shim; the Mac .app has none
+    console=False,  # the app: menu bar (Mac) or tray (Windows), never a terminal window
+    icon=None if MAC else str(REPO / "build" / "jobsearchPal.ico"),
     codesign_identity=None,  # build-mac.sh signs every file itself (node needs its own entitlement)
     entitlements_file=None,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="jobsearchPal")
+programs = [exe]
+if not MAC:
+    # Windows: a program with no console has no stdout, so the steps (the morning run's, and the agents' through the
+    # `autoapply.cmd` shim) run through a second, console program from the same build. daily.self_command() picks it.
+    programs.append(EXE(pyz, a.scripts, [], exclude_binaries=True, name="autoapply", console=True,
+                        icon=str(REPO / "build" / "jobsearchPal.ico")))
+coll = COLLECT(*programs, a.binaries, a.datas, name="jobsearchPal")
 if MAC:
     app = BUNDLE(
         coll,

@@ -151,3 +151,22 @@ def test_open_your_folder_opens_documents(root, tmp_path, monkeypatch):
     app.Launcher(root, 0, folder=tmp_path / "Documents" / "jobsearchPal").open_folder()
     app.Launcher(root, 0).open_folder()
     assert opened == [str(tmp_path / "Documents" / "jobsearchPal"), str(root / "materials")]
+
+
+# ---------- Windows: junctions and the .cmd shim (run on the desktop-windows CI job) ----------
+
+@pytest.mark.skipif(not sys.platform.startswith("win"), reason="junctions")
+def test_windows_documents_folder_uses_junctions(root, tmp_path):
+    docs = tmp_path / "Documents" / "jobsearchPal"
+    assert wf.link_documents(root, docs) == docs
+    assert os.path.isjunction(docs / "Your files") and os.path.isjunction(docs / "Applications")
+    (docs / "Your files" / "resume.docx").write_bytes(b"r")
+    assert (root / "materials" / "resume.docx").read_bytes() == b"r"
+    assert wf.link_documents(root, docs) == docs
+
+
+@pytest.mark.skipif(not sys.platform.startswith("win"), reason="the .cmd shim")
+def test_windows_shim_runs_autoapply(root):
+    wf.write_shims(root, daily.self_command())
+    r = subprocess.run([str(root / "bin" / "autoapply.cmd"), "--help"], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and "usage" in r.stdout.lower(), r.stderr[-500:]

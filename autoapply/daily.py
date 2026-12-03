@@ -27,8 +27,13 @@ OPENROUTER_CODEX = ["-c", "model_provider=openrouter",
 
 
 def self_command() -> list[str]:
-    """How to run one `autoapply` step: the app's own executable when frozen, else this Python."""
-    return [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "autoapply.cli"]
+    """How to run one `autoapply` step: the app's own executable when frozen, else this Python. On Windows the app
+    ships two programs from one build: jobsearchPal.exe (the tray, no console, so no stdout) and autoapply.exe (a
+    console program) for the steps and the agents' shim."""
+    if not getattr(sys, "frozen", False):
+        return [sys.executable, "-m", "autoapply.cli"]
+    console = Path(sys.executable).with_name("autoapply.exe")
+    return [str(console)] if sys.platform.startswith("win") and console.is_file() else [sys.executable]
 
 
 def _stamp(now: datetime) -> str:

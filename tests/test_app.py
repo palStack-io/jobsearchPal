@@ -117,8 +117,8 @@ def test_a_fresh_folder_needs_you(root):
 # ---------- the login item (Mac) ----------
 
 def test_bundle_path_from_the_executable():
-    assert app.bundle_path("/Applications/jobsearchPal.app/Contents/MacOS/jobsearchPal") == Path("/Applications/jobsearchPal.app")
-    assert app.bundle_path("/usr/local/bin/python3") is None
+    assert app.bundle_path("/Applications/jobsearchPal.app/Contents/MacOS/jobsearchPal", platform="darwin") == Path("/Applications/jobsearchPal.app")
+    assert app.bundle_path("/usr/local/bin/python3", platform="darwin") is None
 
 
 def test_login_item_opens_the_app_where_it_is(tmp_path):

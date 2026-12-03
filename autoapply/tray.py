@@ -12,8 +12,7 @@ import rumps
 
 from . import app
 
-TITLES = {"ready": "jobsearchPal", "working": "jobsearchPal: working on this morning's run",
-          "needs_you": "jobsearchPal: needs you (finish setup)"}
+TITLES = app.TITLES
 ICONS = Path(__file__).resolve().parent / "static" / "menubar"  # packaging/make_icons.py draws them
 
 

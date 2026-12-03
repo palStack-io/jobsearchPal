@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .prefs import find_cli
+from .datefmt import nopad
 
 TOKEN_KEY = "CLAUDE_CODE_OAUTH_TOKEN"
 WARN_DAYS = 5  # the brief warns this many days before a browser sign-in runs out
@@ -139,9 +140,9 @@ def login_warning(home: Path | None = None, now: datetime | None = None) -> str 
     """One line for the brief when Claude's sign-in has run out or is about to, else None."""
     lg = claude_login(home, now)
     if lg["state"] == "expired":
-        return (f"Claude's sign-in on this server ran out on {lg['ends']:%b %-d}, so email sorting, the coach and the "
+        return (f"Claude's sign-in on this server ran out on {nopad(lg['ends'], '%b %-d')}, so email sorting, the coach and the "
                 f"drafts can't run. To fix it, {FIX}.")
     if lg["state"] == "expiring":
-        return (f"Claude's sign-in on this server runs out on {lg['ends']:%b %-d}. After that, email sorting, the "
+        return (f"Claude's sign-in on this server runs out on {nopad(lg['ends'], '%b %-d')}. After that, email sorting, the "
                 f"coach and the drafts stop. To keep them going, {FIX}.")
     return None

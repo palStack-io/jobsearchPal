@@ -14,6 +14,8 @@ from pathlib import Path
 
 import yaml
 
+from .datefmt import nopad
+
 SECTIONS = ("today_pool", "week1", "health", "money90", "bills", "before_you_go", "ongoing")
 GROUP_ORDER = ("before_you_go", "week1", "health", "money90", "bills", "ongoing")
 PATHS = ("laid_off", "told", "change", "looking")
@@ -294,7 +296,7 @@ def import_plan(settings, db, answers: dict, today: date, replace: bool = False,
             skipped += 1
             continue
         first = s["body"].split(". ")[0].rstrip(".") + "."
-        on = f" (checked {date.fromisoformat(s['checked']).strftime('%b %-d, %Y')})" if s.get("checked") else ""
+        on = f" (checked {nopad(date.fromisoformat(s['checked']), '%b %-d, %Y')})" if s.get("checked") else ""
         src = f"Source: {s['source']['name']}{on}." if s["source"] else "A general reminder."
         if s.get("state_note"):
             first = f"{first} {s['state_note']}"
@@ -367,6 +369,6 @@ def progress(db, today: date) -> dict | None:
         when = "Any time"
         if t["due"]:
             d = date.fromisoformat(t["due"])
-            when = d.strftime("%a, %b %-d") + (" (the usual date has passed)" if d < today else "")
+            when = nopad(d, "%a, %b %-d") + (" (the usual date has passed)" if d < today else "")
         nxt.append({"title": t["title"], "when": when})
     return {"done": sum(1 for t in rows if t["done"]), "total": len(rows), "next": nxt}

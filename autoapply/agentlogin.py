@@ -45,7 +45,9 @@ def clean_token(raw: str) -> tuple[str | None, str | None]:
 
 
 def codex_signed_in() -> bool:
-    return Path("~/.codex/auth.json").expanduser().exists()
+    """CODEX_HOME is the desktop app's own Codex folder; else the usual ~/.codex."""
+    base = os.environ.get("CODEX_HOME")
+    return (Path(base) if base else Path("~/.codex").expanduser()).joinpath("auth.json").exists()
 
 
 def _read(proc: subprocess.Popen, state: dict):
@@ -115,15 +117,18 @@ def claude_login(home: Path | None = None, now: datetime | None = None) -> dict:
     'ends' is the end date when the login file says one, else None (macOS keeps it in the keychain)."""
     if os.environ.get(TOKEN_KEY):
         return {"state": "token", "ends": None, "days": None}
+    cfg_dir = os.environ.get("CLAUDE_CONFIG_DIR") if home is None else None  # the desktop app's own Claude folder
     home = home or Path.home()
     now = now or datetime.now()
+    creds, account = ((Path(cfg_dir) / ".credentials.json", Path(cfg_dir) / ".claude.json") if cfg_dir
+                      else (home / ".claude" / ".credentials.json", home / ".claude.json"))
     try:
-        oauth = json.loads((home / ".claude" / ".credentials.json").read_text()).get("claudeAiOauth") or {}
+        oauth = json.loads(creds.read_text()).get("claudeAiOauth") or {}
     except (OSError, ValueError, AttributeError):
         oauth = None
     if oauth is None:  # ~/.claude.json exists after the first start, signed in or not; it names an account only after /login
         try:
-            signed = bool(json.loads((home / ".claude.json").read_text()).get("oauthAccount"))
+            signed = bool(json.loads(account.read_text()).get("oauthAccount"))
         except (OSError, ValueError, AttributeError):
             signed = False
         return {"state": "ok" if signed else "none", "ends": None, "days": None}
@@ -146,3 +151,4 @@ def login_warning(home: Path | None = None, now: datetime | None = None) -> str 
         return (f"Claude's sign-in on this server runs out on {nopad(lg['ends'], '%b %-d')}. After that, email sorting, the "
                 f"coach and the drafts stop. To keep them going, {FIX}.")
     return None
+

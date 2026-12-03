@@ -132,6 +132,8 @@ def loop(root: Path, at: str, days: set[int], now=datetime.now, sleep=time.sleep
         say(f"next {kind} run {t:%a %b} {t.day} {t:%H:%M}")
         while (left := (t - now()).total_seconds()) > 0:
             sleep(min(left, POLL_S))
+            if stop():
+                return  # the app is quitting: never run the job on the way out
             if plan_changed(root, now(), at, days, t, kind):
                 break  # the evening was turned on or off, or its time changed: work out the next job again
         else:

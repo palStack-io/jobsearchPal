@@ -89,3 +89,17 @@ def test_scheduler_runs_the_python_morning_run(tmp_path, monkeypatch):
     sch.run_job(tmp_path, "evening")
     assert calls[0][0][-1] == "daily" and calls[1][0][-2:] == ["evening", "--push"] and calls[0][1] == tmp_path
     assert (tmp_path / "data").is_dir()
+
+
+def test_quitting_while_waiting_never_runs_the_job(tmp_path):
+    """The desktop app quits during the wait (its stop flag is set while sleeping): the loop returns, nothing runs."""
+    clock = Clock(datetime(2026, 12, 7, 6, 0))
+    ran, quit_now = [], []
+
+    def sleep(s):
+        clock.t += timedelta(hours=1)  # past the 6:30 run time
+        quit_now.append(True)
+
+    sch.loop(tmp_path, "06:30", DAYS, now=clock.now, sleep=sleep, run=lambda kind: ran.append(kind),
+             stop=lambda: bool(quit_now))
+    assert ran == []

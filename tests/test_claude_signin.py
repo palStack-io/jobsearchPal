@@ -94,6 +94,7 @@ def test_desktop_setup_offers_the_download_then_the_sign_in(fresh, monkeypatch, 
     assert c.post("/setup/agent-get", data={"name": "rm"}).status_code == 404
 
 
+@pytest.mark.skipif(os.name != "posix", reason="a sh fake claude (Windows: test_setup_token_under_conpty)")
 def test_a_token_from_the_terminal_is_checked_like_a_pasted_one(fresh, monkeypatch, tmp_path):  # noqa: F811
     s, c = fresh
     monkeypatch.setenv("AUTOAPPLY_DESKTOP", "1")

@@ -121,6 +121,7 @@ def test_bundle_path_from_the_executable():
     assert app.bundle_path("/usr/local/bin/python3", platform="darwin") is None
 
 
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="the Mac login item (Windows: test_app_windows.py)")
 def test_login_item_opens_the_app_where_it_is(tmp_path):
     b = Path("/Applications/jobsearchPal.app")
     assert app.set_login_item(True, b, home=tmp_path) is None
@@ -133,6 +134,7 @@ def test_login_item_opens_the_app_where_it_is(tmp_path):
     assert not app.login_item_on(tmp_path)
 
 
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="the Mac login item (Windows: test_app_windows.py)")
 @pytest.mark.parametrize("where", ["/private/var/folders/x/T/AppTranslocation/ABC/d/jobsearchPal.app",
                                    "/Volumes/jobsearchPal/jobsearchPal.app"])
 def test_no_login_item_from_a_temporary_place(tmp_path, where):
@@ -140,6 +142,7 @@ def test_no_login_item_from_a_temporary_place(tmp_path, where):
     assert "Applications folder" in msg and not app.login_item_on(tmp_path)
 
 
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="the Mac login item (Windows: test_app_windows.py)")
 def test_login_item_path_is_escaped(tmp_path):
     app.set_login_item(True, Path("/Users/a&b/jobsearchPal.app"), home=tmp_path)
     assert "/Users/a&amp;b/jobsearchPal.app" in app.login_item_file(tmp_path).read_text()

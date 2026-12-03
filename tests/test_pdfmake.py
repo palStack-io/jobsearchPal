@@ -139,3 +139,73 @@ def test_not_a_docx(tmp_path):
     p = tmp_path / "x.docx"
     p.write_bytes(b"not a zip")
     assert pdfmake.check(p)
+
+
+# ---------- the engine switch in docs.to_pdf ----------
+
+@pytest.fixture
+def lo_calls(monkeypatch):
+    calls = []
+
+    def fake(path, outdir=None, soffice=None):
+        calls.append(Path(path).name)
+        pdf = Path(path).with_suffix(".pdf")
+        pdf.write_bytes(b"%PDF-1.4 from LibreOffice")
+        return pdf
+    monkeypatch.setattr("autoapply.office.convert", fake)
+    return calls
+
+
+def test_auto_uses_python_for_app_files(tmp_path, lo_calls, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_PDF_ENGINE", raising=False)
+    src = tmp_path / "r.docx"
+    src.write_bytes((FX / "a-short-navy-resume.docx").read_bytes())
+    made = docs.to_pdf(src)
+    assert made and made.read_bytes().startswith(b"%PDF-1.7") and lo_calls == []
+
+
+def test_auto_hands_the_rest_to_libreoffice_and_says_why(tmp_path, lo_calls, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_PDF_ENGINE", raising=False)
+    src = _doc(tmp_path, "own", lambda d: d.add_table(rows=1, cols=1))
+    why = []
+    assert docs.to_pdf(src, why) is not None and lo_calls == ["own.docx"] and why == ["a table"]
+
+
+def test_python_only_never_calls_libreoffice(tmp_path, lo_calls, monkeypatch):
+    monkeypatch.setenv("AUTOAPPLY_PDF_ENGINE", "python")
+    src = _doc(tmp_path, "own", lambda d: d.add_table(rows=1, cols=1))
+    why = []
+    assert docs.to_pdf(src, why) is None and lo_calls == [] and why == ["a table"]
+
+
+def test_libreoffice_engine_keeps_todays_path(tmp_path, lo_calls, monkeypatch):
+    monkeypatch.setenv("AUTOAPPLY_PDF_ENGINE", "LibreOffice")
+    src = tmp_path / "r.docx"
+    src.write_bytes((FX / "a-short-navy-resume.docx").read_bytes())
+    docs.to_pdf(src)
+    assert lo_calls == ["r.docx"]
+
+
+def test_unknown_engine_is_auto(monkeypatch):
+    monkeypatch.setenv("AUTOAPPLY_PDF_ENGINE", "word")
+    assert docs.pdf_engine() == "auto"
+
+
+def test_a_bug_in_the_maker_falls_back_to_libreoffice(tmp_path, lo_calls, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_PDF_ENGINE", raising=False)
+    monkeypatch.setattr(pdfmake, "convert", lambda *a, **k: 1 / 0)
+    src = tmp_path / "r.docx"
+    src.write_bytes((FX / "a-short-navy-resume.docx").read_bytes())
+    why = []
+    assert docs.to_pdf(src, why) is not None and lo_calls == ["r.docx"] and "ZeroDivisionError" in why[0]
+
+
+def test_build_names_the_reason_when_no_pdf(tmp_path, monkeypatch):
+    monkeypatch.setenv("AUTOAPPLY_PDF_ENGINE", "python")
+    base = tmp_path / "base.docx"
+    resume_rebuild.build(_resume_data(), base)
+    d = docx.Document(base)
+    d.add_table(rows=1, cols=1)
+    d.save(base)
+    out = docs.build(base, {"company": "Acme", "resume": {}}, tmp_path / "o", last_name="Rivera", look="classic")
+    assert any("it uses a table, which needs LibreOffice" in p for p in out["problems"])

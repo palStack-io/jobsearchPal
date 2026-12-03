@@ -245,7 +245,10 @@ def test_pick_a_resume_look_and_preview_it(fresh, tmp_path, monkeypatch):
     (tmp_path / "profile.yaml").write_text(yaml.safe_dump(p))
     assert "resume_accent" not in yaml.safe_load((tmp_path / "profile.yaml").read_text())
     r = c.post("/setup/look/preview", data={"look": "slate"})
-    assert r.status_code == 200 and r.content[:2] == b"PK"  # the Word file when LibreOffice is missing
+    assert r.status_code == 200 and r.content[:5] == b"%PDF-"  # made in Python: no LibreOffice needed (2026-12-02)
+    monkeypatch.setenv("AUTOAPPLY_PDF_ENGINE", "libreoffice")
+    r = c.post("/setup/look/preview", data={"look": "slate"})
+    assert r.status_code == 200 and r.content[:2] == b"PK"  # LibreOffice chosen but missing: the Word file
     built = Document(io.BytesIO(r.content))
     assert str(built.paragraphs[0].runs[0].font.color.rgb) == "334155"
     assert yaml.safe_load((tmp_path / "profile.yaml").read_text())["resume_look"] == "navy"  # preview saves nothing

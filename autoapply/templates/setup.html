@@ -54,7 +54,7 @@
   <label class="fld"><span>Resume (Word)</span><input type="file" name="docx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
    <small class="muted">From Google Docs: File &gt; Download &gt; Microsoft Word.</small></label>
   <label class="fld"><span>Or a PDF</span><input type="file" name="pdf" accept=".pdf,application/pdf">
-   <small class="muted">Made for you when LibreOffice is installed (it is in Docker).</small></label>
+   <small class="muted">Made for you from the Word file. Only some layouts (a table, a header) need LibreOffice.</small></label>
   <div class="actions"><button class="btn primary">{{ 'Replace' if resume else 'Upload' }}</button>
    {% if resume %}<span class="muted" style="align-self:center">Current: <code>materials/{{ resume.name }}</code></span>{% endif %}</div>
  </form>

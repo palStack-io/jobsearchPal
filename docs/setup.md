@@ -92,9 +92,13 @@ the key's usage before and after, and the run is skipped once the month's budget
 
 Updating later: `git pull && .venv/bin/pip install -e . && systemctl --user restart autoapply-review`.
 
-PDFs come from LibreOffice: on PATH (`soffice`), or its standard install on a Mac (`/Applications`) or Windows (Program
-Files). `AUTOAPPLY_SOFFICE` names another copy, and `AUTOAPPLY_OFFICE_DIR` is the folder where the desktop app keeps its
-own pinned copy (used first when set). Without LibreOffice, only the .docx files are made.
+PDFs are made in Python (`autoapply/pdfmake.py`, Caladea fonts bundled): every resume and cover letter the app builds,
+with the same pages and lines LibreOffice gives. A Word file with parts it doesn't draw (a table, a header, a field, a
+font other than Cambria) goes to LibreOffice instead, and the build says which part. LibreOffice is found on PATH
+(`soffice`), or in its standard install on a Mac (`/Applications`) or Windows (Program Files); `AUTOAPPLY_SOFFICE` names
+another copy, and `AUTOAPPLY_OFFICE_DIR` is the folder where the desktop app keeps its own pinned copy (used first when
+set). `AUTOAPPLY_PDF_ENGINE` picks the way: `auto` (the default), `python` (never LibreOffice) or `libreoffice` (always,
+as before December 2026).
 
 Resume PDFs set in a wider, plainer font than your Word file? Most resumes use Calibri or Cambria, which Linux
 doesn't have. Installs from before December 2026 need their free stand-ins (same letter widths, so lines and page breaks match):

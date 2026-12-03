@@ -15,6 +15,12 @@ $W = "$env:LOCALAPPDATA\jobsearchPal"
 New-Item -ItemType Directory -Force "$W\data" | Out-Null
 "paused" | Set-Content "$W\data\paused"  # no morning run (nor a catch-up) during the check
 function Fail($m) { Write-Host "FAIL: $m"; if (Test-Path "$T\app.log") { Get-Content "$T\app.log" -Tail 20 }; exit 1 }
+# One request, redirects not followed (PowerShell 7's -MaximumRedirection 0 throws on a 3xx even with -SkipHttpErrorCheck).
+function Get-NoRedirect([string]$Url) {
+  $h = [System.Net.Http.HttpClientHandler]::new(); $h.AllowAutoRedirect = $false
+  $c = [System.Net.Http.HttpClient]::new($h)
+  try { return $c.GetAsync($Url).GetAwaiter().GetResult() } finally { $c.Dispose() }
+}
 
 Write-Host "== both programs"
 foreach ($exe in "jobsearchPal.exe", "autoapply.exe") { if (-not (Test-Path "$Dist\$exe")) { Fail "$exe missing" } }
@@ -47,8 +53,8 @@ if ($link.LinkType -ne "Junction") { Fail "Your files isn't a junction ($($link.
 $shim = cmd /c "`"$W\bin\autoapply.cmd`" --help" 2>&1 | Out-String
 if ($shim -notmatch "usage") { Fail "the shim: $shim" }
 if ((Get-Content "$W\bin\autoapply.cmd" -Raw) -notmatch "autoapply.exe") { Fail "the shim doesn't call autoapply.exe" }
-$r = Invoke-WebRequest "http://127.0.0.1:$port/login" -MaximumRedirection 0 -SkipHttpErrorCheck -UseBasicParsing
-if ($r.StatusCode -ne 303 -or $r.Headers.Location -notmatch "/account") { Fail "dashboard answered $($r.StatusCode) $($r.Headers.Location)" }
+$r = Get-NoRedirect "http://127.0.0.1:$port/login"
+if ([int]$r.StatusCode -ne 303 -or "$($r.Headers.Location)" -notmatch "/account") { Fail "dashboard answered $($r.StatusCode) $($r.Headers.Location)" }
 $second = & "$Dist\autoapply.exe" app --no-tray 2>&1 | Out-String
 if ($second -notmatch "already running") { Fail "a second launch didn't hand over: $second" }
 Stop-Process -Id $p.Id -Force; Start-Sleep 1
@@ -60,8 +66,8 @@ $tray = Start-Process -FilePath "$Dist\jobsearchPal.exe" -PassThru
 Start-Sleep 12
 if ($tray.HasExited) { Fail "jobsearchPal.exe exited ($($tray.ExitCode))" }
 $port = (Get-Content "$W\data\app.json" | ConvertFrom-Json).port
-$r = Invoke-WebRequest "http://127.0.0.1:$port/login" -MaximumRedirection 0 -SkipHttpErrorCheck -UseBasicParsing
-if ($r.StatusCode -ne 303) { Fail "the tray app's dashboard answered $($r.StatusCode)" }
+$r = Get-NoRedirect "http://127.0.0.1:$port/login"
+if ([int]$r.StatusCode -ne 303) { Fail "the tray app's dashboard answered $($r.StatusCode)" }
 $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).jobsearchPal
 Write-Host "start-at-login value: $run"
 Stop-Process -Id $tray.Id -Force

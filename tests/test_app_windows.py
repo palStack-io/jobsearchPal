@@ -104,3 +104,23 @@ def test_tray_win_loads_where_pystray_is():
     pytest.importorskip("pystray")
     from autoapply import tray_win
     assert tray_win.image("needs_you").size == (64, 64)
+
+
+def test_a_program_without_a_console_logs_to_a_file(tmp_path):
+    """jobsearchPal.exe has no console: Python gives it sys.stdout = sys.stderr = None, and uvicorn's logging setup
+    raised on that, so the tray program never served (desktop-windows CI, 2026-12-02)."""
+    child = ("import sys\nreal = sys.__stdout__\nsys.stdout = None\nsys.stderr = None\n"
+             "from pathlib import Path\nfrom autoapply import app\n"
+             f"log = app.log_without_console(Path({str(tmp_path)!r}))\n"
+             "import uvicorn\nasync def a(scope, receive, send): pass\n"
+             "uvicorn.Config(a, log_level='warning')\nprint('to the log')\n"
+             "real.write(str(log))\n")
+    out = subprocess.run([sys.executable, "-c", child], capture_output=True, text=True,
+                         cwd=Path(__file__).resolve().parent.parent)
+    assert out.returncode == 0, out.stderr
+    log = Path(out.stdout.strip())
+    assert log == tmp_path / "data" / "app.log" and "to the log" in log.read_text()
+
+
+def test_a_program_with_a_console_keeps_it(tmp_path):
+    assert app.log_without_console(tmp_path) is None and not (tmp_path / "data" / "app.log").exists()

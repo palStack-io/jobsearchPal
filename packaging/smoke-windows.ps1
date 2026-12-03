@@ -63,10 +63,15 @@ Write-Host "== the tray program starts and serves (no console)"
 $env:BROWSER = "none"
 Remove-Item "$W\data\app.lock" -ErrorAction SilentlyContinue
 $tray = Start-Process -FilePath "$Dist\jobsearchPal.exe" -PassThru
-Start-Sleep 12
-if ($tray.HasExited) { Fail "jobsearchPal.exe exited ($($tray.ExitCode))" }
 $port = (Get-Content "$W\data\app.json" | ConvertFrom-Json).port
-$r = Get-NoRedirect "http://127.0.0.1:$port/login"
+$r = $null
+for ($i = 0; $i -lt 60 -and -not $tray.HasExited; $i++) {
+  try { $r = Get-NoRedirect "http://127.0.0.1:$port/login"; break } catch { Start-Sleep 1 }
+}
+if (-not $r) {
+  if (Test-Path "$W\data\app.log") { Get-Content "$W\data\app.log" -Tail 30 }  # no console: it logs here
+  Fail "jobsearchPal.exe didn't serve (exited: $($tray.HasExited))"
+}
 if ([int]$r.StatusCode -ne 303) { Fail "the tray app's dashboard answered $($r.StatusCode)" }
 $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).jobsearchPal
 Write-Host "start-at-login value: $run"

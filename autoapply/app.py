@@ -387,9 +387,25 @@ def _prepare(root: Path) -> Path | None:
         return None
 
 
+def log_without_console(root: Path) -> Path | None:
+    """A program built without a console (the Windows tray, jobsearchPal.exe) has no stdout or stderr: Python sets
+    both to None, and uvicorn can't even configure its logging. Send both to data/app.log instead."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return None
+    log = _data(root) / "app.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    f = open(log, "a", encoding="utf-8", buffering=1)  # noqa: SIM115  open for the life of the program
+    if sys.stdout is None:
+        sys.stdout = f
+    if sys.stderr is None:
+        sys.stderr = f
+    return log
+
+
 def main(root: Path | None = None, tray: bool = True) -> int:
     root = Path(root or default_root())
     ensure_root(root)
+    log_without_console(root)
     with runlock.hold(lock_path(root)) as first:
         if not first:  # already running: show it and leave
             port = stored_port(root) or DEFAULT_PORT

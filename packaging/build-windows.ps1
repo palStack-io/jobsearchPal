@@ -20,7 +20,7 @@ Write-Host "== tools ($Py, Playwright $PlaywrightVersion, PyInstaller $PyInstall
 if (-not (Test-Path "$Venv\Scripts\python.exe")) { & $Py -m venv $Venv }
 $VPy = "$Venv\Scripts\python.exe"
 & $VPy -m pip install -q --upgrade pip
-& $VPy -m pip install -q "pyinstaller==$PyInstallerVersion" "playwright==$PlaywrightVersion" "pystray==0.19.5" "pywinpty==3.1.2" "pillow"
+& $VPy -m pip install -q "pyinstaller==$PyInstallerVersion" "playwright==$PlaywrightVersion" "pystray==0.19.5" "pywinpty==3.1.2" "pillow" "pywebview==6.2.1"
 & $VPy -m pip install -q ".[app]"
 if ($LASTEXITCODE) { throw "pip failed" }
 

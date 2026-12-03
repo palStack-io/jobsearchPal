@@ -57,6 +57,10 @@ $r = Get-NoRedirect "http://127.0.0.1:$port/login"
 if ([int]$r.StatusCode -ne 303 -or "$($r.Headers.Location)" -notmatch "/account") { Fail "dashboard answered $($r.StatusCode) $($r.Headers.Location)" }
 $second = & "$Dist\autoapply.exe" app --no-tray 2>&1 | Out-String
 if ($second -notmatch "already running") { Fail "a second launch didn't hand over: $second" }
+Write-Host "== the app's own window (WebView2, through pywebview)"
+$win = & "$Dist\autoapply.exe" window --root "$W" --url "http://127.0.0.1:$port/" --check 2>&1 | Out-String
+if ($win -notmatch "links=True" -or $win -notmatch "jobsearchPal") { Fail "the window: $win" }
+Write-Host $win.Trim()
 Stop-Process -Id $p.Id -Force; Start-Sleep 1
 
 Write-Host "== the tray program starts and serves (no console)"
@@ -95,5 +99,5 @@ if ($Installer) {
   Write-Host "installed to $App, shortcut made, uninstalled; the work folder stayed"
 }
 $size = [math]::Round((Get-ChildItem -Recurse $Dist | Measure-Object Length -Sum).Sum / 1MB)
-Write-Host "OK: $size MB program folder; both programs, browser, work folder, shim, junctions, dashboard, hand-over and tray work"
+Write-Host "OK: $size MB program folder; both programs, browser, work folder, shim, junctions, dashboard, hand-over, window and tray work"
 Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue

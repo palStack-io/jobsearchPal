@@ -14,6 +14,7 @@ PY="${PYTHON:-python3.12}"
 # One source with the Docker image (Dockerfile pins the same Playwright); PyInstaller and rumps pinned here.
 PLAYWRIGHT_VERSION="1.49.1"
 PYINSTALLER_VERSION="6.22.3"
+PYWEBVIEW_VERSION="6.2.1"
 RUMPS_VERSION="0.4.0"
 VERSION="$("$PY" -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
 ARCH="$(uname -m)"
@@ -24,7 +25,7 @@ mkdir -p "$OUT"
 echo "== tools ($PY, Playwright $PLAYWRIGHT_VERSION, PyInstaller $PYINSTALLER_VERSION)"
 [ -x "$VENV/bin/python" ] || "$PY" -m venv "$VENV"
 "$VENV/bin/pip" install -q --upgrade pip
-"$VENV/bin/pip" install -q "pyinstaller==$PYINSTALLER_VERSION" "playwright==$PLAYWRIGHT_VERSION" "rumps==$RUMPS_VERSION"
+"$VENV/bin/pip" install -q "pyinstaller==$PYINSTALLER_VERSION" "playwright==$PLAYWRIGHT_VERSION" "rumps==$RUMPS_VERSION" "pywebview==$PYWEBVIEW_VERSION"
 "$VENV/bin/pip" install -q .  # not editable: the build must not depend on this checkout's path
 
 echo "== icon"

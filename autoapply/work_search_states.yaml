@@ -1078,13 +1078,15 @@ states:
     checked: '2026-11-04'
     confidence: high
     exemptions: DUA-approved training.
-    resea: 'If selected (DUA notice + MassHire email): 1) Career Center Seminar (online or in person, book in MassHire
-      JobQuest), 2) one-on-one Initial RESEA review at your local MassHire Career Center, 3) a RESEA Review meeting
-      scheduled at the first one. Each step has a deadline in your notice; missing one stops benefits. Bring: JobQuest
-      registration, resume, your work search log (date, position, pay rate, employer name and address, job ID or
-      contact, email/website/phone, result) with proof, and the forms on mass.gov/info-details/masshire-resea-resources
-      (Career Action Plan, labor market worksheet, needs assessment).'
-    resea_url: https://www.mass.gov/info-details/career-center-seminars-and-resea
+    resea: 'If selected (your RESEA letter says so): 1) a Career Center Seminar before the deadline in the letter (online or in
+      person, booked in MassHire JobQuest or at (888) 822-3422, or the on-demand video in your JobQuest account), 2) an
+      Initial RESEA meeting with a RESEA specialist at a MassHire Career Center, 3) a RESEA review meeting, scheduled at the
+      first. You must complete them to keep collecting benefits. Bring photo ID (online meetings need a working camera);
+      your Career Center tells you by phone or email what else to prepare. The forms (work search log, Career Action Plan,
+      labor market worksheet, needs assessment) are on mass.gov/info-details/masshire-resea-resources.'
+    # resea_url moved 2026-12-04: the old page (career-center-seminars-and-resea) was unpublished; this is DCS and DUA's
+    # current page for people selected, read in a browser 2026-12-04.
+    resea_url: https://www.mass.gov/info-details/reemployment-services-and-eligibility-assessment-resea
     weekly_benefit: $60 to $1,105 (plus dependents)
     max_weeks: 10-30
     waiting_week: true

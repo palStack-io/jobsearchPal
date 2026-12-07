@@ -264,7 +264,7 @@ def test_page_order_is_note_today_later_more(env):
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/").text
-    marks = ['class="shift"', 'class="tiles"', ">Where to aim<", ">People who can help<", ">Getting ready<", ">Worth checking", ">Your plan for the week"]
+    marks = ['class="tiles"', 'class="shift"', ">Where to aim<", ">People who can help<", ">Getting ready<", ">Worth checking", ">Your plan for the week"]
     at = [html.index(m) for m in marks]
     assert at == sorted(at), dict(zip(marks, at))
 
@@ -334,18 +334,19 @@ def test_people_section_invites_contacts_when_empty(env):
 
 
 def test_layout_hero_focus_then_strategy_beside_side(env):
-    """Today = dashboard + coach (2026-12-07): the greeting with the week's shift and numbers, then the day's work
-    (Today's three, Ready for you, Getting ready, the plan) beside strategy, the week, replies and To do; then what
-    the search is telling us beside Support for you."""
+    """Today = dashboard + coach (2026-12-07): the greeting with the week's shift and numbers, then even rows of
+    cards: To do beside the coach's day (one card), Ready for you beside replies, insights beside the week, strategy
+    beside Support for you."""
     from datetime import date
     s, db = env
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/").text
-    assert 'class="card welcome"' in html and 'class="today-cols"' in html
-    marks = ['class="shift"', ">Today's ", ">Where to aim<", ">People who can help<", 'id="ready-h"',
-             ">Getting ready<", ">Your plan for the week", ">Your strategy<", ">This week's plan<",
-             ">Replies and recruiters<", ">What your search is telling us<", ">Support for you<"]
+    assert 'class="card welcome"' in html and 'class="today-grid" id="today-grid"' in html
+    assert 'class="card coach-card"' in html and '<div class="mod s2">' in html and "gridRowEnd" not in html
+    marks = ['class="shift"', ">Today's ", ">Where to aim<", ">People who can help<", ">Getting ready<", 'id="ready-h"',
+             ">Replies and recruiters<", ">What your search is telling us<", ">This week's plan<",
+             ">Your plan for the week", ">Your strategy<", ">Support for you<"]
     at = [html.replace("&#39;", "'").index(m) for m in marks]
     assert at == sorted(at), dict(zip(marks, at))
     focus = html[html.index(">Today's "):html.index(">Getting ready<")]

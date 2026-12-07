@@ -4,11 +4,6 @@
 {% if msg %}<p class="notice" role="status" style="display:block;margin:0 0 14px">{{ msg }}</p>{% endif %}
 {# Something changed? (2026-11-24): one quiet line, only on a sign (an agency email while not claiming, or three quiet
    weeks after applying); once per sign; Not now puts it away. #}
-{% if sit_sign %}<section class="card sit-sign" aria-label="Something changed?" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;margin:0 0 14px">
- <p style="margin:0;flex:1 1 320px;font-size:15px;color:var(--ink-2)">{{ sit_sign.line }}</p>
- <a class="btn sm" href="/situation">Something changed?</a>
- <form method="post" action="/nudge/{{ sit_sign.key }}" style="margin:0"><input type="hidden" name="action" value="done"><button class="btn sm ghost">Not now</button></form>
-</section>{% endif %}
 {% from "_horizon.html" import scene, scene_css, horizon_css %}{{ horizon_css() }}{{ scene_css() }}
 {% import "_goals.html" as g %}{{ g.goals_css() }}
 <section class="card welcome" aria-labelledby="hello">
@@ -19,8 +14,11 @@
    <h1 id="hello">{{ greet.title }}</h1>
    {% if celebrate and celebrate.kind not in ('week', 'milestone') %}<p class="hello-line cel-{{ celebrate.kind }}" role="status"><b>{{ celebrate.title }}.</b> {{ celebrate.line }}</p>
    {% else %}<p class="hello-line">{{ greet.line }}</p>{% endif %}
+   {# Something changed? (2026-11-24): on a sign only, once per sign. Since 2026-12-07 a quiet line in the greeting,
+      not a box above it. #}
+   {% if sit_sign %}<div class="sit-sign"><span>{{ sit_sign.line }}</span> <a href="/situation">Something changed?</a>
+    <form method="post" action="/nudge/{{ sit_sign.key }}"><input type="hidden" name="action" value="done"><button class="linkbtn">Not now</button></form></div>{% endif %}
    {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ strptime(greet.market.checked).strftime("%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
-   {% if coach_card and coach_card.note %}<div class="shift"><span class="shift-k">This week's shift</span><span class="shift-t">{{ coach_card.note[0] }}</span>{% for line in coach_card.note[1:] %}<span class="shift-m">{{ line }}</span>{% endfor %}</div>{% endif %}
   </div>
   <dl class="tiles" aria-label="This week">
    {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %} · claim {{ support.dua.claim_day[:3] }}{% endif %}</dt><dd>{{ support.dua.done }} <span>of {{ support.dua.floor }}</span></dd></div>{% endif %}
@@ -60,12 +58,13 @@
 <style>.welcome{overflow:hidden;margin-bottom:16px;padding:0}
 .welcome .hz.scene{--hz-h:52px}
 .welcome-top{display:grid;gap:18px 24px;align-items:start}
-@media (min-width:900px){.welcome-top{grid-template-columns:minmax(0,1fr) minmax(280px,360px)}}
+.welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}.welcome-top .tiles{grid-template-columns:repeat(4,118px)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;gap:2px}
-.tile dd{margin:0;font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
+.tile dd{margin:0;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
 .tile dt{font-size:13px;color:var(--ink-3)}
-.shift{display:flex;flex-direction:column;gap:3px;margin-top:4px;background:color-mix(in srgb,var(--surface) 70%,transparent);border-radius:12px;padding:10px 14px;max-width:72ch}
+.sit-sign{font-size:14px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sit-sign a{font-weight:600}.sit-sign form{margin:0}.sit-sign .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink-3);text-decoration:underline;cursor:pointer}
+.shift{display:flex;flex-direction:column;gap:3px;background:var(--sun-soft);border-radius:12px;padding:12px 14px}
 .shift-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}.shift-t{font-size:15px;font-weight:600}.shift-m{font-size:14px;color:var(--ink-2)}
 .welcome .sub .status{display:inline;margin:0}.welcome .sub .status[open]{display:block;margin-top:8px}
 .welcome-b{display:grid;gap:14px;padding:22px 26px 4px;
@@ -126,13 +125,34 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 {% import "_coach.html" as yc with context %}{{ yc.css() }}<style>
 /* Today = dashboard + coach (2026-12-07): hero, two columns (the day's work | strategy, week, replies, to do), then
    insights | support. Dense on purpose: no empty bands, no column left short. */
-.today-cols{display:grid;gap:16px;align-items:start;margin-top:16px}
-.today-col{display:flex;flex-direction:column;gap:16px;min-width:0}
-@media (min-width:1060px){.today-cols{grid-template-columns:minmax(0,1fr) 360px}}
-.today-cols .card{margin:0}.today-col>.card.ck-ask,.today-col>.notice{margin:0}
-.today-col .ready.short{flex-wrap:wrap}.today-col .ready.short .acts{width:100%;justify-content:flex-start;padding-left:50px}
+.today-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row dense;gap:16px;align-items:stretch;margin-top:16px}
+.mod{min-width:0;display:flex;flex-direction:column}.mod>.card,.mod>.yc-card{flex:1;margin:0}
+.mod.s1{grid-column:span 1}.mod.s2{grid-column:span 2}.mod.s3{grid-column:1/-1}
+@media (max-width:1180px){.today-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mod.s2,.mod.s3{grid-column:1/-1}}
+@media (max-width:760px){.today-grid{grid-template-columns:minmax(0,1fr)}.mod.s1{grid-column:1/-1}}
+.todo-today .ck-plan{border:0;padding:0;margin:0 0 14px;background:none;box-shadow:none}.todo-today+h2{padding-top:12px;border-top:1px solid var(--line)}
+.today-ck{display:flex;flex-direction:column;gap:16px;margin-top:16px}.today-ck .ck-ask{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 18px}.today-ck .card{margin:0}
+.mod .ready.short{flex-wrap:wrap}.mod .ready.short .acts{width:100%;justify-content:flex-start;padding-left:50px}
+/* the coach's day: one card, rows with dividers instead of cards inside a card */
+.coach-card{display:flex;flex-direction:column;gap:14px}
+.coach-card .yc-sec{gap:8px}.coach-card .yc-stack{gap:0}
+.coach-card .yc-item,.coach-card .yc-item.is-first{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;background:none;grid-template-columns:36px minmax(0,1fr) auto;gap:14px}
+.coach-card .yc-stack:first-of-type .yc-item:first-child{border-top:0}
+.coach-card .yc-ic{width:36px;height:36px;font-size:15px}.coach-card .yc-title{font-size:16px}.coach-card .yc-detail{font-size:14px}
+.coach-card .yc-btn{min-height:38px;padding:0 14px;font-size:14px}
+.coach-card .yc-card{border:0;border-radius:0;background:none}.coach-card .yc-ready{padding:0}.coach-card .yc-fold-row>summary{padding:10px 0}
+.coach-card .yc-sec h2{font-size:16px}.coach-card .yc-empty{border:0;padding:0;background:none}
+.coach-card .yc-sec+.yc-sec{border-top:1px solid var(--line);padding-top:12px}
+/* the week card's folded plan, the insights card's resume line */
+.weekcard .yc-plancard{border:0;border-top:1px solid var(--line);border-radius:0;margin-top:12px;background:none}.weekcard .yc-plancard>summary{padding:12px 0 0}
+.weekcard .yc-plan{padding:12px 0 0}
+.ins-foot{display:block;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--ink);text-decoration:none}
+/* support: four short blocks side by side */
+.support .sup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 24px}
+.yc-strat{padding:18px 20px;gap:10px}.yc-strat-list{gap:6px}.yc-strat-list div{display:block}.yc-strat-list dt{display:inline;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.yc-strat-list dt::after{content:":"}.yc-strat-list dd{display:inline;font-size:14px;color:var(--ink-2)}.yc-rules-fold .yc-rules{margin-top:10px}
 #todo .todo{grid-template-columns:minmax(0,1fr);gap:6px}#todo .todo .acts{justify-content:flex-start}#todo .todo .m{white-space:normal}
-.today-cols h2{margin:0;font-size:18px;font-weight:800;line-height:1.3}
+.today-grid h2{margin:0;font-size:18px;font-weight:800;line-height:1.3}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.sec-h a,.sec-acts{font-size:14px;font-weight:700}
 .sec-acts{display:flex;gap:12px;align-items:baseline}.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--accent-ink);cursor:pointer}
 .sec-sub{margin:-4px 0 12px;font-size:14px}
@@ -140,22 +160,55 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .weekcard .g-tally{margin:0}.weekcard .wk-line{margin:0;font-size:14px}.weekcard .g-start{margin:10px 0 0;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
 .feeds .feed li{padding:8px 0}
 #todo h2{margin-bottom:4px}
-.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .ins{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}
 .ins b{font-size:16px;line-height:1.35}.ins a{font-weight:700;margin-top:2px}
 .ins-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .support{background:var(--accent-soft);border-color:transparent}.support h2{margin-bottom:6px}
 .sup-row{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--accent) 18%,transparent);font-size:14px;line-height:1.5}
-.sup-row:first-of-type{border-top:0;padding-top:0}.sup-row b{font-size:15px}.sup-row a{font-weight:600}.sup-row form{margin:4px 0 0}
+.sup-row{border-top:0!important;padding:8px 0!important}.sup-row b{font-size:15px}.sup-row a{font-weight:600}.sup-row form{margin:4px 0 0}
 .sup-links{margin:0;padding-left:18px;line-height:1.7}.sup-pause{margin:6px 0 0}
-.today-bottom .rc-today{margin:0}
 </style>
-<div class="today-cols">
-<div class="today-col">
- {% if checkin %}{% include "_checkin.html" %}{% endif %}
- {% if coach_card %}{{ yc.focus(coach_card, aim_rows, people_rows) }}
+{# Today's modules (2026-12-07, after "we need this modular"): every section is a module in one grid that packs
+   itself (masonry rows below), so no column is held open for a section. Order is priority; wide modules take two
+   columns when there's room. #}
+{# Today in even rows (2026-12-07, after the masonry try read as cluttered): three columns, every row the height of
+   its tallest card and every card filling its cell, so edges line up and nothing hangs at the bottom. Fewer, fuller
+   cards: the coach's day is one card, the week holds its plan, insights hold the resume check. #}
+{% if checkin %}{% set ck_part = "banners" %}{% set ck_html %}{% include "_checkin.html" %}{% endset %}{% if ck_html|trim %}<div class="today-ck">{{ ck_html }}</div>{% endif %}{% endif %}
+<div class="today-grid" id="today-grid">
+{% set ck_plan_html = "" %}{% if checkin %}{% set ck_part = "plan" %}{% set ck_plan_html %}{% include "_checkin.html" %}{% endset %}{% endif %}
+{% if todo or ck_plan_html|trim %}<div class="mod s1">
+<section class="card" id="todo">{% if ck_plan_html|trim %}<div class="todo-today">{{ ck_plan_html }}</div>{% endif %}{% if todo %}<h2>To do <span class="count">{{ todo|length }}</span></h2>
+ {% macro todo_row(n) %}<div class="todo">
+  {# Red only for what is urgent: an appeal, or a benefits step due within two days or overdue. Other dates are sunrise amber,
+     claim day included: it comes every week and is routine, not an alarm. #}
+  {% set urgent = n.kind == 'appeal' or (n.kind in ('resea', 'task', 'next') and n.days is number and n.days > -999 and n.days >= -2) %}
+  <div class="body"><div class="t"><span class="pill {{ 'interview' if n.kind == 'interview' else ('recruiter' if n.kind in ('reply', 'chase') else ('rejected' if urgent else ('deadline' if n.kind in ('resea', 'claim', 'task', 'worksearch', 'next') else 'waiting'))) }}">{{ {'interview': 'interview', 'reply': 'reply', 'chase': 'check in', 'application': 'follow up',
+   'claim': 'claim day', 'worksearch': 'work search', 'resea': 'RESEA', 'task': 'benefits', 'next': 'next step', 'agency': 'agency letter', 'appeal': 'decision'}[n.kind] }}</span><span>{{ n.title }}</span></div><div class="m" title="{{ n.about }} · {{ n.why }}">{{ n.about|truncate(70) }} · {{ n.why }}</div>
+   {% if n.draft %}<details><summary>Draft reply</summary><pre class="draft">{{ n.draft }}</pre>
+    <button type="button" class="btn sm" onclick="copyText(this,this.previousElementSibling.textContent)">Copy</button></details>{% endif %}</div>
+  <div class="acts">{% if n.compose %}<a class="btn sm" href="{{ n.compose }}" target="_blank" rel="noopener">Reply in Gmail</a>{% endif %}
+   <form method="post" action="/nudge/{{ n.key }}"><input type="hidden" name="days" value="3"><button class="btn ghost sm" name="action" value="snooze" title="Hide for 3 days">Snooze</button><button class="btn ghost sm" name="action" value="done">Done</button></form></div>
+ </div>{% endmacro %}
+ {% set top = 1 if back else 3 %}
+ {% for n in todo[:top] %}{{ todo_row(n) }}{% endfor %}
+ {% if todo|length > top %}<details class="more"><summary>{% if back %}{{ todo|length - top }} more, when you're ready{% else %}Show {{ todo|length - top }} more{% endif %}</summary>{% for n in todo[top:] %}{{ todo_row(n) }}{% endfor %}</details>{% endif %}{% endif %}
+</section>
+<style>.todo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.todo:last-child,.todo:last-of-type{border-bottom:0}
+.todo .t{font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}.todo .t .pill{flex:none;font-size: 13px;padding:1px 8px 1px 7px}
+.todo .m{font-size:14px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.todo .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.todo form{display:flex;gap:2px;margin:0}
+details.more{border-top:1px solid var(--line);padding-top:10px}details.more[open] summary{margin-bottom:4px}
+pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--surface-2);border-radius:var(--r-ctl);padding:10px 12px;margin:6px 0}
+@media (max-width:640px){.todo{grid-template-columns:minmax(0,1fr)}.todo .m{white-space:normal}.todo .t{flex-wrap:wrap}.todo .acts{justify-content:flex-start}}</style>
+</div>
+{% endif %}
+<div class="mod {{ "s2" if todo or ck_plan_html|trim else "s3" }}">
+{% if coach_card %}<section class="card coach-card" aria-label="Your coach">{% if coach_card and coach_card.note %}<div class="shift"><span class="shift-k">This week's shift</span><span class="shift-t">{{ coach_card.note[0] }}</span>{% for line in coach_card.note[1:] %}<span class="shift-m">{{ line }}</span>{% endfor %}</div>{% endif %}{{ yc.focus(coach_card, aim_rows, people_rows) }}{{ yc.side(coach_card) }}</section>
  {% else %}<section class="card coach-empty" id="coach" data-guide="coach" aria-labelledby="coach-h"><h2 id="coach-h">Today's plan</h2>
   <p class="ink2" style="margin:6px 0 0">Each morning after the daily run, your coach puts today's steps here, in order: roles to apply to and people to reach.</p></section>{% endif %}
+</div>
+<div class="mod s2">
 <section class="card hero" aria-labelledby="ready-h" data-guide="ready"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
  {% if interviews %}<div class="group-h"><b>Interviews</b><span>Good news first. Prep packs are written by the daily run.</span></div>{% endif %}
  {% for r in interviews %}<div class="ready"><div class="avatar iv" aria-hidden="true">{{ (r.job.company or '?')[:1]|upper }}</div>
@@ -197,11 +250,25 @@ It uses AI credit. Nothing is filled or sent."><input type="hidden" name="mode" 
  {% endfor %}{% endif %}
  {% if not s.ready and not shortlist %}<div class="empty-state"><b>You're all caught up.</b><span>The next daily run looks for more. Resting counts too.</span></div>{% endif %}
 </section>
- {% if coach_card %}{{ yc.side(coach_card) }}{% endif %}
- {{ yc.plan_card() }}
 </div>
-<aside class="today-col">
- {{ yc.strategy_card() }}
+<div class="mod s1">
+<section class="card feeds" aria-labelledby="rep-h">
+ <div class="sec-h"><h2 id="rep-h">Replies and recruiters</h2><a href="/emails?show={{ 'waiting' if s.pending else 'all' }}">{% if s.pending %}{{ s.pending|length }} not sorted{% else %}All emails{% endif %}</a></div>
+ <ul class="feed">{% for e in s.events[:3] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
+ {% for r in s.recruiters[:2] %}<li><span class="pill recruiter">recruiter</span><span><b>{{ r.sender.split(" <")[0] }}</b>{% if r.count > 1 %} <span class="muted">· {{ r.count }}</span>{% endif %}: {{ r.subject|truncate(50) }}</span><span class="when">{{ r.last_at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
+ {% if not s.events and not s.recruiters %}<li class="empty">No replies yet. Replies take time; they show up here once <a href="/setup#gmail">Gmail is connected</a>.</li>{% endif %}</ul>
+</section>
+</div>
+<div class="mod s2">
+<section class="card insights" aria-labelledby="ins-h">
+ <div class="sec-h"><h2 id="ins-h">What your search is telling us</h2><a href="/stats">All stats</a></div>
+ <p class="ink2 sec-sub">From your own applications and replies, on this computer.</p>
+ {% if insights %}<div class="ins-grid">{% for i in insights %}<div class="ins"><span class="ins-k">{{ i.k }}</span><b>{{ i.t }}</b>{% if i.m %}<span class="ink2">{{ i.m }}</span>{% endif %}<a href="{{ i.href }}">{{ i.a }}</a></div>{% endfor %}</div>
+ {% else %}<p class="ink2" style="margin:8px 0 0">Once you've sent a few applications, this shows where replies come from and how long they take.</p>{% endif %}
+ {% if resume_card %}<a class="ins-foot" href="/resume/check"><b>Your coach read your resume:</b> <span class="ink2">{% if resume_card.fix %}{{ resume_card.fix }} thing{{ 's' if resume_card.fix != 1 }} to fix first{% if resume_card.look %}, {{ resume_card.look }} worth a look{% endif %}.{% elif resume_card.look %}Nothing that stops software reading it; {{ resume_card.look }} worth a look.{% else %}Nothing that stops software reading it.{% endif %} No AI used.</span></a>{% endif %}
+</section>
+</div>
+<div class="mod s1">
 <section class="card weekcard" id="week" aria-labelledby="week-h">
  <div class="sec-h"><h2 id="week-h">This week's plan</h2><span class="sec-acts">{% if last_wk %}{{ g.lookback_open('Last week', 'linkbtn') }}{% endif %}<a href="#plan" onclick="document.getElementById('plan').open=true">{{ 'Change' if plan else 'Plan it' }}</a></span></div>
  {{ g.strip(week_panel.strip) }}
@@ -209,51 +276,11 @@ It uses AI credit. Nothing is filled or sent."><input type="hidden" name="mode" 
   <li><span class="g-tb" aria-hidden="true"><i style="width:{{ (t.frac * 100)|round|int }}%;--i:{{ loop.index0 }}"></i></span><b>{{ t.did }} of {{ t.planned }}</b> {{ t.label }}</li>{% endfor %}</ul>
  {% elif not week_panel.coach %}<p class="ink2 wk-line">{{ week_panel.line }}</p>{% endif %}
  {% if start %}<div class="g-start"><span><b>One place to start:</b> {{ start.text }}</span>{% if start.href %}<a class="btn sm" href="{{ start.href }}">{{ start.cta }}</a>{% endif %}</div>{% endif %}
+ {{ yc.plan_card() }}
 </section>
-<section class="card feeds" aria-labelledby="rep-h">
- <div class="sec-h"><h2 id="rep-h">Replies and recruiters</h2><a href="/emails?show={{ 'waiting' if s.pending else 'all' }}">{% if s.pending %}{{ s.pending|length }} not sorted{% else %}All emails{% endif %}</a></div>
- <ul class="feed">{% for e in s.events[:4] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
- {% for r in s.recruiters[:3] %}<li><span class="pill recruiter">recruiter</span><span><b>{{ r.sender.split(" <")[0] }}</b>{% if r.count > 1 %} <span class="muted">· {{ r.count }}</span>{% endif %}: {{ r.subject|truncate(50) }}</span><span class="when">{{ r.last_at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
- {% if not s.events and not s.recruiters %}<li class="empty">No replies yet. Replies take time; they show up here once <a href="/setup#gmail">Gmail is connected</a>.</li>{% endif %}</ul>
-</section>
-{% if todo %}<section class="card" id="todo"><h2>To do <span class="count">{{ todo|length }}</span></h2>
- {% macro todo_row(n) %}<div class="todo">
-  {# Red only for what is urgent: an appeal, or a benefits step due within two days or overdue. Other dates are sunrise amber,
-     claim day included: it comes every week and is routine, not an alarm. #}
-  {% set urgent = n.kind == 'appeal' or (n.kind in ('resea', 'task', 'next') and n.days is number and n.days > -999 and n.days >= -2) %}
-  <div class="body"><div class="t"><span class="pill {{ 'interview' if n.kind == 'interview' else ('recruiter' if n.kind in ('reply', 'chase') else ('rejected' if urgent else ('deadline' if n.kind in ('resea', 'claim', 'task', 'worksearch', 'next') else 'waiting'))) }}">{{ {'interview': 'interview', 'reply': 'reply', 'chase': 'check in', 'application': 'follow up',
-   'claim': 'claim day', 'worksearch': 'work search', 'resea': 'RESEA', 'task': 'benefits', 'next': 'next step', 'agency': 'agency letter', 'appeal': 'decision'}[n.kind] }}</span><span>{{ n.title }}</span></div><div class="m" title="{{ n.about }} · {{ n.why }}">{{ n.about|truncate(70) }} · {{ n.why }}</div>
-   {% if n.draft %}<details><summary>Draft reply</summary><pre class="draft">{{ n.draft }}</pre>
-    <button type="button" class="btn sm" onclick="copyText(this,this.previousElementSibling.textContent)">Copy</button></details>{% endif %}</div>
-  <div class="acts">{% if n.compose %}<a class="btn sm" href="{{ n.compose }}" target="_blank" rel="noopener">Reply in Gmail</a>{% endif %}
-   <form method="post" action="/nudge/{{ n.key }}"><input type="hidden" name="days" value="3"><button class="btn ghost sm" name="action" value="snooze" title="Hide for 3 days">Snooze</button><button class="btn ghost sm" name="action" value="done">Done</button></form></div>
- </div>{% endmacro %}
- {% set top = 1 if back else 3 %}
- {% for n in todo[:top] %}{{ todo_row(n) }}{% endfor %}
- {% if todo|length > top %}<details class="more"><summary>{% if back %}{{ todo|length - top }} more, when you're ready{% else %}Show {{ todo|length - top }} more{% endif %}</summary>{% for n in todo[top:] %}{{ todo_row(n) }}{% endfor %}</details>{% endif %}
-</section>
-<style>.todo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.todo:last-child,.todo:last-of-type{border-bottom:0}
-.todo .t{font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}.todo .t .pill{flex:none;font-size: 13px;padding:1px 8px 1px 7px}
-.todo .m{font-size:14px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.todo .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.todo form{display:flex;gap:2px;margin:0}
-details.more{border-top:1px solid var(--line);padding-top:10px}details.more[open] summary{margin-bottom:4px}
-pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--surface-2);border-radius:var(--r-ctl);padding:10px 12px;margin:6px 0}
-@media (max-width:640px){.todo{grid-template-columns:minmax(0,1fr)}.todo .m{white-space:normal}.todo .t{flex-wrap:wrap}.todo .acts{justify-content:flex-start}}</style>{% endif %}
-
-</aside>
 </div>
-<div class="today-cols today-bottom">
-<div class="today-col">
-<section class="card insights" aria-labelledby="ins-h">
- <div class="sec-h"><h2 id="ins-h">What your search is telling us</h2><a href="/stats">All stats</a></div>
- <p class="ink2 sec-sub">From your own applications and replies, on this computer.</p>
- {% if insights %}<div class="ins-grid">{% for i in insights %}<div class="ins"><span class="ins-k">{{ i.k }}</span><b>{{ i.t }}</b>{% if i.m %}<span class="ink2">{{ i.m }}</span>{% endif %}<a href="{{ i.href }}">{{ i.a }}</a></div>{% endfor %}</div>
- {% else %}<p class="ink2" style="margin:8px 0 0">Once you've sent a few applications, this shows where replies come from and how long they take.</p>{% endif %}
-</section>
-{% if resume_card %}<a class="card rc-today" href="/resume/check"><b>Your coach read your resume</b><span class="ink2">{% if resume_card.fix %}{{ resume_card.fix }} thing{{ 's' if resume_card.fix != 1 }} to fix first{% if resume_card.look %}, {{ resume_card.look }} worth a look{% endif %}.{% elif resume_card.look %}Nothing that stops software reading it; {{ resume_card.look }} worth a look.{% else %}Nothing that stops software reading it.{% endif %} No AI used.</span></a>
-<style>.rc-today{display:flex;flex-direction:column;gap:4px;margin:0;text-decoration:none;color:var(--ink)}.rc-today b{font-size:17px}</style>{% endif %}
-</div>
-<div class="today-col">
-{% if offer %}<section class="card offer offer-{{ offer.kind }}" aria-labelledby="offer-h">
+{% if offer %}<div class="mod s3">
+<section class="card offer offer-{{ offer.kind }}" aria-labelledby="offer-h">
  <svg class="offer-wave" width="120" height="18" viewBox="0 0 120 18" aria-hidden="true"><path d="M2 12c10-8 18-8 28 0s18 8 28 0 18-8 28 0 18 8 30 0" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></svg>
  {% if offer.kind == 'setback' %}
   {% if offer.phase == 'early' %}<h2 id="offer-h">Before the hard days</h2>
@@ -273,9 +300,14 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
    <form method="post" action="/titles/add"><input type="hidden" name="title" value="{{ r.title }}"><input type="hidden" name="back" value="/"><button class="btn sm">Add to my search</button></form></li>{% endfor %}</ul>
   <form method="post" action="/pal/seen" class="acts"><input type="hidden" name="key" value="{{ offer.key }}"><button class="btn sm ghost" name="back" value="/">Put it away</button></form>
  {% endif %}
-</section>{% endif %}
+</section>
+</div>
+{% endif %}
+<div class="mod s1">{{ yc.strategy_card() }}</div>
+<div class="mod s2">
 <section class="card support" id="support" aria-labelledby="sup-h">
  <h2 id="sup-h">Support for you</h2>
+ <div class="sup-grid">
  {% if support.paused_until %}<div class="sup-row"><b>Coach paused until {{ support.paused_until }}</b><span class="ink2">No pushes or questions. Your search keeps running quietly.</span>
   <form method="post" action="/coach/resume"><button class="btn sm">Resume</button></form></div>{% endif %}
  <div class="sup-row"><b>How's this week feeling?</b><span class="ink2">One minute on how today went and what's next. A hard day keeps tomorrow's list small. Private, on this computer.</span>
@@ -289,6 +321,7 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
    <li><a href="https://findtreatment.gov/" target="_blank" rel="noopener">Free and low-cost counselling near you</a></li>
    <li>Local help with money, food and bills: call <a href="tel:211">211</a></li></ul>
   <span class="ink2">In crisis: call or text <a href="tel:988">988</a>, any time.</span></div>
+ </div>
  {% if not support.paused_until %}<form method="post" action="/coach/pause" class="sup-pause"><input type="hidden" name="days" value="7"><button class="btn ghost sm">Pause the coach for a week</button></form>{% endif %}
 </section>
 </div>

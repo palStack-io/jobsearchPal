@@ -3,6 +3,7 @@
 Today leads with a single card: the one thing most worth doing now. It is chosen from what the page already computes
 (nudges.compute's to-dos, the roles filled in and waiting, the coach's plan), first match wins:
 
+  0. the interview or offer the greeting announces (pal.greeting's news; nudges hold a reply back for 12 hours);
   1. someone wrote back and is waiting on you (an interview, an offer, a recruiter): good news and open doors first;
   2. a role is filled in and waiting for your Submit;
   3. claim day or an appeal to read: the benefit steps that can't wait;
@@ -27,17 +28,23 @@ class NextMove:
     body: str
     cta: str
     href: str
+    key: str = ""  # the To do row this move came from, if any: Today leaves it out of To do
 
 
 def _open(items: list[dict]) -> list[dict]:
     return [n for n in items if (n.get("state") or "open") == "open"]
 
 
-def next_move(todo: list[dict], ready: list[dict], plan: list[dict]) -> NextMove:
+def next_move(todo: list[dict], ready: list[dict], plan: list[dict], news: dict | None = None) -> NextMove:
+    if news:
+        about = "the offer" if news["kind"] == "offer" else "an interview"
+        return NextMove("reply", f"Answer {news['who']} about {about}",
+                        f"Good news first: {news['who']} wrote back. Open the email and answer from your own inbox.",
+                        "Open the email", "/inbox")
     todo = _open(todo)
     reply = next((n for n in todo if n.get("kind") in REPLY_KINDS), None)
     if reply:
-        return NextMove("reply", reply["title"], reply.get("why") or "", "Open the email", "/inbox")
+        return NextMove("reply", reply["title"], reply.get("why") or "", "Open the email", "/inbox", reply.get("key") or "")
     if ready:
         j = ready[0]
         return NextMove("submit", f"Submit to {j['company']}",
@@ -45,7 +52,7 @@ def next_move(todo: list[dict], ready: list[dict], plan: list[dict]) -> NextMove
                         "Review and submit", "/job/" + quote(str(j["id"]), safe=""))
     urgent = next((n for n in todo if n.get("kind") in URGENT_KINDS), None)
     if urgent:
-        return NextMove("deadline", urgent["title"], urgent.get("why") or "", "Open", "/dua")
+        return NextMove("deadline", urgent["title"], urgent.get("why") or "", "Open", "/dua", urgent.get("key") or "")
     if plan:
         p = plan[0]
         return NextMove("plan", p["title"], p.get("why") or "", p.get("cta") or "Open", p.get("href") or "/")

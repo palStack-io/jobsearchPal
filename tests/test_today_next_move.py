@@ -50,3 +50,19 @@ def test_otherwise_look_at_new_roles():
 def test_snoozed_or_done_items_never_win():
     m = today.next_move(todo=[INTERVIEW | {"state": "snoozed"}, RECRUITER | {"state": "done"}], ready=[], plan=[])
     assert m.kind == "roles"
+
+
+def test_fresh_good_news_comes_before_everything():
+    """The greeting's interview (not a to-do yet: nudges wait 12 hours) is the next move, so the two never disagree."""
+    m = today.next_move(todo=[RECRUITER, CLAIM], ready=[READY_A], plan=PLAN, news={"kind": "interview", "who": "Jordan Lee"})
+    assert (m.kind, m.title, m.cta, m.href) == ("reply", "Answer Jordan Lee about an interview", "Open the email", "/inbox")
+    m = today.next_move(todo=[], ready=[], plan=[], news={"kind": "offer", "who": "Harbor AI"})
+    assert m.title == "Answer Harbor AI about the offer"
+
+
+def test_a_move_from_the_to_do_list_names_its_row():
+    """Today hides that row from To do, so the same thing is never said twice."""
+    assert today.next_move(todo=[INTERVIEW], ready=[], plan=[]).key == INTERVIEW["key"]
+    assert today.next_move(todo=[CLAIM], ready=[], plan=[]).key == CLAIM["key"]
+    assert today.next_move(todo=[], ready=[READY_A], plan=[]).key == ""
+    assert today.next_move(todo=[], ready=[], plan=[], news={"kind": "offer", "who": "X"}).key == ""

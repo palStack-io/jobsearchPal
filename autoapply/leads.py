@@ -51,7 +51,7 @@ def source_of(addr: str) -> str:
     a = (addr or "").lower()
     for name in ("linkedin", "indeed", "glassdoor", "ziprecruiter", "builtin", "wellfound", "dice", "higheredjobs"):
         if name in a:
-            return {"builtin": "Built In", "ziprecruiter": "ZipRecruiter", "higheredjobs": "HigherEdJobs"}.get(name, name.capitalize())
+            return {"linkedin": "LinkedIn", "builtin": "Built In", "ziprecruiter": "ZipRecruiter", "higheredjobs": "HigherEdJobs"}.get(name, name.capitalize())
     return a.split("@")[-1] or "email"
 
 

@@ -314,3 +314,9 @@ def test_leads_page_explains_each_score(tmp_path):
     leads.save(db, leads.parse(LINKEDIN), "Linkedin", datetime(2026, 11, 3, 9), {"title_keywords": ["analytics engineer"]}, set())
     html = client(s, db).get("/leads").text
     assert 'class="score-why"' in html and "Title has" in html and "New when scored" in html
+
+
+def test_source_names_keep_their_own_spelling():
+    assert leads.source_of("jobalerts-noreply@linkedin.com") == "LinkedIn"
+    assert leads.source_of("alert@indeed.com") == "Indeed"
+    assert leads.source_of("noreply@builtin.com") == "Built In"

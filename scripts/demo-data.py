@@ -49,9 +49,9 @@ ev=[("interview","Jordan Lee <jordan@cobaltlabs.example>","Next steps: schedule 
 for i,(k,s,sub) in enumerate(ev):
     db.add_event({"id":f"e{i}","job_id":None,"kind":k,"at":(now-timedelta(days=i*2)).strftime("%Y-%m-%d %H:%M"),"sender":s,"subject":sub})
 from autoapply import leads
-demo_leads=[("Senior Analytics Engineer","Quarry Labs","Remote","$165K–$190K","Linkedin"),("Staff Analytics Engineer","Tidewater Bank","Boston, MA","","Linkedin"),
+demo_leads=[("Senior Analytics Engineer","Quarry Labs","Remote","$165K–$190K","LinkedIn"),("Staff Analytics Engineer","Tidewater Bank","Boston, MA","","LinkedIn"),
             ("Analytics Engineering Manager","Lumen Works","Remote","$180K–$210K","Indeed"),("Senior Data Engineer","Orchard Health","Cambridge, MA (Hybrid)","$150K–$175K","Indeed"),
-            ("Lead Data Scientist","Summit Robotics","Waltham, MA","","Linkedin"),("Head of Data","Kestrel Finance","Remote","$200K–$240K","Built In"),
+            ("Lead Data Scientist","Summit Robotics","Waltham, MA","","LinkedIn"),("Head of Data","Kestrel Finance","Remote","$200K–$240K","Built In"),
             ("Data Platform Engineer","Nimbus Retail","New York, NY","","Glassdoor"),("Senior BI Developer","Maple Insurance","Remote","$130K–$150K","Indeed")]
 for i,(t,c,l,sal,src) in enumerate(demo_leads):
     leads.save(db,[{"title":t,"company":c,"location":l,"salary":sal,"url":"https://example.com"}],src,now-timedelta(days=i%4),{"title_keywords":["analytics engineer","data engineer","head of data"]},set())

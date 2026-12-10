@@ -16,7 +16,7 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   with the search rules, **This week's plan** (day strip, tallies, one place to start), **Replies and recruiters** and
   **To do**. Last, **What your search is telling us** (up to four cards from your own record, no AI: insights.py) and
   **Support for you** (how the week feels, your benefits week, wins so far, people to talk to, 988, pause the coach).
-  Charts live on **Stats** and the application list on **Leads > Applied**.
+  Charts live on **Progress** and the application list on **Applied**.
 - **Stats:** four tabs, each about one screen: **Overview** opens with one plain sentence on what stands out (counted
   from your record, no AI), then the numbers, applications per week and the funnel; **Pipeline**, **Sources** and
   **Work search** hold the rest.
@@ -32,16 +32,16 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 - **Applied elsewhere** (sidebar on every page, and the Dashboard and Leads headers): a short popup to log an
   application you sent on LinkedIn, a company site or by email. Each lead and each Ready or Shortlist role also has an
   **Applied** button that marks that exact role as applied today.
-- **Your applications** (Leads > Applied) are the tracker, kept in the local database: no spreadsheet or
+- **Your applications** (Applied) are the tracker, kept in the local database: no spreadsheet or
   Google account needed. **Log one you sent elsewhere** adds an application you made on LinkedIn, a company site or
   by email, so it counts toward your week and is never offered again. **Bring in your old tracker** imports a CSV
   (Google Sheets: File, Download, CSV; Excel: Save As CSV), finding columns by name. **Download CSV** gives you the
   whole list back, and it imports cleanly again. The same role is only ever kept once, however it arrives.
-- **Leads > Board:** the roles you starred, in four columns (Shortlist, Research, Reach out, Ready to apply). Each card
+- **Roles > Board:** the roles you starred, in four columns (Shortlist, Research, Reach out, Ready to apply). Each card
   has five steps to tick, a next step with a day, and notes; **I applied** logs it and the card leaves for Applied.
   The board uses no AI and never changes your work-search count. **Find it on their site** has the next run search
   the web for a role the free lookup couldn't place (that uses credits; a star alone doesn't).
-- **Leads > Inbox:** every role from your job-alert emails and the ones you paste, plus *Where your jobs come from* (see
+- **Roles > Inbox:** every role from your job-alert emails and the ones you paste, plus *Where your jobs come from* (see
   [Where jobs come from](how-it-works.md#where-jobs-come-from)). Each lead has its own page: the post and pay, then **Prep only** or **Auto apply**. Once a run has made
   something, the lead's page is the job's page below.
 - **Prep only** (a lead's page, a job's page, or the dashboard shortlist): just the AI help. It tailors the resume and
@@ -102,7 +102,7 @@ done: an application sent, a note logged, a work-search activity, a claim step; 
 Each evening (a phone push through ntfy if it's set up, and on Today from that hour) the coach asks what you'll do
 tomorrow. The page says what you did today, counting up, asks **How was today?** (Rough, OK or Good; optional, only
 you see it), and offers tomorrow's list filled in for you: up to three roles that fit your resume to apply to (picked
-by the same score the Leads page shows; a role not prepared yet is tailored the next morning, inside your usual
+by the same score the Roles page shows; a role not prepared yet is tailored the next morning, inside your usual
 picks), anything with a date, your weekly plan's share of reaching out, prep and learning, and a line for something
 that isn't the search. If there's no plan by morning, the morning push asks for today's. After a rough day the next
 list is smaller; after three rough days out of five a **A rough few days** card lists free and low-cost help.
@@ -112,9 +112,9 @@ like thoughts of suicide or self-harm, a fixed card (written by a person) gives 
 (call or text 988) and 911, and offers to **pause the coach** for a week. A pause stops every push and question; the
 daily run keeps finding and preparing roles. Pushes carry counts only, never your plan, names or how you felt.
 
-The phone bar is Today, Roles, People, Log and More (Stats, Skills, Emails, Settings).
+The desktop rail and the phone bar show the same five places: Today, Roles, Applied, Progress and Inbox (redesign, 2026-12-09). Settings, Resume check, your letters, Applied elsewhere, Sync email, the theme and Sign out are in the account menu (the avatar on a phone). The work-search log and People are under Progress. Welcome and the check-in pages open as focused screens with one way back to Today. The old addresses (/leads, /stats, /skills, /emails) still work and forward to the new ones.
 
-## Resume check (More > Resume check)
+## Resume check (account menu > Resume check)
 
 Every time you upload a resume, the app checks **your own file** (the one you send by hand, not the tailoring copy) the
 way applicant tracking software and recruiters see it. No AI: it looks for what the ATS vendors document as breaking a
@@ -208,7 +208,7 @@ draw on research about unemployment and job searching, kept in the palStack rese
 ## What helps a search
 
 Beyond the tone, the pal offers a few things that research on job searching supports. Each one is optional, can
-be put away for good, and sends no reminders. Nothing here counts visits or opens; the Stats page shows only counts
+be put away for good, and sends no reminders. Nothing here counts visits or opens; the Progress page shows only counts
 of what you did.
 
 - **Your plan for the week.** A short card on the dashboard: which kinds of roles, which days, and one person to

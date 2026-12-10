@@ -36,7 +36,7 @@ you ─► dashboard ─► check answers, decide consents ─► Submit
    clear misses with a reason (undo on the dashboard) and suggests people to reach, from your contacts, people who
    wrote to you, names in a posting, and your LinkedIn connections and people you found at a candidate's company (at
    most three a company; `autoapply/people.py`). Python checks every id, name, number and date against your data first. With
-   it off, or if the call fails, the rank session does this step as before (the Stats page shows why roles were skipped).
+   it off, or if the call fails, the rank session does this step as before (the Progress page shows why roles were skipped).
 5. **Tailor** a resume and cover letter from your base resume and `CLAUDE.local.md`, plus a
    `notes.md` with the fit/gap table, form answers and pay ask. Letters follow **How your letters sound**
    (Settings, then Letters): tone, how a letter opens, length, words to never use, your own notes and letters you
@@ -94,17 +94,17 @@ anyone without an https link to the page they were seen on. It runs on the light
   title keywords, level, words shared with your resume, freshness). After each email sync the top leads are looked up on the
   company's own job board (no AI) and join the roles the daily run can tailor; star others to put them on your
   board, and press **Find it on their site** on a card to have the next run search the web for it (a star alone spends no credits). Parsing is plain Python, from the "View job" blocks these emails use.
-- **Send to Pal, from your browser.** A Chrome button (Leads > + Add job > Send from your browser) sends the job you're
+- **Send to Pal, from your browser.** A Chrome button (Roles > + Add job > Send from your browser) sends the job you're
   looking at, or the jobs you tick on a search page, straight to Leads. It knows LinkedIn, Indeed and Glassdoor pages
   (search lists too) and reads the job data most careers sites publish (Greenhouse, Lever, Ashby, Workday, Dice,
   ZipRecruiter, Built In, Wellfound), with a heading-and-text fallback for any other page. Roles land starred, with
   when they were posted and how many applied when the page shows it. See [Send to Pal](#send-to-pal) below.
-- **Any job you paste.** Found a role somewhere else? Open **Add a job** on the Leads page and paste the whole post
+- **Any job you paste.** Found a role somewhere else? Open **Add a job** on the Roles page and paste the whole post
   (a LinkedIn job page copied with Cmd+A, a careers page, a job email) or a link to a Greenhouse, Lever or Ashby
   posting. It reads out the company, title, location, work setting and pay range and drops the page clutter; you
   check the fields, then save. A role you already applied to is caught and nothing is added. Plain Python, no AI.
 
-**See every source in one place.** The Leads page opens with *Where your jobs come from*: the sources finding
+**See every source in one place.** The Roles page opens with *Where your jobs come from*: the sources finding
 jobs now (with how many roles each brought in), the ones that need a step (a missing key, Gmail not connected),
 and everything not on yet in one line. **See list** shows every company you watch, with a filter. The dashboard
 nudges you when fewer than half are on.
@@ -135,7 +135,7 @@ back 7 days for that run and the coach says so in its note, instead of picking n
 
 ### Send to Pal
 
-A small Chrome extension in `extension/`. Set it up from **Leads > + Add job > Send from your browser**: download
+A small Chrome extension in `extension/`. Set it up from **Roles > + Add job > Send from your browser**: download
 the zip, unzip it, load it in `chrome://extensions` (Developer mode, Load unpacked), then paste the one-line
 connection code the page shows. Chrome asks once to let it reach your server's address.
 
@@ -172,7 +172,7 @@ first and pay-per-token last:
 3. **OpenRouter**, any cheap chat model (for example `google/gemini-2.5-flash-lite`), for what's left.
 4. **Ollama** if you run one, so nothing leaves the server.
 
-Whatever no source is sure about waits for you on the Emails page.
+Whatever no source is sure about waits for you in the Inbox.
 
 - **Sources, in your order.** On the Settings page, turn on any of: your **Claude subscription**
   (Claude Code, run with no tools), your **ChatGPT subscription** (Codex CLI, read-only sandbox),
@@ -181,9 +181,9 @@ Whatever no source is sure about waits for you on the Emails page.
   If that source fails, or Jev is below your confidence threshold, the email goes to the next.
 - **Only labels come back.** Email text is treated as data. Answers that aren't a known category or
   a known application are dropped.
-- **Nothing counts until it's sorted.** Stats, outcomes, the brief and the work-search log use sorted
+- **Nothing counts until it's sorted.** Progress, outcomes, the brief and the work-search log use sorted
   emails only. Anything no source could sort waits on the **Emails** page.
-- **You have the last word.** The Emails page lists every job email by tab (Not sorted, Replies,
+- **You have the last word.** The Inbox lists every job email by tab (Not sorted, Replies,
   Recruiters, Not job-related, All), with the text, the keyword guess and who sorted it. Change the
   category or the application from a dropdown. Your choice survives rescans and later model runs.
 

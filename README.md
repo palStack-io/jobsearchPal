@@ -126,8 +126,8 @@ How it's built, and what's checked on each change: [The desktop app](docs/deskto
   says when you know someone at that company, with an ask in the evening plan. With no one known, a role offers
   searches for the hiring manager and a way to add who you found. Nothing logs in to LinkedIn; the file stays on your
   computer.
-- **Send to Pal from any job site.** A Chrome button (Leads > + Add job > Send from your browser) sends the job you're looking at
-  on LinkedIn, Indeed, Glassdoor, Wellfound, Dice or any careers page, or every job on a search page, to your Leads,
+- **Send to Pal from any job site.** A Chrome button (Roles > + Add job > Send from your browser) sends the job you're looking at
+  on LinkedIn, Indeed, Glassdoor, Wellfound, Dice or any careers page, or every job on a search page, to your Roles,
   starred, with when it was posted and how many applied when the page shows it. It reads only the page you press it on,
   in your own browser; nothing browses or signs in to a job site for you.
 - **A board for the roles you pick.** Star a lead and it lands on your board: Shortlist, Research, Reach out,

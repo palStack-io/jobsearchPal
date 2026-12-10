@@ -79,7 +79,7 @@
   once and list its must-haves and nice-to-haves. This page uses that list too, so nothing is read twice. Settings shows the expected tokens
   and cost before you turn it on.{% if not g.has_list %} It also builds the skills list that "I have this" adds to.{% endif %}</p>
 </details>
-<style>.fold-card{padding:14px 20px}.fold-card>summary{font-size:15px;color:var(--ink)}.fold-card[open]>summary{margin-bottom:8px}.fold-card p{margin:0 0 8px}</style>
+<style>.fold-card{padding:14px 20px}.fold-card>summary{font-size:16px;color:var(--ink)}.fold-card[open]>summary{margin-bottom:8px}.fold-card p{margin:0 0 8px}</style>
 
 {% if g.learning %}<section class="card mt" aria-labelledby="learn-h"><h2 id="learn-h">Learning now <span class="count">{{ g.learning|length }}</span></h2>
  <ul class="sk-list">{% for i in g.learning %}{{ row(i, mark(i, "Done, I have this", "have", "") ~ mark(i, "Stop", "clear")) }}{% endfor %}</ul></section>{% endif %}

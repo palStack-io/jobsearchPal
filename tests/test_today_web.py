@@ -178,3 +178,23 @@ def test_a_reply_as_next_move_keeps_its_actions(s, db):
     assert "mail.google.com/mail/?view=cm" in card and ">Reply in Gmail<" in card
     assert f'action="/nudge/{key}"' in card and 'value="snooze"' in card and 'value="done"' in card
     assert card.count("btn primary") == 1
+
+
+def test_the_greetings_news_can_be_marked_done_from_the_card(s, db):
+    from autoapply import nudges
+    at = (datetime.now() - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
+    db.add_event({"id": "i9", "job_id": None, "kind": "interview", "at": at, "sender": "Jordan Lee <j@harbor.example>",
+                  "subject": "Next steps", "body": "", "reviewed": 1})
+    c = _client(s, db)
+    card = _section(c.get("/").text, "next-move")
+    key = nudges._key("reply", "i9")
+    assert "about an interview" in card and f'action="/nudge/{key}"' in card and 'value="done"' in card
+    c.post(f"/nudge/{key}", data={"action": "done"})
+    assert "about an interview" not in _section(c.get("/").text, "next-move")
+
+
+def test_progress_puts_the_work_search_log_one_click_away(s, db):
+    html = _client(s, db).get("/progress").text
+    main = html[html.index('<main class="main"'):]
+    log = main.find('href="/dua"')
+    assert log != -1 and log < main.find('role="tablist"')

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% from "macros.html" import week_bars, hbars, co %}
-{% block title %}Stats{% endblock %}
+{% block title %}Progress{% endblock %}
 {% block body %}
-<div class="ph"><div><h1>Stats</h1>
- <div class="sub">Everything you've done since your first tracked application. Every one of these took effort · weeks run Sunday to Saturday</div></div></div>
+<div class="ph"><div><h1>Progress</h1>
+ <div class="sub">Everything you've done since your first tracked application. Every one of these took effort · weeks run Sunday to Saturday</div></div>
+ {# One click to the log a claim depends on (redesign, 2026-12-09: it was its own tab in the nav). #}
+ {% if ws_claiming %}<div class="ph-acts"><a class="btn mk-press" href="/dua">{{ ws_label|default('Work search') }} log</a></div>{% endif %}</div>
 
 {# Four tabs, each about one screen (11/18): the page was 13 sections in one 3,100 px scroll. Every panel is in the
    page; the script only switches which one shows (and the address), so it works without it too. #}

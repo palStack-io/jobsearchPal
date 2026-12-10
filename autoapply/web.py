@@ -1066,7 +1066,7 @@ def make_app(settings, db: DB) -> FastAPI:
                     how_today=evening.how_today(db, settings, today), ask_mood=bool(pr.get("ask_mood", True)) and not morning,
                     morning=morning,
                     mood=(dayplan.get(db, today) or {}).get("mood"), rejection_today=rejected,
-                    for_label=("Tomorrow, " if day > now.date() else "Today, ") + fmt_day(day), choices=choices,
+                    for_label=("Tomorrow, " + fmt_day(day)) if day > now.date() else "Today's plan", choices=choices,
                     apply_goal=goal, apply_from_plan=goal > 1, items=items, kinds=PLAN_KINDS, planned=planned,
                     dua=f"{label} week: {s_['this_week']} of {floor}" if (settings.raw.get("work_search") or {}).get("claiming", True) is not False else "")
 

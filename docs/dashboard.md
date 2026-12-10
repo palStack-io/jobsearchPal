@@ -23,7 +23,7 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   **Support for you** (how the week feels, your benefits week, wins so far, people to talk to, 988, pause the coach).
   Charts live on **Progress** and the application list on **Applied**.
 - **Stats:** four tabs, each about one screen: **Overview** opens with one plain sentence on what stands out (counted
-  from your record, no AI), then the numbers, applications per week and the funnel; **Pipeline**, **Sources** and
+  from your record, no AI), then the numbers, applications per week and where your applications went (a flow from sent to replies, interviews and offers, drawn on this computer with no script); **Pipeline**, **Sources** and
   **Work search** hold the rest.
 - **Skills:** what the roles found for you ask for that your resume doesn't show yet. **I have this** adds one to your
   resume list. Tick up to three and **Make a plan**: one short model request writes a four-week learning plan built
@@ -34,6 +34,14 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 - **Unemployment and RESEA emails** (Work search page): letters from your state's agency or career center (a .gov or
   state address, your state's agency domain, or names like MassHire, WorkSource, CareerSource, American Job Center),
   kept as proof, with any appointment or due date found. A RESEA date becomes a RESEA step automatically.
+- **Ask** (the button at the bottom right of every page, or Cmd/Ctrl K; since 2026-12-10): ask about your search in
+  plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
+  the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
+  questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,
+  Ashby, Workday) and Ask shows the role, your fit, whether you applied there, who you know there and the plan, with
+  each step marked free or uses AI. **Get it ready** saves it and runs the same one-role run as a role's page (it uses
+  credits and never submits; Workday and other account sites get your kit to apply by hand), and Ask follows it until
+  it is ready to review. **Just save it to Roles** spends nothing.
 - **Applied elsewhere** (sidebar on every page, and the Dashboard and Leads headers): a short popup to log an
   application you sent on LinkedIn, a company site or by email. Each lead and each Ready or Shortlist role also has an
   **Applied** button that marks that exact role as applied today.

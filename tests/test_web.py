@@ -190,7 +190,7 @@ def test_prep_page_and_dashboard_card(tmp_path, base_url, pdfs):
     db.update("manual:gh", status="submitted", submitted_at="2026-10-28 10:00")
     db.add_event({"id": "i1", "job_id": "manual:gh", "kind": "interview", "at": "2026-10-30 09:00", "sender": "Acme",
                   "subject": "Schedule your recruiter screen", "body": "Pick a time"})
-    assert "prep next run" in c.get("/").text
+    assert "Prep next run" in c.get("/").text  # tags are sentence case (2026-12-10)
     assert "Your prep pack comes with the next daily run" in c.get("/prep/manual:gh").text
     p = prep.prep_path(tmp_path / "data", db.get("manual:gh"))
     p.parent.mkdir(parents=True)

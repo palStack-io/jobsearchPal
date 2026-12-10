@@ -27,8 +27,10 @@
   <span class="off-names">{% for i in src.off %}{% if i.external %}<a href="{{ i.href }}" target="_blank" rel="noopener">{{ i.name }}</a>{% else %}{{ i.name }}{% endif %}{{ ", " if not loop.last }}{% endfor %}</span>
   <a class="btn sm" href="/setup#interests">Set up</a></div>{% endif %}
 </details>
+{# A phone: the title keeps one line and the count drops under it (2026-12-10). Tags (.pill) are sentence case through |sentence, not CSS. #}
 <style>.sources{margin-bottom:16px}.sources>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px}.sources>summary::-webkit-details-marker{display:none}
-.sources>summary h2 span:first-child::after{content:" \25B8";color:var(--ink-3)}.sources[open]>summary h2 span:first-child::after{content:" \25BE"}
+.sources>summary h2 span:first-child::after{content:" \25B8";color:var(--ink-3)}
+@media (max-width:640px){.sources>summary h2{flex-wrap:wrap;row-gap:0}.sources>summary h2>span{flex:none}}.sources[open]>summary h2 span:first-child::after{content:" \25BE"}
 .src-sec{margin-top:16px}.src-sec h3{font-size:13px;font-weight:700;color:var(--ink-3);margin:0 0 8px}
 .sources .dot{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none;background:var(--axis)}.sources .dot.on{background:var(--good-dot)}.sources .dot.needs{background:var(--warn-dot)}
 .src-co{display:flex;gap:10px;align-items:flex-start}.src-co .body{flex:1;min-width:0}.src-co .acts{display:flex;gap:6px;flex-wrap:wrap}

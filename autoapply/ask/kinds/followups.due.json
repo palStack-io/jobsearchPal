@@ -1,0 +1,5 @@
+{"id": "followups.due", "source": "From your applications",
+ "phrasings": ["who should I follow up with", "who should I follow up with this week", "which applications need a follow up",
+   "who hasn't replied", "which applications have gone quiet", "anyone to chase", "should I nudge anyone",
+   "what follow ups are due", "which companies went silent", "who do I need to chase"],
+ "keywords": ["follow up", "follow ups", "followup", "chase", "nudge", "quiet", "silent", "hasn't replied", "not replied", "no reply", "heard back"]}

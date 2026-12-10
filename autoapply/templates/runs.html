@@ -11,7 +11,7 @@
  <h2>{{ nopad(strptime(d.date), "%A, %B %-d") }}</h2>
  {% for r in d.runs %}<div class="run-block">
   <div class="run-h"><b>{{ r.kind }}</b>{% if r.at %} · {{ r.at }}{% endif %}
-   {% if not r.ok %}<span class="pill rejected" style="text-transform:none">something stopped</span>{% endif %}</div>
+   {% if not r.ok %}<span class="pill rejected">Something stopped</span>{% endif %}</div>
   <ol class="steps">{% for st in r.steps %}<li><span class="stage">{{ st.stage or "note" }}</span>
    <span class="txt">{{ st.text }}{% if st.job %} <a href="/job/{{ st.job|urlencode }}">Open role</a>{% endif %}</span></li>{% endfor %}</ol>
  </div>{% endfor %}

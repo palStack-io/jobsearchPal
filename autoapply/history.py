@@ -66,7 +66,10 @@ def _web(url: str) -> str:
     """A posting link only if it is an ordinary web address: it becomes a link on the dashboard, so a
     javascript: or data: value from an imported file must never get there."""
     url = (url or "").strip()
-    p = urlparse(url)
+    try:
+        p = urlparse(url)
+    except ValueError:  # "https://[bad": an unmatched bracket in the host
+        return ""
     return url if p.scheme.lower() in ("http", "https") and p.netloc else ""
 
 

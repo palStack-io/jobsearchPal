@@ -26,3 +26,10 @@ def test_other_pages_keep_the_shell(client, path):
     html = client.get(path).text
     assert 'class="tabbar"' in html and '<aside class="side"' in html
     assert "Back to Today</a>" not in html
+
+
+def test_reflect_has_one_way_back(client):
+    # Polish pass (2026-12-10): the focused layout's Back to Today and the page's own Back sat one above the other.
+    html = client.get("/reflect").text
+    assert "← Back</a>" not in html
+    assert 'href="/plan/tomorrow">← Back</a>' in client.get("/reflect?back=/plan/tomorrow").text

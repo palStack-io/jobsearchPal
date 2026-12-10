@@ -9,8 +9,13 @@ function palExtract() {
   const host = location.hostname.replace(/^www\./, "");
   const setting = (s) => { const m = /\b(remote|hybrid|on-?site|in[- ]office)\b/i.exec(s || ""); if (!m) return "";
     const w = m[1].toLowerCase(); return w === "remote" ? "remote" : w === "hybrid" ? "hybrid" : "on-site"; };
-  const strip = (html) => { const d = document.createElement("div"); d.innerHTML = html || "";
-    if (/<\w+[^>]*>/.test(T(d))) d.innerHTML = T(d);  // some boards escape the HTML twice
+  // HTML to text with DOMParser: an inert document, so nothing in the posting loads or runs (innerHTML on a scratch
+  // element would still fetch images and fire their onerror).
+  const text = (html) => { const b = new DOMParser().parseFromString(html || "", "text/html").body;
+    b.querySelectorAll("script, style, noscript, template").forEach((e) => e.remove());  // text, not code
+    return b; };
+  const strip = (html) => { let d = text(html);
+    if (/<\w+[^>]*>/.test(T(d))) d = text(T(d));  // some boards escape the HTML twice
     return T(d); };
   const abs = (h) => { try { return new URL(h, location.href).href; } catch (e) { return ""; } };
 

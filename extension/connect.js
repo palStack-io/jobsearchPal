@@ -10,6 +10,11 @@ globalThis.PalConnect = {
     if (!/^https?:$/.test(u.protocol) || !u.hostname || /\s/.test(t)) throw new Error("bad address");
     return u.origin;
   },
+  // What the browser is asked for: the host on any port. Firefox refuses a pattern with a port; Chrome ignores it.
+  pattern(url) {
+    const u = new URL(url);
+    return u.protocol + "//" + u.hostname + "/*";
+  },
   // "K7f2 9QxM ..." -> {key}. The old one-line code "pal1.<...>" carries the address too -> {key, url}.
   code(text) {
     const t = String(text || "").trim();

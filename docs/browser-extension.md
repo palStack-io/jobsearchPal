@@ -1,6 +1,7 @@
 # Send to Pal: the browser extension
 
-A small Chrome extension (it also works in Edge and other Chrome-based browsers). On any job page, press it and the role
+A small browser extension for Chrome, Edge (and other Chrome-based browsers) and Safari on a Mac. Firefox is coming.
+On any job page, press it and the role
 lands in your **Roles**, starred, with when it was posted and how many applied when the page shows it. It works with the
 desktop app and with a server install.
 
@@ -23,6 +24,30 @@ setup page shows another address, use that one. To change the address later
 saved code stays unless you paste a new one.
 
 It isn't in the Chrome Web Store yet, which is why it's loaded by hand.
+
+### Safari on a Mac
+
+1. Download [Send to Pal for Safari](https://github.com/palStack-io/jobsearchPal/releases/latest/download/send-to-pal-safari.zip)
+   (also linked from the same setup page), unzip it and move **Send to Pal** to your Applications folder. Apple has
+   checked it, so it opens without a warning.
+2. Open the **Send to Pal** app once. Then in Safari, choose **Safari > Settings > Extensions** from the menu bar and
+   tick **Send to Pal**.
+3. Connect it as in step 5 above. The first time you use it, Safari asks to let it read the page and reach your
+   jobsearchPal: choose **Always Allow**, or it asks again every day.
+
+To remove it, untick it in Safari's Extensions settings and drag the app to the Bin.
+
+### Firefox
+
+Coming soon: Firefox installs only add-ons Mozilla has checked and signed, and that is on its way. Until then it loads for
+testing only (`about:debugging` > This Firefox > Load Temporary Add-on, picking `manifest.json` in the unzipped
+folder), and Firefox forgets it when it restarts.
+
+### For developers: building it
+
+`packaging/build-safari.sh` wraps `extension/` in the Safari app with Apple's converter and builds it (signed and
+notarized with `SIGN_IDENTITY`, `DEVELOPMENT_TEAM` and `NOTARY_PROFILE`). `packaging/build-firefox.sh` lints and
+packages it for Firefox, and with `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` set it has Mozilla sign it.
 
 ## From another computer
 

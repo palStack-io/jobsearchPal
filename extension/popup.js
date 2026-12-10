@@ -20,24 +20,33 @@ $("save").onclick = async () => {
   try { url = code.url || PalConnect.address($("addr").value || (conf ? conf.url : DESKTOP)); }
   catch (e) { return msg(out, "That isn't a server address. It looks like http://100.64.12.7:8787", false); }
   $("addr").value = url;
-  // Chrome asks the person, once per address; without it the extension can't reach the server.
+  // The browser asks the person, once per address. Firefox closes the popup while it asks, so what's being connected
+  // is kept first and finished the next time the popup opens (see the end of this file).
+  await chrome.storage.local.set({ pending: { url, key: code.key } });
   let ok = false;
-  try { ok = await chrome.permissions.request({ origins: [url + "/*"] }); }
-  catch (e) { return msg(out, "Chrome can't ask to reach " + url + ". Try the address with its number instead, like http://192.168.1.20:8787", false); }
-  if (!ok) return msg(out, "Chrome needs your OK to reach " + url + ".", false);
+  try { ok = await chrome.permissions.request({ origins: [PalConnect.pattern(url)] }); }
+  catch (e) { await chrome.storage.local.remove("pending"); return msg(out, "Your browser can't ask to reach " + url + ". Try the address with its number instead, like http://192.168.1.20:8787", false); }
+  if (!ok) { await chrome.storage.local.remove("pending"); return msg(out, "Your browser needs your OK to reach " + url + ".", false); }
+  await check(url, code.key);
+};
+
+// Checks the code with the server, then saves the connection.
+async function check(url, key) {
+  const out = $("connmsg"), btn = $("save");
+  await chrome.storage.local.remove("pending");
   btn.disabled = true; msg(out, "Checking the code...", true);
   try {
-    const r = await fetch(url + "/api/send/check", { method: "POST", headers: { "x-pal-key": code.key } });
+    const r = await fetch(url + "/api/send/check", { method: "POST", headers: { "x-pal-key": key } });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return msg(out, d.error || "The server said " + r.status + ".", false);
   } catch (e) {
     return msg(out, "Couldn't reach " + url + ". Is jobsearchPal on, and can this computer reach it?", false);
   } finally { btn.disabled = false; }
-  conf = { url, key: code.key };
+  conf = { url, key };
   await chrome.storage.local.set({ pal: conf });
   show("main"); read();
   msg($("result"), "Connected to " + url.replace(/^https?:\/\//, "") + ".", true);
-};
+}
 $("back").onclick = () => { show("main"); };
 $("gear").onclick = () => {
   $("addr").value = conf ? conf.url : ""; $("code").value = "";
@@ -48,12 +57,13 @@ $("gear").onclick = () => {
 };
 
 async function read() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: palExtract });
     page = r.result;
+    if (!page || !Array.isArray(page.list)) throw new Error("nothing read");
   } catch (e) {
-    $("status").textContent = "Chrome doesn't let extensions read this page. Open the job on its own site and try again.";
+    $("status").textContent = "Your browser doesn't let extensions read this page. Open the job on its own site and try again.";
     return;
   }
   const one = page.one || {};
@@ -63,7 +73,10 @@ async function read() {
     const ul = $("list"); ul.innerHTML = "";
     page.list.forEach((j, i) => {
       const li = document.createElement("li");
-      li.innerHTML = `<input type="checkbox" data-i="${i}"><label style="margin:0;color:inherit;font-size:13px"><span></span><span class="sub"></span></label>`;
+      const box = document.createElement("input"); box.type = "checkbox"; box.dataset.i = i;
+      const label = document.createElement("label"); label.style.cssText = "margin:0;color:inherit;font-size:13px";
+      const sub = document.createElement("span"); sub.className = "sub";
+      label.append(document.createElement("span"), sub); li.append(box, label);
       li.querySelector("span").textContent = j.title;
       li.querySelector(".sub").textContent = [j.company, j.location, j.meta].filter(Boolean).join(" · ");
       li.querySelector("label").onclick = () => { const b = li.querySelector("input"); b.checked = !b.checked; };
@@ -108,4 +121,14 @@ async function send(jobs, btn) {
   } finally { btn.disabled = false; }
 }
 
-chrome.storage.local.get("pal").then(({ pal }) => { conf = pal || null; if (conf) { show("main"); read(); } else show("connect"); });
+chrome.storage.local.get(["pal", "pending"]).then(async ({ pal, pending }) => {
+  conf = pal || null;
+  if (pending) {  // a connect the browser's question interrupted (Firefox closes the popup to ask)
+    show("connect"); $("addr").value = pending.url; $("back").hidden = !conf;
+    const granted = await chrome.permissions.contains({ origins: [PalConnect.pattern(pending.url)] }).catch(() => false);
+    if (granted) return check(pending.url, pending.key);
+    await chrome.storage.local.remove("pending");
+    return msg($("connmsg"), "Your browser needs your OK to reach " + pending.url + ". Press Connect again.", false);
+  }
+  if (conf) { show("main"); read(); } else show("connect");
+});

@@ -29,6 +29,7 @@
 {% macro compiled() %}{% if planner_checked %}<p class="wl-hint sit-compiled">Compiled from official sources on {{ planner_checked }}. Laws change, so each step links to its source, and the letters from your state and your employer's plans decide your own case.</p>{% endif %}{% endmacro %}
 
 {% macro styles() %}
+{% from "_wl.html" import styles as wl_styles %}{{ wl_styles() }}
 <style>
 .sit{display:flex;flex-direction:column;gap:16px}
 .sit-doors{border:0;margin:0;padding:0;display:grid;gap:10px}

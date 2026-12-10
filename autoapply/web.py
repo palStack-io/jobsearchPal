@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
-from . import motion, sendtopal, stats
+from . import motion, places, sendtopal, stats
 from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
@@ -353,7 +353,10 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
                                                           app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
-                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html", **ctx))
+                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html",
+                                                          place=places.current(ctx.get("nav", ""), ctx.get("view", "")),
+                                                          places=places.PLACES,
+                                                          me_initial=str((settings.profile or {}).get("first_name") or "")[:1].upper(), **ctx))
 
     def _guide_page(name: str, ctx: dict) -> str:
         """Which page's guide (tour, tips) this is: first-run guidance, 2026-12-02."""

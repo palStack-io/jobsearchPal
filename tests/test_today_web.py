@@ -61,18 +61,20 @@ def test_old_coach_link_lands_on_today(s, db):
     assert 'href="/coach"' not in _visible(c.get("/").text)
 
 
-def test_nav_says_today_and_phone_bar_has_more(s, db):
+def test_nav_says_today_and_phone_bar_has_the_five_places(s, db):
+    """Redesign 2026-12-09: the phone bar has the same five places as the rail; the coach and More are not tabs."""
     html = _client(s, db).get("/").text
     side = html[html.find('<nav class="nav"'):html.find("</nav>")]
     tab = html[html.find('<nav class="tabbar"'):]
     tab = tab[:tab.find("</nav>")]
-    assert ">Today<" in side and ">Today<" in tab
-    assert 'href="/more"' in tab and 'href="/coach"' not in tab and ">People<" in tab
+    assert ">Today<" in side and ">Today<" in tab and ">Inbox<" in tab
+    assert 'href="/more"' not in tab and 'href="/coach"' not in tab
 
 
 def test_more_page_lists_the_rest(s, db):
+    """/more is the phone's account page now; Stats, Skills and Emails moved to Progress and Inbox."""
     html = _client(s, db).get("/more").text
-    for href in ("/stats", "/skills", "/emails", "/setup"):
+    for href in ("/setup", "/resume/check", "/letters"):
         assert f'href="{href}"' in html
 
 
@@ -119,15 +121,13 @@ def test_dua_strip_values(s, db):
     assert d["weeks_allowed"] == 26 and 0 < d["weeks_left"] <= 26
 
 
-def test_phone_more_carries_badges_and_people_highlights(s, db):
+def test_phone_bar_highlights_progress_for_people_and_avatar_shows_setup_left(s, db):
+    """People (in the work-search log) belongs to Progress; unfinished setup shows as a dot on the account avatar."""
     c = _client(s, db)
     html = c.get("/dua?tab=people").text
     tab = html[html.find('<nav class="tabbar"'):]
     tab = tab[:tab.find("</nav>")]
-    people = tab[tab.find('href="/dua?tab=people'):]
-    assert people[:people.find(">")].count('aria-current="page"') == 1
+    cur = [a for a in tab.split("<a ")[1:] if 'aria-current="page"' in a[:a.find(">")]]
+    assert len(cur) == 1 and 'data-place="progress"' in cur[0]
     html = c.get("/").text
-    tab = html[html.find('<nav class="tabbar"'):]
-    tab = tab[:tab.find("</nav>")]
-    more = tab[tab.find('href="/more"'):]
-    assert 'class="tb-dot"' in more[:more.find("</a>")]  # setup isn't finished in a test install
+    assert 'class="acct-av has-dot"' in html  # setup isn't finished in a test install

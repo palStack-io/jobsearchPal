@@ -27,6 +27,16 @@ def looks_like_posting(text: str) -> bool:
     return paste.is_link(t) or (len(t) >= POSTING_CHARS and len([l for l in t.splitlines() if l.strip()]) >= POSTING_LINES)
 
 
+def _on(host: str, dom: str) -> bool:
+    """The domain itself or one under it: "notjobvite.com" is not jobvite.com."""
+    return host == dom or host.endswith("." + dom)
+
+
+def _looks_like_broken_link(t: str) -> bool:
+    """One word starting with http(s)://. No regex over the whole paste, so a long one can't run slow."""
+    return t[:8].lower().startswith(("http://", "https://")) and not any(c.isspace() for c in t)
+
+
 def _site(url: str) -> tuple[str, bool]:
     try:
         u = urlparse(url)
@@ -34,10 +44,10 @@ def _site(url: str) -> tuple[str, bool]:
         return "", False
     host = u.netloc.lower()
     for dom, ats in paste.LINK_ATS.items():
-        if host == dom or host.endswith("." + dom):
+        if _on(host, dom):
             return SITES[ats], False
     # the host only: a word like "ukg" in a LinkedIn job's path is not an account site
-    if ACCOUNT_HOSTS.search(host) or (host.endswith("jobvite.com") and "/apply" in u.path):
+    if ACCOUNT_HOSTS.search(host) or (_on(host, "jobvite.com") and "/apply" in u.path):
         return ("Workday" if "workday" in host else "their site"), True
     return "", False
 
@@ -107,7 +117,7 @@ def read(db, settings, text: str, fetchers: dict | None = None, now: datetime | 
     now = now or datetime.now()
     t = (text or "").strip()
     note = ""
-    if not paste.is_link(t) and re.match(r"https?://\S*$", t, re.I):
+    if not paste.is_link(t) and _looks_like_broken_link(t):
         return _empty("That link doesn't look right. Check it, or paste the posting's text.")
     if paste.is_link(t):
         site, by_hand = _site(t)

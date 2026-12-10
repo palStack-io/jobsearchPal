@@ -184,10 +184,14 @@ def test_novnc_is_served(tmp_path):
 
 # ---- Task 7: where you find it: the job page, the morning brief, Setup and Settings ----
 
-def _health(monkeypatch, ok=True, version="1.1.0"):
+# the box answers with the app's own version unless a test says otherwise; tests never pin a release number
+APP = __import__("autoapply.web", fromlist=["_app_version"])._app_version()
+
+
+def _health(monkeypatch, ok=True, version=None):
     from autoapply import finish_here
     monkeypatch.setattr(finish_here, "health", lambda box, timeout=2.0, with_version=True: {
-        "ok": ok, "version": version if ok else "", "error": "" if ok else "refused"})
+        "ok": ok, "version": (version or APP) if ok else "", "error": "" if ok else "refused"})
 
 
 def test_job_card_offers_finish_here_when_healthy(tmp_path, monkeypatch):
@@ -288,13 +292,13 @@ def test_settings_version_mismatch_line(tmp_path, monkeypatch):
     _health(monkeypatch, version="0.9.0")
     _, c, _ = _setup(tmp_path, ON)
     html = c.get("/settings").text
-    assert "Browser on your server" in html and "0.9.0" in html and "1.1.0" in html and "pull" in html
+    assert "Browser on your server" in html and "0.9.0" in html and APP in html and "pull" in html
 
 
 def test_settings_running_line(tmp_path, monkeypatch):
-    _health(monkeypatch, version="1.1.0")
+    _health(monkeypatch, version=APP)
     _, c, _ = _setup(tmp_path, ON)
-    assert "running (version 1.1.0)" in c.get("/settings").text
+    assert f"running (version {APP})" in c.get("/settings").text
 
 
 def test_finish_here_button_is_not_in_a_nested_form(tmp_path, monkeypatch):

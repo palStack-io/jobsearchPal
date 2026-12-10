@@ -75,3 +75,11 @@ def test_code_keeps_a_reading_line_height():
     # A font shorthand without a line-height resets it to normal (1.2), so wrapped commands sat cramped.
     rule = re.search(r"\ncode\{font:([^;]+);", (T / "base.html").read_text()).group(1)
     assert re.match(r"14px/1\.5 ", rule)
+
+
+def test_guide_kit_text_sits_on_the_scale():
+    # palstack-guide-kit 0.2.0 takes its text sizes from the host; unset, its tips and Hide this list were 15px.
+    css = (T / "base.html").read_text()
+    sizes = dict(re.findall(r"(--pg-t-[a-z]+):(\d+)px", css))
+    assert set(sizes) == {"--pg-t-label", "--pg-t-small", "--pg-t-body", "--pg-t-heading", "--pg-t-title"}
+    assert all(int(v) in SCALE for v in sizes.values())

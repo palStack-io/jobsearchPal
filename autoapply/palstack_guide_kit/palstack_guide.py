@@ -14,7 +14,7 @@ import datetime as _dt
 import json
 from typing import Any, Callable, Iterable, Optional, Tuple
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 _DEFAULT: dict[str, Any] = {"v": 1, "seen": {}, "tips_off": False, "checklist_hidden": False}
 _PATCH_FIELDS = {"seen", "reset", "tips_off", "checklist_hidden"}

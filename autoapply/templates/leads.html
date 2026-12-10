@@ -14,7 +14,7 @@
   <a class="btn ghost" role="menuitem" href="/leads/send"><b>Send from your browser</b><span>A Chrome button for LinkedIn, Indeed and any job site</span></a>
   <button type="button" class="btn ghost applied-open" role="menuitem" title="Log an application you sent on LinkedIn, a company site or by email"><b>Applied elsewhere</b><span>Log one you already sent</span></button>
  </div></details></div>
-<style>.how{margin-top:6px;font-size: 14px;color:var(--ink-2)}.how summary{cursor:pointer;color:var(--accent-ink);font-weight:600}.how p{margin:6px 0 0;max-width:760px}</style>
+<style>.rc{font-weight:600}.nw{white-space:nowrap}.nt{text-transform:none}.f14{font-size:14px}.how{margin-top:6px;font-size: 14px;color:var(--ink-2)}.how summary{cursor:pointer;color:var(--accent-ink);font-weight:600}.how p{margin:6px 0 0;max-width:760px}</style>
 
 <nav class="views" aria-label="Leads views">
  <a href="/leads" {% if view == 'inbox' %}aria-current="page"{% endif %}>Inbox<span class="n">{{ n_inbox }}</span></a>
@@ -73,9 +73,9 @@ You can follow it on the Run log page.{% endset %}<template id="confirm-auto">{{
  {% if rows %}<table class="leads stack"><thead><tr><th>Role</th><th class="hide-sm">Location</th><th class="hide-sm">Source</th>
   <th>Posted</th><th>Applicants</th><th class="num hide-sm">Score</th></tr></thead><tbody>
  {% for r in rows %}<tr>
-  <td><b style="font-weight:600">{{ r.company }}</b> · {% if r.kind == 'job' %}<a href="/job/{{ r.id|urlencode }}">{{ r.title }}</a>{% else %}<a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% endif %}
+  <td><b class="rc">{{ r.company }}</b> · {% if r.kind == 'job' %}<a href="/job/{{ r.id|urlencode }}">{{ r.title }}</a>{% else %}<a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% endif %}
    {% if r.url %} <a class="ext" href="{{ r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}
-   {% if r.direct %}<div><span class="pill submitted" style="text-transform:none">company site</span></div>{% endif %}</td>
+   {% if r.direct %}<div><span class="pill submitted nt">company site</span></div>{% endif %}</td>
   <td class="ink2 hide-sm">{{ r.location or "" }}</td>
   <td class="ink2 hide-sm">{{ r.source }}</td>
   <td class="ink2" data-label="Posted" style="white-space:nowrap" {% if not r.posted_at %}title="The source didn't give a date; this is when the search first saw it"{% endif %}>{{ r.age }}</td>
@@ -94,23 +94,23 @@ You can follow it on the Run log page.{% endset %}<template id="confirm-auto">{{
   <th class="hide-sm"><button type="button" data-k="2">Source</button></th><th class="num"><button type="button" data-k="3" data-num>Score</button></th>
   <th class="hide-sm"><button type="button" data-k="4">Seen</button></th><th></th></tr></thead><tbody>
  {% for r in rows %}<tr data-v='{{ [r.company ~ " " ~ r.title, r.location or "", r.source or "", r.score, r.last_seen]|tojson }}'>
-  <td><b style="font-weight:600">{{ r.company }}</b> · <a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% if r.apply_url or r.url %} <a class="ext" href="{{ r.apply_url or r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}
-   {% if r.description and 'pasted' in (r.source or '') %}<span class="pill" style="text-transform:none">pasted</span>{% endif %}
-   {% if r.apply_url %}<div class="ink2" style="font-size:14px"><span class="pill submitted" style="text-transform:none">company site</span>{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ (r.source or 'alert').split(', ')[0] }} link</a>{% endif %}</div>
-   {% elif r.ats_checked and not r.job_id and not r.note %}<div class="ink2" style="font-size:14px">company page not found yet{% if r.status == 'starred' %}: on your board, Find it on their site looks further{% endif %}</div>{% endif %}
-   {% if r.note %}<div class="tried{{ ' found' if r.job_id }}"><b>Auto apply {{ r.tried_at[5:10]|replace('-', '/') }} {{ r.tried_at[11:16] }}:</b> {{ r.note|truncate(260) }} <a href="/runs">Run log</a></div>{% endif %}
-   {% if r.salary %}<div class="ink2" style="font-size:14px">{{ r.salary }}</div>{% endif %}
-   {% if r.applied %}<div><span class="pill waiting" style="text-transform:none" title="{{ r.applied }}">applied there</span></div>{% endif %}
-   {% if r.job_id %}<div><a class="pill {{ 'submitted' if r.status == 'applied' else 'filled' }}" href="/job/{{ r.job_id|urlencode }}">{{ r.status }}</a></div>{% endif %}</td>
+  <td><b class="rc">{{ r.company }}</b> · <a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% if r.apply_url or r.url %} <a class="ext" href="{{ r.apply_url or r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}
+   {%- if r.description and 'pasted' in (r.source or '') %}<span class="pill nt">pasted</span>{% endif %}
+   {%- if r.apply_url %}<div class="ink2 f14"><span class="pill submitted nt">company site</span>{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ (r.source or 'alert').split(', ')[0] }} link</a>{% endif %}</div>
+   {%- elif r.ats_checked and not r.job_id and not r.note %}<div class="ink2 f14">company page not found yet{% if r.status == 'starred' %}: on your board, Find it on their site looks further{% endif %}</div>{% endif %}
+   {%- if r.note %}<div class="tried{{ ' found' if r.job_id }}"><b>Auto apply {{ r.tried_at[5:10]|replace('-', '/') }} {{ r.tried_at[11:16] }}:</b> {{ r.note|truncate(260) }} <a href="/runs">Run log</a></div>{% endif %}
+   {%- if r.salary %}<div class="ink2 f14">{{ r.salary }}</div>{% endif %}
+   {%- if r.applied %}<div><span class="pill waiting nt" title="{{ r.applied }}">applied there</span></div>{% endif %}
+   {%- if r.job_id %}<div><a class="pill {{ 'submitted' if r.status == 'applied' else 'filled' }}" href="/job/{{ r.job_id|urlencode }}">{{ r.status }}</a></div>{% endif %}</td>
   <td class="ink2 hide-sm">{{ r.location or "" }}</td>
   <td class="ink2 hide-sm">{{ r.source }}{% if r.seen > 1 %} · {{ r.seen }}×{% endif %}</td>
   <td class="num" data-label="Score">{% if r.score_why %}<button type="button" class="score-why" aria-describedby="sw-{{ loop.index }}">{{ '%.1f'|format(r.score or 0) }}</button>
    <span class="tip" role="tooltip" id="sw-{{ loop.index }}"><b>Why {{ '%.1f'|format(r.score or 0) }}</b>
    {% for label, pts in r.score_why %}<span class="tip-row"><span>{{ label }}</span><span class="pts">{{ '%+.1f'|format(pts) }}</span></span>{% endfor %}
    {% if r.score_note %}<span class="tip-note">{{ r.score_note }}</span>{% endif %}</span>{% else %}{{ '%.1f'|format(r.score or 0) }}{% endif %}</td>
-  <td class="ink2 hide-sm" style="white-space:nowrap">{{ r.last_seen[5:10]|replace('-', '/') }}</td>
+  <td class="ink2 hide-sm nw">{{ r.last_seen[5:10]|replace('-', '/') }}</td>
   <td><div class="lead-acts">
-   {% if not running and (not r.job_id or r.status in ('tracked', 'starred')) and r.status != 'dismissed' %}<form method="post" action="/leads/apply" style="margin:0" data-confirm-title="Auto apply: {{ r.company }} · {{ r.title }}" data-confirm-ok="Auto apply"
+   {% if not running and (not r.job_id or r.status in ('tracked', 'starred')) and r.status != 'dismissed' %}<form method="post" action="/leads/apply" data-confirm-title="Auto apply: {{ r.company }} · {{ r.title }}" data-confirm-ok="Auto apply"
     {% if r.applied %}data-confirm="{{ auto_msg }}
 
 Heads up: {{ r.applied }}."{% else %}data-confirm-ref="confirm-auto"{% endif %}>

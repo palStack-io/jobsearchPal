@@ -166,6 +166,7 @@ def test_leads_page_stays_light(tmp_path):
     t = c.get("/leads").text
     assert t.count('data-confirm-ref="confirm-auto"') == 150 and "Show all 400" in t and t.count("It uses credits") == 1
     assert len(t) < 400_000, len(t)
+    assert len(t) < 390_000, len(t)  # room for the Ask launcher and what comes next (2026-12-10)
     assert c.get("/leads?more=1").text.count('data-confirm-ref="confirm-auto"') == 400
 
 

@@ -31,6 +31,11 @@ pay, the posted line and the description) and sends that to your own server, now
 page until you press it (Chrome's activeTab), and it can reach only the server address you allowed. Its key can add
 leads and nothing more.
 
+**Ask.** Questions are answered on your server from your own data; no AI reads them. A question Ask could not place is
+kept in `data/ask-misses.jsonl` (the words and the time, 90 days) so the kinds of question can grow; it is never sent
+anywhere. A pasted link is read through the job board's public API (Greenhouse, Lever, Ashby) or from the link's own
+words (Workday); nothing is fetched or spent until you press a button.
+
 ## Permissions: what you hand over
 
 Know what each piece can reach before you turn it on.

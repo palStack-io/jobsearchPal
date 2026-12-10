@@ -103,6 +103,7 @@ anyone without an https link to the page they were seen on. It runs on the light
   (a LinkedIn job page copied with Cmd+A, a careers page, a job email) or a link to a Greenhouse, Lever or Ashby
   posting. It reads out the company, title, location, work setting and pay range and drops the page clutter; you
   check the fields, then save. A role you already applied to is caught and nothing is added. Plain Python, no AI.
+  The same works from **Ask** on any page: paste the link there to see the role and the plan, then Get it ready.
 
 **See every source in one place.** The Roles page opens with *Where your jobs come from*: the sources finding
 jobs now (with how many roles each brought in), the ones that need a step (a missing key, Gmail not connected),

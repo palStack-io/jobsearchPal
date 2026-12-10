@@ -109,3 +109,11 @@ def test_the_extension_needs_no_sign_in_only_the_code(tmp_path, monkeypatch):
     assert c.post("/api/send", json={"jobs": [{"company": "Hooli", "title": "Data Engineer"}]},
                   headers={"x-pal-key": k}).json()["added"] == 1
     assert c.get("/api/send/check").status_code in (401, 303, 405)  # nothing else opens up
+
+
+def test_setup_page_offers_chrome_edge_and_safari(tmp_path, monkeypatch):
+    monkeypatch.setenv(sendtopal.KEY, "")
+    s, db, _ = make(tmp_path)
+    page = client(s, db).get("/leads/send").text
+    assert "edge://extensions" in page and "/leads/send/extension.zip" in page
+    assert "releases/latest/download/send-to-pal-safari.zip" in page and "Settings &rarr; Extensions" in page

@@ -49,6 +49,7 @@
 .askd-ring .trk{stroke:var(--track,var(--line))}.askd-ring .val{stroke:var(--accent);transition:stroke-dashoffset 700ms var(--ask-out)}
 .askd-ring b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.askd-ring span{font-size:13px;color:var(--ink-2)}
 .askd-src{margin:4px 0 0;font-size:12px;color:var(--ink-3)}
+.askd-more-h{margin:20px 0 8px;font-size:13px;font-weight:600;color:var(--ink-2)}.askd-more .askd-chip{font-size:13px;padding:6px 11px}
 .askd-url{margin:0 0 12px;font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
 .askd-skel{display:grid;gap:10px}.askd-skel i{display:block;height:14px;border-radius:6px;
  background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3,var(--line)) 50%,var(--surface-2) 75%);background-size:300% 100%;animation:askd-shimmer 1.2s linear infinite}

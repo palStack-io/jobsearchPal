@@ -35,7 +35,8 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   kept as proof, with any appointment or due date found. A RESEA date becomes a RESEA step automatically.
 - **Ask** (the button at the bottom right of every page, or Cmd/Ctrl K; since 2026-12-10): ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
-  the answer from your own record, with where it came from. No AI answers it. Paste a job link (Greenhouse, Lever,
+  the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
+  questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,
   Ashby, Workday) and Ask shows the role, your fit, whether you applied there, who you know there and the plan, with
   each step marked free or uses AI. **Get it ready** saves it and runs the same one-role run as a role's page (it uses
   credits and never submits; Workday and other account sites get your kit to apply by hand), and Ask follows it until

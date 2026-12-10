@@ -131,3 +131,33 @@ def test_reduced_motion_keyboard_open_is_instant_and_nothing_moves(live, browser
       return [getComputedStyle(s.querySelector('.askd-bar span')).transitionDuration,
               getComputedStyle(s.querySelector('.askd-dot')).animationName] }""")
     assert css == ["0s", "none"], css
+
+
+def test_an_answer_offers_the_other_questions(live, browser):
+    page = _open(live, browser)
+    page.click("#askd-launch")
+    page.click("#askd .askd-chip >> text=Who should I follow up with?")
+    page.wait_for_selector("#askd .askd-v")
+    more = page.locator("#askd .askd-more .askd-chip").all_inner_texts()
+    assert "What should I apply to?" in more and "Who should I follow up with?" not in more
+    page.click("#askd .askd-more .askd-chip >> text=What should I apply to?")
+    page.wait_for_function("document.querySelector('#askd .askd-q')?.textContent === 'What should I apply to?'")
+
+
+def test_an_empty_box_brings_the_suggestions_back(live, browser):
+    page = _open(live, browser)
+    page.click("#askd-launch")
+    page.click("#askd .askd-chip >> text=Who should I follow up with?")
+    page.wait_for_selector("#askd .askd-v")
+    page.keyboard.press("Escape")  # the box is empty: back to the start, still open
+    page.wait_for_selector("#askd .askd-intro")
+    assert "open" in page.get_attribute("#askd", "class")
+    page.keyboard.press("Escape")  # at the start, Escape closes
+    page.wait_for_function("!document.querySelector('#askd').classList.contains('open')")
+    page.click("#askd-launch")
+    page.click("#askd .askd-chip >> text=What should I apply to?")
+    page.wait_for_selector("#askd .askd-v")
+    page.fill("#askd-q", "abc")
+    page.fill("#askd-q", "")
+    page.dispatch_event("#askd-q", "input")
+    page.wait_for_selector("#askd .askd-intro")

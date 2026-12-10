@@ -65,7 +65,7 @@
   box.append(head, form, body, foot);
   document.body.append(scrim, box);
 
-  let isOpen = false, closeTimer = 0, pollTimer = 0, seq = 0;
+  let isOpen = false, closeTimer = 0, pollTimer = 0, seq = 0, atStart = false;
 
   function open(instant) {
     clearTimeout(closeTimer);
@@ -107,7 +107,11 @@
       return;
     }
     if (!isOpen) return;
-    if (e.key === "Escape") { e.preventDefault(); close(false); return; }
+    if (e.key === "Escape") {  // with an empty box, Escape goes back to the suggestions first, then closes
+      e.preventDefault();
+      if (!atStart && !q.value.trim()) { seq++; stopPoll(); start(); q.focus(); } else close(false);
+      return;
+    }
     if (e.key === "Tab") {  // keep focus inside while open
       const f = [...box.querySelectorAll("button,a[href],textarea,input,[tabindex]:not([tabindex='-1'])")].filter(n => !n.disabled && n.offsetParent);
       if (!f.length) return;
@@ -119,7 +123,11 @@
   q.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
   });
-  q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 140) + "px"; });
+  q.addEventListener("input", () => {
+    q.style.height = "auto";
+    q.style.height = Math.min(q.scrollHeight, 140) + "px";
+    if (!q.value.trim() && !atStart && !follow()) { seq++; stopPoll(); start(); }  // a cleared box: the suggestions again
+  });
   form.addEventListener("submit", e => {
     e.preventDefault();
     const text = q.value.trim();
@@ -135,6 +143,7 @@
     return { ok: r.ok, status: r.status, j };
   }
   function show(...nodes) {
+    atStart = false;
     const wrap = el("div", "askd-rise");
     wrap.append(...nodes);
     body.replaceChildren(wrap);
@@ -144,13 +153,14 @@
 
   function start() {
     const f = follow();
-    if (f) return showProgress(f);
+    if (f) { showProgress(f); atStart = true; return; }
     const chips = el("ul", "askd-chips");
     SUGGEST.forEach(s => { const li = el("li"); li.append(chip(s)); chips.append(li); });
     const who = el("li"), b = chip("Who do I know at?");
     who.append(b);
     chips.append(who);
     show(el("p", "askd-intro", "Ask about your search, or paste a job link to get the application ready."), chips);
+    atStart = true;
   }
   function chip(text) {
     const b = el("button", "askd-chip", text);
@@ -194,6 +204,12 @@
         out.push(u);
       } else if (b.t === "source") out.push(el("p", "askd-src", b.text));
     });
+    // the other questions, one tap away (a miss already offers its own)
+    if (a.kind) {
+      const more = el("ul", "askd-chips askd-more");
+      [...SUGGEST, "Who do I know at?"].filter(t => t !== a.q).forEach(t => { const li = el("li"); li.append(chip(t)); more.append(li); });
+      out.push(el("p", "askd-more-h", "Ask something else"), more);
+    }
     show(...out);
   }
   function rows(items) {

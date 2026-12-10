@@ -13,7 +13,7 @@
 <a class="crumb" href="/">← Today</a>
 <header class="top"><div><h1>{{ job.company|title if job.company.islower() else job.company }} · {{ job.title }}</h1>
  <div class="ink2">{{ job.location or "" }}{% if job.pay %} · {{ job.pay }}{% endif %} · <a href="{{ job.url }}" target="_blank">posting</a></div></div>
- {% if job.status == 'submitted' %}<span class="pill {{ job.status }}">{{ job.status|label }}</span>{% endif %}</header>
+ {% if job.status == 'submitted' %}<span class="pill {{ job.status }}">{{ job.status|label|sentence }}</span>{% endif %}</header>
 {% if report.submitted %}<p class="notice" style="background:var(--good-soft)">Sent {{ job.submitted_at }}. That's one more door you knocked on. Confirmation: “{{ report.confirmation }}”</p>{% endif %}
 
 {% set kitmode = job.status in ('new', 'prepped') %}
@@ -117,7 +117,7 @@
  <p class="muted" style="margin:10px 0 0;font-size:14px">Wrote to one of them? <a href="/dua?tab=people&company={{ job.company|urlencode }}#people">Log it</a> so it counts.</p>
  {% else %}<h2 id="people-h">Find someone there</h2>
  <p class="ink2" style="margin:0 0 10px;max-width:70ch">You don't know anyone at {{ job.company }} yet. One person inside can make an application stand out. These open in your browser:</p>
- <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
+ <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px -14px">{# -14px: the first link's word sits on the text's left edge (13px padding + 1px border) #}{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
  {% endif %}
  {% if searched %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>
  <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
@@ -134,8 +134,8 @@
   <div><button class="btn" form="people-form">Add</button></div></div></details>
  <p class="muted" style="margin:8px 0 0;font-size:14px">People here aren't counted in your work-search log until you write to them and log it.</p>
 </section>{% endif %}
-<div class="grid g2 mt">
-<div>
+{% set left %}
+
  {% if job.status == 'prepped' %}<section class="card kit" id="kit" data-guide="kit"><h2>Your kit</h2>
   <p class="ink2" style="margin-top:0">Everything to apply by hand. Download the files, copy each answer into the form, then press <b>I applied by hand</b>.{% if 'apply by hand' in notes|lower %} This site needs an account, so it wasn't filled for you.{% endif %}</p>
   {% if apply_link %}<p><a class="btn primary" href="{{ apply_link }}" target="_blank" rel="noopener">Apply on the company's site</a></p>{% endif %}
@@ -156,7 +156,7 @@
   .checks .okc::before{content:"";display:inline-block;width:12px;height:12px;background:var(--good);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='3' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='3' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}.checks .fail::before{content:"";display:inline-block;width:12px;height:12px;background:var(--bad);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='3' d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='3' d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}.checks .warnc::before{content:"!";color:var(--warn)}</style>
  {% endif %}
  {% if report.held %}{% set pre = report.held|selectattr('prefilled')|list %}<section class="card check-these" id="check">
-  <h2>Check these: consents and self-ID {% if pre %}<span class="pill waiting" style="text-transform:none">{{ pre|length }} pre-filled</span>{% endif %}</h2>
+  <h2>Check these: consents and self-ID {% if pre %}<span class="pill waiting">{{ pre|length }} pre-filled</span>{% endif %}</h2>
   <p style="margin-top:0">{% if pre %}Pre-filled from your standing answers (Settings &gt; Setup). The agent never answers these.
    Read each one, change anything you don't want, then submit. Blank means it's left blank.{% else %}The agent never answers these.
    Pick an answer for each, or leave optional ones blank. Save standing answers on Settings &gt; Setup to have them pre-filled.{% endif %}</p>
@@ -178,10 +178,12 @@
  {% if errors %}<section class="card mt" id="problems"><h2>Problems</h2><ul style="margin:0;padding-left:18px">{% for e in errors %}<li>{{ e.label }}: {{ e.error }}</li>{% endfor %}</ul></section>{% endif %}
 
  {% if not kitmode %}<section class="card mt" id="answers"><details><summary><b>Filled answers ({{ report.filled|length }})</b> · what the form has now</summary>
-  <table style="margin-top:8px">{% for f in report.filled %}<tr><td class="ink2" style="width:40%">{{ f.label }}</td><td>{{ f.value }}</td><td><span class="pill">{{ f.source }}</span></td></tr>{% endfor %}</table>
+  <table style="margin-top:8px">{% for f in report.filled %}<tr><td class="ink2" style="width:40%">{{ f.label }}</td><td>{{ f.value }}</td><td><span class="pill">{{ f.source|sentence }}</span></td></tr>{% endfor %}</table>
   <details style="margin-top:12px"><summary>Edit all answers (JSON)</summary><textarea name="plan" rows="14" style="margin-top:8px">{{ plan_text }}</textarea></details>
  </details></section>{% endif %}
-</div>
+{% endset %}{# a role not prepared yet has nothing on the left: then the documents card takes the width (2026-12-10) #}
+<div class="grid {{ 'g2' if left|trim }} mt">
+{% if left|trim %}<div>{{ left }}</div>{% endif %}
 <div>
  <section class="card side-tabs">
   {% if not files and not notes and not shot_ok %}<div class="empty-state"><b>No documents yet</b><span>The resume, cover letter and a screenshot of the filled form show up here after the next fill.</span></div>{% endif %}

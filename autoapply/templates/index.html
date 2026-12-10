@@ -242,7 +242,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
      claim day included: it comes every week and is routine, not an alarm. #}
   {% set urgent = n.kind == 'appeal' or (n.kind in ('resea', 'task', 'next') and n.days is number and n.days > -999 and n.days >= -2) %}
   <div class="body"><div class="t"><span class="pill {{ 'interview' if n.kind == 'interview' else ('recruiter' if n.kind in ('reply', 'chase') else ('rejected' if urgent else ('deadline' if n.kind in ('resea', 'claim', 'task', 'worksearch', 'next') else 'waiting'))) }}">{{ {'interview': 'interview', 'reply': 'reply', 'chase': 'check in', 'application': 'follow up',
-   'claim': 'claim day', 'worksearch': 'work search', 'resea': 'RESEA', 'task': 'benefits', 'next': 'next step', 'agency': 'agency letter', 'appeal': 'decision'}[n.kind] }}</span><span>{{ n.title }}</span></div><div class="m" title="{{ n.about }} · {{ n.why }}">{{ n.about|truncate(70) }} · {{ n.why }}</div>
+   'claim': 'claim day', 'worksearch': 'work search', 'resea': 'RESEA', 'task': 'benefits', 'next': 'next step', 'agency': 'agency letter', 'appeal': 'decision'}[n.kind]|sentence }}</span><span>{{ n.title }}</span></div><div class="m" title="{{ n.about }} · {{ n.why }}">{{ n.about|truncate(70) }} · {{ n.why }}</div>
    {% if n.draft %}<details><summary>Draft reply</summary><pre class="draft">{{ n.draft }}</pre>
     <button type="button" class="btn sm" onclick="copyText(this,this.previousElementSibling.textContent)">Copy</button></details>{% endif %}</div>
   <div class="acts">{% if n.compose %}<a class="btn sm" href="{{ n.compose }}" target="_blank" rel="noopener">Reply in Gmail</a>{% endif %}
@@ -269,11 +269,11 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
 <section class="card hero" aria-labelledby="ready-h" data-guide="ready"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
  {% if interviews %}<div class="group-h"><b>Interviews</b><span>Good news first. Prep packs are written by the daily run.</span></div>{% endif %}
  {% for r in interviews %}<div class="ready"><div class="avatar iv" aria-hidden="true">{{ (r.job.company or '?')[:1]|upper }}</div>
-  <div class="body"><div class="t">{{ co(r.job.company) }} · {{ r.job.title }} <span class="pill interview">interview</span></div>
+  <div class="body"><div class="t">{{ co(r.job.company) }} · {{ r.job.title }} <span class="pill interview">Interview</span></div>
    <div class="m">{{ r.emails[0].subject|truncate(80) }} · {{ r.latest[5:10]|replace('-', '/') }}</div></div>
   {% if r.state == 'ready' %}<a class="btn sm" href="/prep/{{ r.job.id|urlencode }}">Prep pack</a>
   {% elif r.state == 'update' %}<a class="btn sm" href="/prep/{{ r.job.id|urlencode }}">Prep (updating next run)</a>
-  {% else %}<span class="pill waiting">prep next run</span>{% endif %}</div>{% endfor %}
+  {% else %}<span class="pill waiting">Prep next run</span>{% endif %}</div>{% endfor %}
  {% set filled_ready = s.ready|selectattr('status', 'equalto', 'filled')|list %}{% set prepped_ready = s.ready|selectattr('status', 'equalto', 'prepped')|list %}
  {% if prepped_ready %}<div class="group-h"><b>Prepped: apply by hand</b><span>Resume, cover letter and answers are ready. Apply on the company's site, then press I applied by hand.</span></div>
  {% for j in prepped_ready %}<div class="ready"><div class="avatar" style="--h:{{ j.company|hue }}" aria-hidden="true">{{ (j.company or '?')[:1]|upper }}</div>
@@ -311,8 +311,8 @@ It uses AI credit. Nothing is filled or sent."><input type="hidden" name="mode" 
 <div class="mod s1">
 <section class="card feeds" aria-labelledby="rep-h">
  <div class="sec-h"><h2 id="rep-h">Replies and recruiters</h2><a href="/emails?show={{ 'waiting' if s.pending else 'all' }}">{% if s.pending %}{{ s.pending|length }} not sorted{% else %}All emails{% endif %}</a></div>
- <ul class="feed replies">{% for e in s.events[:3] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
- {% for r in s.recruiters[:2] %}<li><span class="pill recruiter">recruiter</span><span><b>{{ r.sender.split(" <")[0] }}</b>{% if r.count > 1 %} <span class="muted">· {{ r.count }}</span>{% endif %}: {{ r.subject|truncate(50) }}</span><span class="when">{{ r.last_at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
+ <ul class="feed replies">{% for e in s.events[:3] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label|sentence }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
+ {% for r in s.recruiters[:2] %}<li><span class="pill recruiter">Recruiter</span><span><b>{{ r.sender.split(" <")[0] }}</b>{% if r.count > 1 %} <span class="muted">· {{ r.count }}</span>{% endif %}: {{ r.subject|truncate(50) }}</span><span class="when">{{ r.last_at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
  {% if not s.events and not s.recruiters %}<li class="empty">No replies yet. Replies take time; they show up here once <a href="/setup#gmail">Gmail is connected</a>.</li>{% endif %}</ul>
 </section>
 </div>

@@ -2,6 +2,12 @@
 {% from "macros.html" import co %}
 {% block title %}{{ ws_label }}{% endblock %}
 {% block body %}
+<style>
+/* Every week's table has its columns in the same places (2026-12-10): fixed widths, so Activity, Company and the rest
+   don't move from card to card with what each week holds. Position takes what's left. A phone keeps the auto layout. */
+@media (min-width:641px){.wlog{table-layout:fixed;width:100%}
+ .wlog th:nth-child(1){width:11%}.wlog th:nth-child(2){width:16%}.wlog th:nth-child(3){width:20%}.wlog th:nth-child(5){width:14%}.wlog th:nth-child(6){width:9%}}
+</style>
 <div class="ph"><div><h1>{{ ws_label }} log</h1>
  <div class="sub">Sunday to Saturday weeks, in a work-search log's columns. Each zip has the week's CSV plus the original emails and submit screenshots.</div></div></div>
 {% set cur = weeks|selectattr('current')|first if weeks else none %}
@@ -17,12 +23,12 @@
   {% if cur %}<a class="btn sm" href="/dua/{{ cur.start.isoformat() }}.zip">Download this week's proof</a>{% endif %}</div>
 </section>
 {% macro week_card(w, first) %}<section class="card {% if not first %}mt{% endif %}">
- <h2><span>{{ nopad(w.start, "%b %-d") }} – {{ nopad(w.end, "%b %-d, %Y") }}{% if w.current %} <span class="pill filled" style="margin-left:6px">this week</span>{% endif %}
+ <h2><span>{{ nopad(w.start, "%b %-d") }} – {{ nopad(w.end, "%b %-d, %Y") }}{% if w.current %} <span class="pill filled" style="margin-left:6px">This week</span>{% endif %}
    <span class="pill {{ 'submitted' if w.count >= floor else 'waiting' }}" style="margin-left:6px">{{ w.count }} / {{ floor }} activities</span></span>
   <a class="btn sm" href="/dua/{{ w.start.isoformat() }}.zip">Download proof (.zip)</a></h2>
- <table><thead><tr><th>Date</th><th class="hide-sm">Activity</th><th>Company</th><th class="hide-sm">Position</th><th>Result</th><th>Proof</th></tr></thead><tbody>
+ <table class="wlog"><thead><tr><th>Date</th><th class="hide-sm">Activity</th><th>Company</th><th class="hide-sm">Position</th><th>Result</th><th>Proof</th></tr></thead><tbody>
  {% for r in w.rows %}<tr><td class="ink2" style="white-space:nowrap">{{ nopad(r.date, "%a %-m/%-d") }}</td><td class="hide-sm">{{ r.type }}{% if not r.counts %} <span class="muted">(not counted)</span>{% endif %}</td>
-  <td><b style="font-weight:600">{{ co(r.company) }}</b></td><td class="hide-sm ink2">{{ r.position }}</td><td><span class="pill {{ r.result|lower|pillcls }}" style="text-transform:none">{{ (r.result|lower|label)|capitalize }}</span></td>
+  <td><b style="font-weight:600">{{ co(r.company) }}</b></td><td class="hide-sm ink2">{{ r.position }}</td><td><span class="pill {{ r.result|lower|pillcls }}">{{ (r.result|lower|label)|capitalize }}</span></td>
   <td>{% for p in r.proof %}<a href="/proof/{{ w.start.isoformat() }}/{{ p.split('/')[-1] }}" target="_blank">{{ 'screenshot' if p.endswith('.png') else 'email' }}</a>{% if not loop.last %}, {% endif %}{% else %}<span class="muted" title="No saved email or screenshot for this one">—</span>{% endfor %}</td></tr>{% endfor %}
  </tbody></table></section>{% endmacro %}
 {# Four tabs, each about one screen (11/19): the page was ~3,100 px. Every panel is in the page; the script only switches
@@ -57,7 +63,7 @@
  {% macro task_row(t) %}<div class="task {{ 'done' if t.done }}">
   <form method="post" action="/dua/task"><input type="hidden" name="task_id" value="{{ t.id }}">
    <button class="tick" name="action" value="{{ 'undo' if t.done else 'done' }}" aria-label="{{ 'Mark not done' if t.done else 'Mark done' }}">{% if t.done %}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>{% endif %}</button></form>
-  <div class="body"><div class="t">{% if t.kind == 'resea' %}<span class="pill rejected" style="text-transform:none">RESEA</span> {% endif %}{{ t.title }}</div>
+  <div class="body"><div class="t">{% if t.kind == 'resea' %}<span class="pill rejected">RESEA</span> {% endif %}{{ t.title }}</div>
    <form method="post" action="/dua/task" class="due"><input type="hidden" name="task_id" value="{{ t.id }}"><input type="hidden" name="action" value="due">
     <input type="date" name="due" value="{{ t.due or '' }}" aria-label="Due date" onchange="this.form.submit()">{% if not t.due and not t.done %}<span class="muted">add the date from your letter</span>{% endif %}</form></div>
   <form method="post" action="/dua/task"><input type="hidden" name="task_id" value="{{ t.id }}"><button class="btn ghost sm" name="action" value="delete" aria-label="Remove"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button></form>
@@ -74,7 +80,7 @@
  <p class="muted" style="margin:-4px 0 8px;font-size:14px">Found in your email (agency, career centers, RESEA) and kept as proof. A RESEA date in one
   becomes a step under Appointments and deadlines. Missing one? Make sure the address it went to is under Setup, Email.</p>
  {% macro letter_row(e) %}<div class="letter"><span class="ink2 when">{{ e.at[5:10]|replace('-', '/') }}</span>
-  <span class="subj"><b>{{ e.subject|truncate(90) }}</b>{% if e.resea %} <span class="pill waiting" style="text-transform:none">RESEA</span>{% endif %}{% if e.denial %} <span class="pill rejected" style="text-transform:none">decision</span>{% endif %}{% if e.when %} <span class="due-on">due {{ e.when }}</span>{% endif %}</span>
+  <span class="subj"><b>{{ e.subject|truncate(90) }}</b>{% if e.resea %} <span class="pill waiting">RESEA</span>{% endif %}{% if e.denial %} <span class="pill rejected">Decision</span>{% endif %}{% if e.when %} <span class="due-on">due {{ e.when }}</span>{% endif %}</span>
   <span class="ink2 from">{{ e['from']|truncate(44) }}</span>
   <span class="open">{% if e.proof %}<a href="/proof/{{ e.proof.split('/')[-2] }}/{{ e.proof.split('/')[-1] }}" target="_blank">open</a>{% endif %}</span></div>{% endmacro %}
  {% for e in letters[:5] %}{{ letter_row(e) }}{% else %}<p class="muted" style="margin:0;font-size:14px">None yet. Letters from your state's unemployment agency or career center show up here after an email sync.</p>{% endfor %}
@@ -127,7 +133,7 @@
 </div>
 <div class="st-pane" role="tabpanel" id="p-rule" aria-labelledby="t-rule" {% if tab != 'rule' %}hidden{% endif %}>
 {% if rule %}<section class="card" id="rule" style="margin-bottom:16px"><h2><span>{{ rule.name }}'s rule</span>
-  <span class="pill {{ 'rejected' if rule.confidence == 'low' else ('submitted' if rule.source == 'official' else 'waiting') }}" style="text-transform:none">{% if rule.confidence == 'low' %}not confirmed · {% endif %}checked {{ rule.checked }}</span></h2>
+  <span class="pill {{ 'rejected' if rule.confidence == 'low' else ('submitted' if rule.source == 'official' else 'waiting') }}">{% if rule.confidence == 'low' %}Not confirmed · checked{% else %}Checked{% endif %} {{ rule.checked }}</span></h2>
  {% if rule.agency %}<p class="muted" style="margin:-6px 0 8px;font-size:14px">{{ rule.agency }}</p>{% endif %}
  <p style="margin:0 0 6px">{% if rule.weekly_minimum is not none %}<b>{{ rule.weekly_minimum }} a week.</b>{% elif rule.varies %}<b>The number is set for each claimant.</b>{% else %}<b>No set number.</b>{% endif %} {{ rule.rule.rstrip('. ') }}.</p>
  {% if rule.report %}<p class="ink2" style="margin:0 0 6px">How it's reported: {{ rule.report.rstrip('. ') }}.</p>{% endif %}

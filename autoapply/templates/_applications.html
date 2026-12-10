@@ -30,7 +30,7 @@
   {# Only roles the tool filled have a review page worth opening; imported and hand-logged ones are just a record. #}
   <td>{% if j.plan_json %}<a href="/job/{{ j.id|urlencode }}">{{ j.title }}</a>{% elif (j.apply_url or j.url or '').lower().startswith(('http://', 'https://')) %}<a href="{{ j.apply_url or j.url }}" target="_blank" rel="noopener">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</td>
   <td class="ink2" style="white-space:nowrap">{{ j.applied_label }}</td><td class="ink2 hide-sm">{{ j.pay or "" }}</td>
-  <td><span class="pill {{ j.state|pillcls }}">{{ j.state|label }}</span></td></tr>{% endmacro %}
+  <td><span class="pill {{ j.state|pillcls }}">{{ j.state|label|sentence }}</span></td></tr>{% endmacro %}
  <table class="stack"><thead><tr><th>Company</th><th>Role</th><th>Applied</th><th class="hide-sm">Pay</th><th>Status</th></tr></thead><tbody>
  {% for j in s.applications[:5] %}{{ row(j) }}{% else %}<tr><td colspan="5" class="empty">Nothing sent yet. Your first one will show up here.</td></tr>{% endfor %}</tbody></table>
  {% if s.applications|length > 5 %}<details style="margin-top:10px"><summary>Show {{ s.applications|length - 5 }} older</summary>

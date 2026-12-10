@@ -48,6 +48,7 @@ env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or 
 env.filters["label"] = lambda k: {"confirmed": "received", "rejected": "closed", "no reply": "no reply yet"}.get(k, k)
 from .goals import _lower_words as _lw  # noqa: E402  "DUA" stays "DUA" in a sentence (2026-11-24)
 env.filters["lower_words"] = _lw
+env.filters["sentence"] = lambda s: (str(s)[:1].upper() + str(s)[1:]) if s else ""  # a tag reads "No reply yet", never "No Reply Yet" (2026-12-10)
 env.filters["pillcls"] = lambda k: {"rejected": "closed"}.get(k, k)  # a closed application is a neutral fact, not an alarm (red)
 
 

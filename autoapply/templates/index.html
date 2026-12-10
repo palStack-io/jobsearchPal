@@ -55,6 +55,8 @@
   {% else %}<a class="btn primary mk-press" href="{{ nm.href }}"{% if nm.external %} target="_blank" rel="noopener"{% endif %}>{{ nm.cta }}</a>{% endif %}
   {% if nm.key %}<form method="post" action="/nudge/{{ nm.key }}" class="nm-later"><input type="hidden" name="days" value="3">
    <button class="btn ghost sm" name="action" value="snooze" title="Hide for 3 days">Snooze</button><button class="btn ghost sm" name="action" value="done">Done</button></form>{% endif %}
+  {% if nm.person %}<form method="post" action="/outreach/{{ nm.person }}" class="nm-later"><button class="btn ghost sm" name="action" value="sent">I sent it</button><button class="btn ghost sm" name="action" value="not_now" title="Hide for 3 days">Not now</button></form>
+  {% elif nm.job %}<form method="post" action="/decline/{{ nm.job|urlencode }}" class="nm-later"><input type="hidden" name="reason" value="fit"><input type="hidden" name="back" value="/"><button class="btn ghost sm" title="It leaves your list">Not for me</button></form>{% endif %}
  </div>
  {% if nm_row and nm_row.draft %}<details class="nm-draft"><summary>The drafted reply</summary><pre class="draft">{{ nm_row.draft }}</pre>
   <button type="button" class="btn sm" onclick="copyText(this,this.previousElementSibling.textContent)">Copy</button></details>{% endif %}

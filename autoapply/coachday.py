@@ -807,7 +807,7 @@ def page_rows(card_: dict | None) -> tuple[list[dict], list[dict]]:
         aim.append({"kind": "apply", "title": f"{j.get('company', '')} · {j.get('title', '')}",
                     "detail": f"Lead with {p['angle']}." if p.get("angle") else (p.get("why") or ""),
                     "label": "Review", "href": f"/job/{quote(p['id'], safe='')}", "external": False,
-                    "who": j.get("company", ""), "tags": job_tags(j),
+                    "who": j.get("company", ""), "tags": job_tags(j), "job": p["id"],
                     "sub": "apply by hand" if p.get("by_hand") else "ready to review" if j.get("status") == "filled" else ""})
     people: list[dict] = []
     for o in (card_ or {}).get("people") or []:

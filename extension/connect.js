@@ -14,13 +14,18 @@ globalThis.PalConnect = {
   code(text) {
     const t = String(text || "").trim();
     if (t.startsWith("pal1.")) {
-      const c = t.slice(5).replace(/-/g, "+").replace(/_/g, "/");
+      const c = t.slice(5).replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
       const j = JSON.parse(atob(c + "===".slice((c.length + 3) % 4)));
-      if (!j.url || !j.key) throw new Error("bad code");
-      return { key: j.key, url: this.address(j.url) };
+      if (typeof j.url !== "string" || typeof j.key !== "string") throw new Error("bad code");
+      return { key: this.key(j.key), url: this.address(j.url) };
     }
-    const key = t.replace(/\s+/g, "");
-    if (!key) throw new Error("no code");
-    return { key };
+    return { key: this.key(t) };
+  },
+  // The key's own letters only (A-Z, a-z, 0-9, - and _). Spaces are dropped; anything else, like a smart quote
+  // pasted along with it, is refused here: the browser would refuse to send it anyway.
+  key(text) {
+    const k = String(text || "").replace(/\s+/g, "");
+    if (!/^[A-Za-z0-9_-]+$/.test(k)) throw new Error("bad code");
+    return k;
   },
 };

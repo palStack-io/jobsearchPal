@@ -33,7 +33,7 @@ def run(calls):
                        capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     got = json.loads(r.stdout)
-    return [got[f"{n}:{json.dumps(a)}"] for n, a in calls]
+    return [got[f"{n}:{json.dumps(a, ensure_ascii=False, separators=(',', ':'))}"] for n, a in calls]
 
 
 def test_the_address_is_cleaned_to_a_site():
@@ -53,3 +53,11 @@ def test_the_code_loses_its_spaces_and_an_old_one_line_code_still_works():
         .decode().rstrip("=")
     assert run([["code", ["K7f2 9QxM p4L- r_8d"]], ["code", [old]], ["code", ["   "]]]) == [
         {"key": "K7f29QxMp4L-r_8d"}, {"key": "abc-_123", "url": "http://10.0.0.5:8787"}, "ERR"]
+
+
+def test_a_code_with_stray_characters_is_refused_not_sent():
+    """A smart quote or dash pasted with the code would make the browser refuse the request; say so instead."""
+    import base64
+    blank_key = "pal1." + base64.urlsafe_b64encode(json.dumps({"url": "http://h:1", "key": "  "}).encode()).decode()
+    assert run([["code", ["K7f2 9QxM’"]], ["code", ["K7f2—9QxM"]], ["code", [blank_key]],
+                ["code", ["abc_-XYZ 019"]]]) == ["ERR", "ERR", "ERR", {"key": "abc_-XYZ019"}]

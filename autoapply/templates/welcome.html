@@ -97,12 +97,12 @@
  <section class="wl-card wl-done">
   <h1>{{ "Almost there" if left else "You're set" }}</h1>
   {% if plan_rows %}<div class="wl-plan"><h2>First on your list</h2><ol>{% for t in plan_rows %}<li><span class="wl-when">{{ t.when }}</span><span>{{ t.title }}</span></li>{% endfor %}</ol>
-   <p class="wl-hint">Every step from your plan is on the dashboard's to-do list, with its date and the rule behind it.</p></div>{% endif %}
+   <p class="wl-hint">Every step from your plan is on Today's to-do list, with its date and the rule behind it.</p></div>{% endif %}
   {% if left %}<p class="wl-lead">{{ "One thing is" if left|length == 1 else (left|length ~ " things are") }} still missing before jobsearchPal can prepare applications: {{ left|map('replace', 'agent', 'connecting your AI')|map('replace', 'interests', 'job titles')|map('replace', 'profile', 'your name and email')|join(', ') }}. <a href="/welcome?step={{ {'resume': 1, 'profile': 2, 'interests': 3, 'agent': 4}[left[0]] }}">Finish it</a></p>
   {% else %}<p class="wl-lead">Every weekday at 6:30 in the morning, jobsearchPal finds new roles, prepares the best fits and leaves them for you to send. Nothing is ever submitted without you. Want to see it work now?</p>{% endif %}
   <div class="wl-acts">
    <form method="post" action="/run"><button class="btn {{ 'primary' if not left }}" {{ 'disabled' if left }}>Run it now</button></form>
-   <a class="btn {{ 'primary' if left else 'ghost' }}" href="/">Go to the dashboard</a></div>
+   <a class="btn {{ 'primary' if left else 'ghost' }}" href="/">Go to Today</a></div>
   <p class="wl-hint">Everything you set here, and much more (job sources, how your letters sound, resume looks), is under Settings.</p>
  </section>
  {% endif %}

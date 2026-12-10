@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Leads{% endblock %}
+{% block title %}{{ 'Applied' if view == 'applied' else 'Roles' }}{% endblock %}
 {% block body %}{% from "macros.html" import applied_btn %}
-<div class="ph ph-leads"><div><h1>Leads</h1>
+<div class="ph ph-leads"><div><h1>{{ 'Applied' if view == 'applied' else 'Roles' }}</h1>
  <div class="sub">{% if view == 'board' %}The roles you starred, worked one step at a time. A handful in play is plenty.
   {% elif view == 'applied' %}Everything you've sent, newest first. Many companies never write back; it isn't about you.
   {% else %}Roles from your job-alert emails, best fit first. Star the ones that feel right and they go on your board; you don't have to look at all of them.{% endif %}</div>

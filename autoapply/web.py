@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
-from . import sendtopal, stats
+from . import motion, sendtopal, stats
 from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
@@ -39,6 +39,8 @@ def _planner_checked() -> str:
 
 env.globals["planner_checked"] = _planner_checked()
 env.globals["nopad"] = nopad
+env.globals["kit_version"] = motion.KIT_VERSION
+env.globals["motion_vars"] = motion.css_vars()  # palstack-motion-kit tokens as --mk-* (motion.py)
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company
 # "confirmed" (the stored kind) read as a confirmed interview; it only means the application was received.

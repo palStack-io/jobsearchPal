@@ -50,7 +50,7 @@ link. Other roles at a company you applied to come back after 90 days (`reapply_
 anything you send outside the tool with **Log one you sent elsewhere**. **Download CSV** gives you a spreadsheet
 copy whenever you want one.
 
-**A reply was filed wrong.** Change it on the Emails page. Your choice is kept through later syncs and
+**A reply was filed wrong.** Change it in your Inbox. Your choice is kept through later syncs and
 `sync-email --rebuild`.
 
 **What does "Coach checks in" send, and who sees how I felt?** One push an evening (and a morning one only if there's

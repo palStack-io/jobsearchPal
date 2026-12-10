@@ -92,3 +92,17 @@ OFF_DETAIL = ("In your own copy this would run the agent, open a job site, read 
 def off_json() -> dict:
     """For the dashboard's in-page posts (X-In-Page), which show title and detail in a dialog."""
     return {"title": OFF_TITLE, "detail": OFF_DETAIL}
+
+
+# Ask's paste-a-link (2026-12-10): the demo never fetches a page, so these two fictional postings answer instead.
+SAMPLE_LINKS = {
+    "https://boards.greenhouse.io/gridpoint/jobs/7012": {
+        "company": "Gridpoint", "title": "Senior Analytics Engineer", "location": "Boston, MA", "work_setting": "hybrid",
+        "pay": "$165K–$190K", "url": "https://boards.greenhouse.io/gridpoint/jobs/7012",
+        "description": "Gridpoint builds forecasting tools for regional power grids. You'll own our dbt project and "
+                       "Snowflake models, partner with the forecasting team and mentor two analysts."},
+    "https://kestrel.wd1.myworkdayjobs.com/en-US/Careers/job/Remote-US/Data-Engineer_R-2291": {
+        "company": "Kestrel", "title": "Data Engineer", "location": "Remote (US)", "work_setting": "remote",
+        "pay": "", "url": "https://kestrel.wd1.myworkdayjobs.com/en-US/Careers/job/Remote-US/Data-Engineer_R-2291",
+        "description": ""},
+}

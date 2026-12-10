@@ -289,7 +289,7 @@ html.motion-in .meter>span{transform-origin:0 50%;animation:bar-grow .9s var(--e
 @media (max-width:640px){.hbars .row{grid-template-columns:minmax(0,110px) minmax(0,1fr) 36px}}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size: 14px;font-weight: 500;padding:6px 10px;border-radius:8px;opacity:0;transition:opacity .1s var(--ease-out);z-index:9;max-width:260px}
 .demo-note{margin:0 0 18px;padding:10px 14px;border-radius:10px;background:#fdf3d8;color:#4a3b12;font-size:14px;line-height:1.5}.demo-note a{color:inherit;font-weight:600}
-</style>{% if not focused %}<link rel="stylesheet" href="/static/ask.css?v={{ app_version|default('') }}">{% endif %}
+</style>{% if not focused %}<link rel="stylesheet" href="/static/ask.css?v={{ (stamp or {}).get('ask.css', app_version|default('')) }}">{% endif %}
 </head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol></svg>
 {% from "_palstack.html" import palstack_mark, credit, credit_css %}{% import "_nav.html" as navm %}{{ credit_css() }}{% set nav = nav|default('') %}
 <div class="app{% if focused %} focused{% endif %}">
@@ -526,5 +526,5 @@ seg.forEach(b=>{b.setAttribute("aria-pressed",b.dataset.t===cur);b.onclick=()=>{
 </script>{% if guide_kit is defined %}{% include "_guide.html" %}{% endif %}
 <script src="/static/count.js?v={{ app_version|default('') }}" defer></script>
 {% if not focused %}<button type="button" class="askd-launch" id="askd-launch" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Ask<kbd>Ctrl K</kbd></button>
-<script src="/static/ask.js?v={{ app_version|default('') }}" defer></script>{% endif %}
+<script src="/static/ask.js?v={{ (stamp or {}).get('ask.js', app_version|default('')) }}" defer></script>{% endif %}
 </body></html>

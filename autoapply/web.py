@@ -72,6 +72,17 @@ def page(name: str, **ctx) -> HTMLResponse:
     return HTMLResponse(env.get_template(name).render(**ctx))
 
 
+STAMPS: dict = {}
+
+
+def _file_stamp(*names: str) -> dict:
+    """A short hash of each static file, for its ?v=: static files are cached for a year, so a file that changes
+    within one app version (Ask, 2026-12-10) needs its own address or browsers keep the old one."""
+    import hashlib
+    root = Path(__file__).parent / "static"
+    return {n: hashlib.sha256((root / n).read_bytes()).hexdigest()[:10] for n in names}
+
+
 def _app_version() -> str:
     from importlib.metadata import PackageNotFoundError, version
     try:
@@ -262,6 +273,7 @@ def make_app(settings, db: DB) -> FastAPI:
         return _signed_in(nxt, account)
 
     static_root = os.path.realpath(Path(__file__).parent / "static")
+    STAMPS.update(_file_stamp("ask.js", "ask.css"))
 
     @app.get("/static/motion-vars.css")
     def motion_vars_css():
@@ -357,7 +369,7 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           setup_left=len(setup.status(settings, os.environ)["left"]),
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
-                                                          app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
+                                                          app_version=_app_version(), stamp=STAMPS, guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
                                                           guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html",
                                                           place=places.current(ctx.get("nav", ""), ctx.get("view", "")),
                                                           places=places.PLACES,

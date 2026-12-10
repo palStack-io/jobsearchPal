@@ -121,3 +121,15 @@ def test_posting_text_sent_on_purpose_is_read_whatever_its_length(tmp_path):  # 
     text = "Hooli\nData Lead\nRemote\nOwn dbt."
     r = client(s, db).post("/ask", data={"q": text, "posting": "1", "url": "https://www.linkedin.com/jobs/view/9"}).json()
     assert "link" in r and r["link"]["fields"]["url"] == "https://www.linkedin.com/jobs/view/9"
+
+
+def test_ask_files_are_addressed_by_their_contents(tmp_path):  # a year-long cache must never keep an old Ask
+    import hashlib
+    from pathlib import Path
+    import autoapply
+    s, db, _ = make(tmp_path)
+    t = client(s, db).get("/").text
+    static = Path(autoapply.__file__).parent / "static"
+    for name in ("ask.js", "ask.css"):
+        h = hashlib.sha256((static / name).read_bytes()).hexdigest()[:10]
+        assert f"/static/{name}?v={h}" in t, name

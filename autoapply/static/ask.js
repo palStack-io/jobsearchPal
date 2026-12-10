@@ -147,8 +147,7 @@
     if (f) return showProgress(f);
     const chips = el("ul", "askd-chips");
     SUGGEST.forEach(s => { const li = el("li"); li.append(chip(s)); chips.append(li); });
-    const who = el("li"), b = chip("Who do I know at…");
-    b.onclick = () => { q.value = "Who do I know at "; q.focus(); };
+    const who = el("li"), b = chip("Who do I know at?");
     who.append(b);
     chips.append(who);
     show(el("p", "askd-intro", "Ask about your search, or paste a job link to get the application ready."), chips);
@@ -156,7 +155,8 @@
   function chip(text) {
     const b = el("button", "askd-chip", text);
     b.type = "button";
-    b.onclick = () => { q.value = text; ask(text); };
+    // "Who do I know at?" needs a company: put the words in the box to finish, rather than asking it bare
+    b.onclick = /\bat\??$/i.test(text) ? () => { q.value = text.replace(/\?$/, "") + " "; q.focus(); } : () => { q.value = text; ask(text); };
     return b;
   }
 

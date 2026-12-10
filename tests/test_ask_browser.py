@@ -111,3 +111,10 @@ def test_reduced_motion_fades_without_moving(live, browser):
     page.click("#askd-launch")
     page.wait_for_selector("#askd.open")
     assert page.evaluate("getComputedStyle(document.querySelector('#askd')).transform") in ("none", "")
+
+
+def test_the_who_do_i_know_chip_waits_for_a_company(live, browser):
+    page = _open(live, browser)
+    page.click("#askd-launch")
+    page.click("#askd .askd-chip >> text=Who do I know at?")
+    assert page.input_value("#askd-q") == "Who do I know at " and page.locator("#askd .askd-v").count() == 0

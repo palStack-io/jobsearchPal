@@ -26,7 +26,7 @@
 .askd-x:hover{background:var(--surface-2)}.askd-x svg{width:18px;height:18px}
 .askd-form{display:flex;gap:8px;align-items:flex-end;margin:12px 20px 0;padding:6px 6px 6px 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-2)}
 .askd-form:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.askd-form textarea{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;resize:none;outline:0;padding:6px 0;max-height:140px;min-height:24px}
+#askd .askd-form textarea,#askd .askd-form textarea:focus{flex:1;border:0;border-radius:0;box-shadow:none;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;resize:none;outline:0;padding:6px 0;max-height:140px;min-height:24px}
 .askd-send{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink,var(--ink));cursor:pointer}
 .askd-send svg{width:16px;height:16px}
 .askd-body{flex:1;overflow:auto;padding:18px 20px 12px;overscroll-behavior:contain}
@@ -78,7 +78,7 @@
 @keyframes askd-spin{to{transform:rotate(360deg)}}
 .askd-bar{height:6px;border-radius:999px;background:var(--track,var(--line));overflow:hidden;margin:0 0 14px}
 .askd-bar span{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);transition:transform 420ms var(--ask-out)}
-.askd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.askd-acts{display:grid;gap:6px}.askd-acts .btn{width:100%}
 .askd-ready{border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:0 0 14px;animation:askd-halo 900ms var(--ask-out) 1}
 .askd-ready h3{margin:0 0 4px;font-size:18px}.askd-ready p{margin:0 0 10px;font-size:14px;color:var(--ink-2)}
 @keyframes askd-halo{from{box-shadow:0 0 0 0 var(--accent-soft)}40%{box-shadow:0 0 0 8px var(--accent-soft)}to{box-shadow:0 0 0 0 transparent}}

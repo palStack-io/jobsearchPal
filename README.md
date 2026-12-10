@@ -50,11 +50,12 @@ and writes an interview prep pack when an interview comes in.
 jobsearchPal is part of [palStack.io](https://palstack.io), a family of privacy-first tools built to make everyday
 life a little easier. Like the other pals, it runs on your own computer: no tracking, no ads, nothing sold.
 
-**Today** is one page for the whole morning: the greeting with this week's numbers, then your coach's plan for the
-day in order (the roles worth your time and what each letter should lead with, people who could help, the note drafted
-and sent by you), what's ready to submit, your strategy and search rules, this week's plan, replies and To do. Under
-them, **What your search is telling us** (where replies come from and how long they take, counted from your own record)
-and **Support for you** (your benefits week, wins so far, people to talk to, and a pause for the coach).
+**Today** leads with one thing: your next move, chosen in order from someone who wrote back, a role filled in and
+waiting for your Submit, claim day, then your coach's first step. Under it, four tiles (Ready to submit, New roles,
+This week, Notes for you), then your coach's plan for the day in order, what's ready to submit, your strategy, this
+week's plan, replies and To do, **What your search is telling us** (where replies come from and how long they take,
+counted from your own record) and **Support for you** (your benefits week, wins so far, people to talk to, and a pause
+for the coach). The same five places sit on the desktop rail and the phone bar: Today, Roles, Applied, Progress, Inbox.
 
 <p align="center"><img src="docs/dashboard.png" alt="Today" width="900"></p>
 
@@ -126,8 +127,8 @@ How it's built, and what's checked on each change: [The desktop app](docs/deskto
   says when you know someone at that company, with an ask in the evening plan. With no one known, a role offers
   searches for the hiring manager and a way to add who you found. Nothing logs in to LinkedIn; the file stays on your
   computer.
-- **Send to Pal from any job site.** A Chrome button (Leads > + Add job > Send from your browser) sends the job you're looking at
-  on LinkedIn, Indeed, Glassdoor, Wellfound, Dice or any careers page, or every job on a search page, to your Leads,
+- **Send to Pal from any job site.** A Chrome button (Roles > + Add job > Send from your browser) sends the job you're looking at
+  on LinkedIn, Indeed, Glassdoor, Wellfound, Dice or any careers page, or every job on a search page, to your Roles,
   starred, with when it was posted and how many applied when the page shows it. It reads only the page you press it on,
   in your own browser; nothing browses or signs in to a job site for you.
 - **A board for the roles you pick.** Star a lead and it lands on your board: Shortlist, Research, Reach out,

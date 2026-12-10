@@ -53,6 +53,9 @@ suggests", never "science proves", and copy never quotes a research figure.
 | Celebration, interview | "{Company} wants to talk. You got their attention. A prep pack with likely questions and your best stories is on its way." |
 | Celebration, offer | "An offer from {Company}. You did this. Every application, every follow-up and every hard morning led here. Take a breath before you decide." |
 | After Submit | "Sent. That's one more door you knocked on." |
+| Next move, an interview or offer | "Answer {who} about an interview." / "Good news first: {who} wrote back. Open the email and answer from your own inbox." |
+| Next move, ready to submit | "{Role} is filled in and waiting for you. Nothing is sent until you press Submit." |
+| Next move, nothing waiting | "Look at new roles. Start with the best few. The rest can wait." |
 | Logged by hand | "Added {role} at {Company}. That's one more door you knocked on. It counts toward your week, and the daily run won't offer that role again." |
 | First application | "Your first application is out. Starting is often the hardest part, and you've started." |
 | Milestone (10, 25, 50...) | "{n} applications sent. Each one took reading, tailoring and deciding. That's {n} doors you knocked on." |

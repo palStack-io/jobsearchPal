@@ -158,7 +158,9 @@ def test_getting_started_list_on_today(live, browser):
     page.reload()
     page.wait_for_timeout(1000)
     assert page.locator("#getting-started .pg-checklist").count() == 0
-    assert page.locator(".setup-notice").is_visible()  # hidden list: the notice is back
+    # Hidden list: the notice is back, in Notes for you (redesign 2026-12-09: Today's top keeps one next move).
+    page.click('[data-open="notes"]')
+    assert page.locator("#notes .setup-notice").is_visible()
 
 
 @pytest.mark.parametrize("step, how, title, n", [("4", "chatgpt", "Connect ChatGPT", 5), ("4", "claude", "Connect Claude", 5),

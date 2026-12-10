@@ -195,3 +195,19 @@ def test_rotation_never_breaks_house_rules(db):
     for d in (10, 11):  # both rotations, while the rejection is still news
         g = _greet(db, datetime(2026, 11, d, 8, 0))
         assert "stone" in g["line"].lower() and "Acme" in g["line"] and "{" not in g["line"]
+
+
+def test_greeting_names_the_news_today_leads_with(db):
+    """Redesign 2026-12-09: Today's next move answers the same interview or offer the greeting announces."""
+    assert _greet(db)["news"] is None
+    _ev(db, "r1", "rejected", "2026-11-09 16:00")
+    assert _greet(db)["news"] is None  # a no is not a move
+    _ev(db, "i1", "interview", "2026-11-09 18:00")
+    n = _greet(db)["news"]
+    assert (n["kind"], n["who"]) == ("interview", "Acme")
+
+
+def test_news_carries_the_reply_key_so_it_can_be_put_away(db):
+    from autoapply import nudges
+    _ev(db, "i1", "interview", "2026-11-09 18:00")
+    assert _greet(db)["news"]["key"] == nudges._key("reply", "i1")

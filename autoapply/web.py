@@ -11,14 +11,14 @@ import time
 import zipfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
-from . import sendtopal, stats
+from . import motion, places, sendtopal, stats
 from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
@@ -39,6 +39,7 @@ def _planner_checked() -> str:
 
 env.globals["planner_checked"] = _planner_checked()
 env.globals["nopad"] = nopad
+env.globals["kit_version"] = motion.KIT_VERSION
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company
 # "confirmed" (the stored kind) read as a confirmed interview; it only means the application was received.
@@ -262,6 +263,13 @@ def make_app(settings, db: DB) -> FastAPI:
 
     static_root = os.path.realpath(Path(__file__).parent / "static")
 
+    @app.get("/static/motion-vars.css")
+    def motion_vars_css():
+        """palstack-motion-kit's tokens as --mk-* variables (motion.py). The same on every page, so one cached file
+        (the ?v= kit version changes the address when the kit does) instead of a kilobyte inline on each page."""
+        return Response(":root{" + motion.css_vars() + "}", media_type="text/css",
+                        headers={"cache-control": "public, max-age=31536000, immutable"})
+
     @app.get("/static/{name:path}")
     def static_file(name: str):
         """Files shipped with the app (the Figtree font). Nothing outside autoapply/static is served."""
@@ -337,6 +345,11 @@ def make_app(settings, db: DB) -> FastAPI:
         except Exception:  # a missing figure must never break a page; the line just does not show
             return None
 
+    # Focused screens (redesign, 2026-12-09): welcome and the check-in pages open without the rail or the tab bar, with
+    # one way back to Today. Decided here by template, so no route can forget it.
+    focused_pages = {"welcome.html", "situation.html", "situation_questions.html", "situation_confirm.html",
+                     "think.html", "reflect.html", "tomorrow.html"}
+
     def page(name: str, **ctx) -> HTMLResponse:  # noqa: F811  every page shows the waiting-email badge
         from . import setup
         from . import demo
@@ -345,7 +358,11 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
                                                           app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
-                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html", **ctx))
+                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html",
+                                                          place=places.current(ctx.get("nav", ""), ctx.get("view", "")),
+                                                          places=places.PLACES,
+                                                          me_initial=str((settings.profile or {}).get("first_name") or "")[:1].upper(),
+                                                          focused=ctx.pop("focused", name in focused_pages), **ctx))
 
     def _guide_page(name: str, ctx: dict) -> str:
         """Which page's guide (tour, tips) this is: first-run guidance, 2026-12-02."""
@@ -424,7 +441,20 @@ def make_app(settings, db: DB) -> FastAPI:
         pr = _prefs().data
         support = {"dua": dayplan.dua_strip(db, settings, now.date()),
                    "paused_until": pr.get("coach_paused_until") if safety.paused(pr, now.date()) else ""}
-        resp = page("index.html", checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        # The one next move (redesign, 2026-12-09), from what this page already computed (today.py).
+        from . import today as _today
+        aim, reach = coachday.page_rows(coach_card)
+        plan_rows = [{"title": ("Apply to " if r["kind"] == "apply" else "Reach out to ") + r["title"],
+                      "why": r.get("detail") or "", "cta": r.get("label") or "Open", "href": r.get("href") or "",
+                      "external": bool(r.get("external"))}
+                     for r in [*aim, *reach]]
+        nm = _today.next_move(todo=todo, ready=[j for j in s["ready"] if j.get("status") == "filled"], plan=plan_rows,
+                              news=(greet.get("news") if greet.get("news") and _today.still_open(
+                                  greet["news"]["key"], db.nudge_states(), now.strftime("%Y-%m-%d %H:%M")) else None))
+        nm_row = next((n for n in todo if nm.key and n.get("key") == nm.key), None)
+        if nm_row:  # the next move is that To do row: say it once, in the card, which carries the row's actions
+            todo = [n for n in todo if n is not nm_row]
+        resp = page("index.html", next_move=nm, nm_row=nm_row, checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan_popup=plan_popup, **coach_ctx,
                     insights=insights.cards(db, now.date(), floor=work_search(settings)[1]), support=support,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),
@@ -1190,7 +1220,7 @@ def make_app(settings, db: DB) -> FastAPI:
         setup.add_title(settings, title)
         return RedirectResponse(_auth.safe_next(back), status_code=303)
 
-    @app.get("/leads")
+    @app.get("/roles")
     def leads_page(show: str = "open", more: int = 0, view: str = "inbox", card: str = "", moved: str = "", done: str = "",
                    msg: str = "", log: str = "", hours: int = 0):
         """Leads has three views (11/18): Inbox (every lead, as before), Board (the roles you starred, worked step by
@@ -1314,6 +1344,25 @@ def make_app(settings, db: DB) -> FastAPI:
         msg = (f"Sent. Added {j['title']} at {j['company']} to Applied. That's one more door you knocked on, and it counts "
                "toward your week.") if done["status"] != "already" else f"{j['title']} at {j['company']} was already in Applied."
         return RedirectResponse(f"/leads?view=board&done={quote(msg)}", status_code=303)
+
+    @app.get("/applied")
+    def applied_page(show: str = "open", more: int = 0, done: str = "", msg: str = "", log: str = "", hours: int = 0):
+        """Applied (redesign, 2026-12-09): every application sent, one of the five places."""
+        return leads_page(show=show, more=more, view="applied", done=done, msg=msg, log=log, hours=hours)
+
+    # The old addresses (before the five places, 2026-12-09) answer with a 303 to the new ones, query kept, so bookmarks
+    # and every redirect that still names them land in the right place. POST routes keep their paths.
+    def _moved(new_path: str):
+        def go(request: Request):
+            items = list(request.query_params.multi_items())
+            target = new_path
+            if new_path == "/roles" and ("view", "applied") in items:
+                target, items = "/applied", [i for i in items if i != ("view", "applied")]
+            return RedirectResponse(target + (f"?{urlencode(items)}" if items else ""), status_code=303)
+        return go
+
+    for _old, _new in (("/leads", "/roles"), ("/stats", "/progress"), ("/skills", "/progress/skills"), ("/emails", "/inbox")):
+        app.add_api_route(_old, _moved(_new), methods=["GET"], include_in_schema=False)
 
     @app.post("/leads/apply")
     def lead_apply(key: str = Form(...)):
@@ -1466,14 +1515,14 @@ def make_app(settings, db: DB) -> FastAPI:
             board.remove(db, key)
         return RedirectResponse(f"/leads?show={show}#leads", status_code=303)
 
-    @app.get("/stats")
+    @app.get("/progress")
     def stats_page(tab: str = "overview"):
         from . import next_steps
         d = stats.detail(db, floor=work_search(settings)[1])
         return page("stats.html", s=d, head=stats.headline(d), nav="stats", plan_progress=next_steps.progress(db, date.today()),
                     tab=tab if tab in ("overview", "pipeline", "sources", "work") else "overview")
 
-    @app.get("/skills")
+    @app.get("/progress/skills")
     def skills_page():
         from . import learn
         from . import coach
@@ -1799,7 +1848,7 @@ def make_app(settings, db: DB) -> FastAPI:
             db.log_run("sync-email", False, str(e))
         return RedirectResponse("/emails" if db.pending_events() else "/", status_code=303)
 
-    @app.get("/emails")
+    @app.get("/inbox")
     def emails(show: str = ""):
         from . import classify
         every = [e for e in db.events(all=True) if e["kind"] != "applied"]

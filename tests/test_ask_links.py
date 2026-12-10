@@ -120,3 +120,20 @@ def test_a_run_that_ends_prepped_counts_as_ready(tmp_path):  # review: apply mod
     db.update("wd:c:3", status="prepped")
     st = links.progress(db, s, k, running=False, by_hand=False)
     assert st["done"] and st["cta"] == "Open your kit"
+
+
+def test_only_jobvite_itself_counts_as_its_account_site():
+    from autoapply.ask.links import _site
+    assert _site("https://jobs.jobvite.com/acme/job/oX1/apply")[1] is True
+    assert _site("https://notjobvite.com/acme/apply")[1] is False
+
+
+def test_a_long_run_of_links_is_answered_quickly():
+    import time
+    from autoapply.ask import links
+    t = "http://" * 20000 + " x"
+    start = time.monotonic()
+    links._looks_like_broken_link(t)
+    assert time.monotonic() - start < 0.5
+    assert links._looks_like_broken_link("https://example") is True
+    assert links._looks_like_broken_link("https://example.com/jobs and more") is False

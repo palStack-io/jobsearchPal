@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 from .. import demo, leads, paste, people
 from ..oneshot import ACCOUNT_HOSTS, FORM_ATS
@@ -121,3 +121,25 @@ def read(db, settings, text: str, fetchers: dict | None = None, now: datetime | 
     return {"mode": mode, "fields": f, "site": site, "by_hand": by_hand, "applied": applied, "fit": fit, "know": know,
             "plan": [] if applied else plan(by_hand, site), "note": note,
             "key": leads.key(f["company"], f["title"]) if f["company"] and f["title"] else ""}
+
+
+def progress(db, settings, key: str, running: bool, by_hand: bool) -> dict:
+    """Where "Get it ready" has got to, from evidence only: the lead, its posting, the files, the job's status. The
+    first step not done shows as running while a run is going; nothing is guessed from time."""
+    from ..oneshot import slug_for
+    lead = leads.get(db, key) or {}
+    job = db.get(lead["job_id"]) if lead.get("job_id") else None
+    folder = settings.data_dir / "applications" / slug_for(lead.get("company") or "")
+    names = [p.name.lower() for p in folder.iterdir()] if folder.is_dir() else []
+    status = (job or {}).get("status") or ""
+    end = ("prepped", "filled", "submitted") if by_hand else ("filled", "submitted")
+    done = [bool(lead), bool(job), any("resume" in n for n in names), any("cover letter" in n for n in names),
+            status in end]
+    titles = ["Saved to Roles", "Found the posting", "Resume tailored", "Cover letter written",
+              "Answers drafted" if by_hand else "Form filled"]
+    first_open = next((i for i, d in enumerate(done) if not d), None)
+    steps = [{"t": t, "state": "done" if d else ("running" if running and i == first_open else "waiting")}
+             for i, (t, d) in enumerate(zip(titles, done))]
+    href = "/job/" + quote(str(job["id"]), safe="") if job else ("/lead/" + quote(key, safe="") if lead else "")
+    return {"steps": steps, "done": done[-1], "running": running, "href": href,
+            "cta": ("Open your kit" if by_hand else "Review and submit") if done[-1] else "Open the role"}

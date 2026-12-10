@@ -21,6 +21,7 @@ ALLOWED_POSTS = re.compile(
     r"|titles/add|leads|leads/add|leads/paste|lead/.+/description|skills/mark|emails/.+|dua/claim|dua/task|job/.+"
     r"|board/(?:add|remove|move|step|save|applied)|skills/plan|skills/plan/start"  # the board is data; the plan is a sample here
     r"|situation/(?:start|answers|confirm)"  # Your situation (2026-11-24): config and to-dos in the demo's own throwaway data
+    r"|ask|ask/link/save"  # Ask (2026-12-10): answers and saving a sample role; Get it ready stays off
     r"|api/guide)$"  # first-run guidance (2026-12-02): the route answers without saving in the demo
 )
 # Job page actions that only change the database; "refill" and "submit" open a real browser on a real site.

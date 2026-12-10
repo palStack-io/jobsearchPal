@@ -1494,6 +1494,49 @@ def make_app(settings, db: DB) -> FastAPI:
                 db.log_run("run-now", True, f"{'prep only' if mode == 'prep' else 'auto apply'}: {key}")
         return RedirectResponse(f"/lead/{quote(key, safe='')}", status_code=303)
 
+    # Ask (redesign step 5, 2026-12-10): questions and pasted links, answered with no AI (autoapply/ask/).
+    @app.post("/ask")
+    def ask(q: str = Form("")):
+        from .ask import engine, links
+        if links.looks_like_posting(q):
+            return JSONResponse({"q": q.strip()[:300], "link": links.read(db, settings, q)})
+        return JSONResponse(engine.answer(db, settings, q))
+
+    @app.post("/ask/link/save")
+    def ask_link_save(company: str = Form(""), title: str = Form(""), location: str = Form(""),
+                      work_setting: str = Form(""), pay: str = Form(""), url: str = Form(""), description: str = Form("")):
+        from . import leads
+        try:
+            r = leads.add_pasted(db, settings, {"company": company, "title": title, "location": location,
+                                                "work_setting": work_setting, "pay": pay, "url": url,
+                                                "description": description}, source="pasted")
+        except ValueError as e:
+            return JSONResponse({"result": "error", "why": str(e)}, status_code=400)
+        if r["result"] != "applied":
+            leads.set_status(db, r["key"], "starred")
+        return JSONResponse({**r, "href": f"/lead/{quote(r['key'], safe='')}"})
+
+    @app.post("/ask/link/run")
+    def ask_link_run(key: str = Form(...), mode: str = Form("apply")):
+        """Get it ready: the same one-role run as the role page's buttons. Uses credits; never submits."""
+        from . import demo, leads
+        _lead_or_404(key)
+        if demo.ON:
+            return JSONResponse({"started": False, "why": "demo"})
+        if run_state():
+            return JSONResponse({"started": False, "why": "busy"})
+        leads.set_status(db, key, "starred")
+        extra = {"AUTOAPPLY_PREP_ONLY": "1"} if mode == "prep" else {}
+        started = start_run(AUTOAPPLY_LEAD=key, AUTOAPPLY_PICKS="1", **extra)
+        if started:
+            db.log_run("run-now", True, f"ask: {'prep only' if mode == 'prep' else 'auto apply'}: {key}")
+        return JSONResponse({"started": bool(started), "why": "" if started else "busy"})
+
+    @app.get("/ask/link/status")
+    def ask_link_status(key: str, mode: str = "apply"):
+        from .ask import links
+        return JSONResponse(links.progress(db, settings, key, bool(run_state()), mode == "prep"))
+
     @app.post("/lead/{key:path}/description")
     def lead_description(key: str, text: str = Form("")):
         from . import leads, paste

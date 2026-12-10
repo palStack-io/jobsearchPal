@@ -11,7 +11,7 @@ import time
 import zipfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -1192,7 +1192,7 @@ def make_app(settings, db: DB) -> FastAPI:
         setup.add_title(settings, title)
         return RedirectResponse(_auth.safe_next(back), status_code=303)
 
-    @app.get("/leads")
+    @app.get("/roles")
     def leads_page(show: str = "open", more: int = 0, view: str = "inbox", card: str = "", moved: str = "", done: str = "",
                    msg: str = "", log: str = "", hours: int = 0):
         """Leads has three views (11/18): Inbox (every lead, as before), Board (the roles you starred, worked step by
@@ -1316,6 +1316,25 @@ def make_app(settings, db: DB) -> FastAPI:
         msg = (f"Sent. Added {j['title']} at {j['company']} to Applied. That's one more door you knocked on, and it counts "
                "toward your week.") if done["status"] != "already" else f"{j['title']} at {j['company']} was already in Applied."
         return RedirectResponse(f"/leads?view=board&done={quote(msg)}", status_code=303)
+
+    @app.get("/applied")
+    def applied_page(show: str = "open", more: int = 0, done: str = "", msg: str = "", log: str = "", hours: int = 0):
+        """Applied (redesign, 2026-12-09): every application sent, one of the five places."""
+        return leads_page(show=show, more=more, view="applied", done=done, msg=msg, log=log, hours=hours)
+
+    # The old addresses (before the five places, 2026-12-09) answer with a 303 to the new ones, query kept, so bookmarks
+    # and every redirect that still names them land in the right place. POST routes keep their paths.
+    def _moved(new_path: str):
+        def go(request: Request):
+            items = list(request.query_params.multi_items())
+            target = new_path
+            if new_path == "/roles" and ("view", "applied") in items:
+                target, items = "/applied", [i for i in items if i != ("view", "applied")]
+            return RedirectResponse(target + (f"?{urlencode(items)}" if items else ""), status_code=303)
+        return go
+
+    for _old, _new in (("/leads", "/roles"), ("/stats", "/progress"), ("/skills", "/progress/skills"), ("/emails", "/inbox")):
+        app.add_api_route(_old, _moved(_new), methods=["GET"], include_in_schema=False)
 
     @app.post("/leads/apply")
     def lead_apply(key: str = Form(...)):
@@ -1468,14 +1487,14 @@ def make_app(settings, db: DB) -> FastAPI:
             board.remove(db, key)
         return RedirectResponse(f"/leads?show={show}#leads", status_code=303)
 
-    @app.get("/stats")
+    @app.get("/progress")
     def stats_page(tab: str = "overview"):
         from . import next_steps
         d = stats.detail(db, floor=work_search(settings)[1])
         return page("stats.html", s=d, head=stats.headline(d), nav="stats", plan_progress=next_steps.progress(db, date.today()),
                     tab=tab if tab in ("overview", "pipeline", "sources", "work") else "overview")
 
-    @app.get("/skills")
+    @app.get("/progress/skills")
     def skills_page():
         from . import learn
         from . import coach
@@ -1801,7 +1820,7 @@ def make_app(settings, db: DB) -> FastAPI:
             db.log_run("sync-email", False, str(e))
         return RedirectResponse("/emails" if db.pending_events() else "/", status_code=303)
 
-    @app.get("/emails")
+    @app.get("/inbox")
     def emails(show: str = ""):
         from . import classify
         every = [e for e in db.events(all=True) if e["kind"] != "applied"]

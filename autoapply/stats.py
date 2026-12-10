@@ -166,6 +166,26 @@ PLATFORMS = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "wo
 REPLY_BUCKETS = [("Same week", 0, 7), ("1-2 weeks", 8, 14), ("2-4 weeks", 15, 30), ("Over a month", 31, 10**6)]
 
 
+FLOW_NAMES = {"sent": "Sent", "heard": "Heard back", "none": "No reply yet", "wait": "Waiting",
+              "intv": "Interview", "closed": "Closed", "offer": "Offer", "talk": "Still talking"}
+FLOW_COLS = [["sent"], ["heard", "none", "wait"], ["intv", "closed"], ["offer", "talk"]]
+
+
+def flow(applied: list[dict]) -> dict:
+    """Where the applications went, for the Progress Sankey: sent, then heard back (a person answered), no reply in
+    30 days, or still waiting (a confirmation email counts as waiting: no one has read it yet); of those heard back,
+    an interview or closed; of the interviews, an offer or still talking. Steps with nothing in them are left out."""
+    st = Counter(j["state"] for j in applied)
+    iv, offer, closed = st["interview"], st["offer"], st["rejected"]
+    links = [("sent", "heard", iv + offer + closed), ("sent", "none", st["no reply"]), ("sent", "wait", st["waiting"] + st["confirmed"]),
+             ("heard", "intv", iv + offer), ("heard", "closed", closed), ("intv", "offer", offer), ("intv", "talk", iv)]
+    links = [l for l in links if l[2]]
+    said = f"{len(applied)} sent: {iv + offer + closed} heard back, {st['no reply']} no reply yet, {st['waiting'] + st['confirmed']} waiting"
+    if iv + offer:
+        said += f"; {iv + offer} interview{'s' if iv + offer != 1 else ''}, {offer} offer{'s' if offer != 1 else ''}"
+    return {"cols": FLOW_COLS, "links": links, "names": FLOW_NAMES, "said": said + "."}
+
+
 def detail(db: DB, today: date | None = None, floor: int = 3, weeks: int = 26) -> dict:
     """Everything the Stats page shows: trends, conversion, platforms, reply times, pipeline health."""
     today = today or date.today()
@@ -233,6 +253,7 @@ def detail(db: DB, today: date | None = None, floor: int = 3, weeks: int = 26) -
             "median_wait": median_wait,
             "interview_rate": round(100 * base["interviews"] / base["applied"]) if base["applied"] else 0,
             "weeks_met": met, "weeks_active": len(active), "streak": streak,
+            "flow": flow(applied),
             "states": [({"confirmed": "Received", "rejected": "Closed", "no reply": "No reply yet"}.get(k, k.capitalize()), states.get(k, 0)) for k in ("waiting", "confirmed", "interview", "offer", "rejected", "no reply")],
             "skip_reasons": skipped.most_common(6),
             "found_total": sum(found_wk.values()),

@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
-from . import motion, places, sendtopal, stats
+from . import motion, places, sankey, sendtopal, stats
 from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
@@ -39,6 +39,7 @@ def _planner_checked() -> str:
 
 env.globals["planner_checked"] = _planner_checked()
 env.globals["nopad"] = nopad
+env.globals["flow_layout"] = lambda f: sankey.layout(f["cols"], f["links"], f["names"], width=960, height=300)  # Progress: where applications went
 env.globals["kit_version"] = motion.KIT_VERSION
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company
@@ -71,6 +72,17 @@ DECLINE_REASONS = {"fit": "not a fit", "location": "location", "pay": "pay", "ap
 
 def page(name: str, **ctx) -> HTMLResponse:
     return HTMLResponse(env.get_template(name).render(**ctx))
+
+
+STAMPS: dict = {}
+
+
+def _file_stamp(*names: str) -> dict:
+    """A short hash of each static file, for its ?v=: static files are cached for a year, so a file that changes
+    within one app version (Ask, 2026-12-10) needs its own address or browsers keep the old one."""
+    import hashlib
+    root = Path(__file__).parent / "static"
+    return {n: hashlib.sha256((root / n).read_bytes()).hexdigest()[:10] for n in names}
 
 
 def _app_version() -> str:
@@ -263,6 +275,7 @@ def make_app(settings, db: DB) -> FastAPI:
         return _signed_in(nxt, account)
 
     static_root = os.path.realpath(Path(__file__).parent / "static")
+    STAMPS.update(_file_stamp("ask.js", "ask.css"))
 
     @app.get("/static/motion-vars.css")
     def motion_vars_css():
@@ -358,7 +371,7 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           setup_left=len(setup.status(settings, os.environ)["left"]),
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
-                                                          app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
+                                                          app_version=_app_version(), stamp=STAMPS, guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
                                                           guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html",
                                                           place=places.current(ctx.get("nav", ""), ctx.get("view", "")),
                                                           places=places.PLACES,
@@ -1494,6 +1507,58 @@ def make_app(settings, db: DB) -> FastAPI:
             if start_run(AUTOAPPLY_LEAD=key, AUTOAPPLY_PICKS="1", **extra):
                 db.log_run("run-now", True, f"{'prep only' if mode == 'prep' else 'auto apply'}: {key}")
         return RedirectResponse(f"/lead/{quote(key, safe='')}", status_code=303)
+
+    # Ask (redesign step 5, 2026-12-10): questions and pasted links, answered with no AI (autoapply/ask/).
+    @app.post("/ask")
+    def ask(q: str = Form(""), posting: str = Form(""), url: str = Form("")):
+        """posting=1: the text is a posting, sent from "Paste the posting's text" (with the link it was for)."""
+        from .ask import engine, links
+        if posting or links.looks_like_posting(q):
+            return JSONResponse({"q": q.strip()[:300], "link": links.read(db, settings, q, url=url)})
+        return JSONResponse(engine.answer(db, settings, q))
+
+    @app.post("/ask/link/save")
+    def ask_link_save(company: str = Form(""), title: str = Form(""), location: str = Form(""),
+                      work_setting: str = Form(""), pay: str = Form(""), url: str = Form(""), description: str = Form("")):
+        from . import leads
+        try:
+            r = leads.add_pasted(db, settings, {"company": company, "title": title, "location": location,
+                                                "work_setting": work_setting, "pay": pay, "url": url,
+                                                "description": description}, source="pasted")
+        except ValueError as e:
+            return JSONResponse({"result": "error", "why": str(e)}, status_code=400)
+        from .ask import links
+        why = r["why"] if r["result"] == "applied" else links.lead_applied(db, r["key"])
+        if why:  # applied before, or a lead you already marked applied: left as it is
+            return JSONResponse({**r, "result": "applied", "why": why, "href": f"/lead/{quote(r['key'], safe='')}"})
+        if (leads.get(db, r["key"]) or {}).get("status") in ("new", "dismissed"):  # pasted on purpose: on the board
+            leads.set_status(db, r["key"], "starred")
+        return JSONResponse({**r, "href": f"/lead/{quote(r['key'], safe='')}"})
+
+    @app.post("/ask/link/run")
+    def ask_link_run(key: str = Form(...), mode: str = Form("apply")):
+        """Get it ready: the same one-role run as the role page's buttons. Uses credits; never submits."""
+        from . import demo, leads
+        from .ask import links
+        lead = _lead_or_404(key)
+        if demo.ON:
+            return JSONResponse({"started": False, "why": "demo"})
+        if links.lead_applied(db, key):
+            return JSONResponse({"started": False, "why": "applied"})
+        if run_state():
+            return JSONResponse({"started": False, "why": "busy"})
+        if lead.get("status") in ("new", "dismissed"):
+            leads.set_status(db, key, "starred")
+        extra = {"AUTOAPPLY_PREP_ONLY": "1"} if mode == "prep" else {}
+        started = start_run(AUTOAPPLY_LEAD=key, AUTOAPPLY_PICKS="1", **extra)
+        if started:
+            db.log_run("run-now", True, f"ask: {'prep only' if mode == 'prep' else 'auto apply'}: {key}")
+        return JSONResponse({"started": bool(started), "why": "" if started else "busy"})
+
+    @app.get("/ask/link/status")
+    def ask_link_status(key: str, mode: str = "apply"):
+        from .ask import links
+        return JSONResponse(links.progress(db, settings, key, bool(run_state()), mode == "prep"))
 
     @app.post("/lead/{key:path}/description")
     def lead_description(key: str, text: str = Form("")):

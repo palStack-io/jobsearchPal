@@ -1,0 +1,13 @@
+{
+ "followups.due": ["who should I follow up with", "anyone I should chase", "which applications have gone quiet",
+   "who hasn't replied to me", "any follow ups due", "should I nudge anyone", "which companies went silent", "what should I follow up on this week"],
+ "week.claim": ["how is my claim week", "how many activities do I need this week", "am I on track for my work search",
+   "did I do enough for unemployment this week", "how many job search activities so far", "when is my claim day",
+   "what do I still need for my benefits week", "is this week covered"],
+ "people.at_company": ["who do I know at Harbor AI", "do I have any contacts at brightwater", "anyone I know at Fennel",
+   "who can refer me at Harbor AI", "know anyone at Pinecrest", "connections at Quarry Labs", "who works at brightwater that I know",
+   "do I know someone at harbor ai inc"],
+ "roles.best": ["what should I apply to", "best roles for me", "which jobs fit me best", "any good roles today",
+   "what roles are ready", "show me my top matches", "which job should I go for", "best new jobs"],
+ "none": ["what's the weather", "tell me a joke", "how do I cook rice", "translate this to french", "what time is it in tokyo", "play some music"]
+}

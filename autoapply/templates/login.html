@@ -7,7 +7,7 @@
 /* Stands alone on purpose: no base.html, so nothing about the person's search shows before sign-in. Same tokens as base.html.
    Laid out like the other pals' sign-in pages: a big line on the left, the form on the right, the app's scene along the bottom. */
 @font-face{font-family:"Figtree";src:url("/static/fonts/figtree-latin-wght.woff2") format("woff2");font-weight:300 900;font-style:normal;font-display:swap}
-:root{color-scheme:light;--bg:#f5f2ec;--surface:#fffefb;--surface-2:#f4f0e8;--line:#ebe5da;--ink:#1d2420;--ink-2:#474d46;--ink-3:#686c64;--sun:#e9a420;
+:root{color-scheme:light;--bg:#f5f2ec;--surface:#fffefb;--surface-2:#f4f0e8;--line:#ebe5da;--ink:#1d2420;--ink-2:#474d46;--ink-3:#616560;--sun:#e9a420;
  --accent:#0f6e66;--accent-ink:#0b5650;--rail:#12302b;--rail-ink:#d7e6e1;--bad:#b42318;--bad-soft:#fdeceA;--warn-soft:#fdf2d8;--warn-dot:#f0a91b;
  --on-accent:#fff;--focus:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--sun:#f2b544;--bg:#0d1513;--surface:#14201d;--surface-2:#1b2925;--line:#24332f;
@@ -62,7 +62,7 @@ code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surf
   {% if not proof %}
    <div class="notice" role="alert">
     <p>This dashboard already had a password, so only its owner can create the account.</p>
-    <p>Open your saved sign-in link (the dashboard address ending in <code>?t=</code>) once in this browser, or run
+    <p>Open your saved sign-in link (the jobsearchPal address ending in <code>?t=</code>) once in this browser, or run
      <code>autoapply reset-password</code> on the server (with Docker: <code>docker compose exec web autoapply reset-password</code>).</p>
    </div>
   {% else %}

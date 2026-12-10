@@ -10,7 +10,7 @@
 .finish small{color:var(--ink-2)}
 .finish .finish-opt>summary{cursor:pointer}.finish .finish-opt[open]>summary{margin-bottom:12px}
 .finish .here-start{display:grid;gap:6px;justify-items:start;margin:4px 0 14px} .finish .sub3{margin:0 0 6px;font-weight:600}</style>
-<a class="crumb" href="/">← Dashboard</a>
+<a class="crumb" href="/">← Today</a>
 <header class="top"><div><h1>{{ job.company|title if job.company.islower() else job.company }} · {{ job.title }}</h1>
  <div class="ink2">{{ job.location or "" }}{% if job.pay %} · {{ job.pay }}{% endif %} · <a href="{{ job.url }}" target="_blank">posting</a></div></div>
  {% if job.status == 'submitted' %}<span class="pill {{ job.status }}">{{ job.status|label }}</span>{% endif %}</header>

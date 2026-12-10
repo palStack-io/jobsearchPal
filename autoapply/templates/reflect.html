@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}What matters to you{% endblock %}
 {% block body %}
-<p style="margin:0 0 10px"><a href="{{ back or '/' }}">← Back</a></p>
+{% if back and back != '/' %}<p style="margin:0 0 10px"><a href="{{ back }}">← Back</a></p>{% endif %}
 <div class="ph"><div><h1>Fifteen minutes on what matters to you</h1>
  <div class="sub">A search can make it feel like you're only your resume. You're not. This is private: it stays on this server, and nothing reads it.</div></div></div>
 

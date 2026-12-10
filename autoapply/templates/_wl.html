@@ -1,0 +1,15 @@
+{# Step pages (Welcome, "Something changed?"): one layout, a step label, the heading, a card, hints and actions.
+   _situation.html's styles() includes it, so every page that shows a situation step gets it once. #}
+{% macro styles() %}
+<style>
+.wl{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wl-head{display:flex;flex-direction:column;gap:8px}.wl-head h1,.wl-done h1{margin:0;font-size:28px;font-weight:700;line-height:1.2}
+.wl-step{font-size:13px;font-weight:600;color:var(--accent-ink)}
+.wl-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 32px;display:flex;flex-direction:column;gap:16px}
+.wl-lead{margin:0;font-size:16px;line-height:1.55;color:var(--ink-2);max-width:62ch}
+.wl-hint{margin:0;font-size:14px;line-height:1.5;color:var(--ink-3);max-width:62ch}
+.wl-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0}.wl-acts form{margin:0}
+.wl-msg{margin:0;padding:12px 16px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);font-size:14px}.wl-msg.bad{background:var(--bad-soft);color:var(--bad)}
+@media (max-width:640px){.wl-card{padding:20px}}
+</style>
+{% endmacro %}

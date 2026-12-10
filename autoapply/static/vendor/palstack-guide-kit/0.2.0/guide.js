@@ -2,7 +2,7 @@
 // No dependencies, no build step, no words of its own: the host passes every string.
 // Vendored from tools/palstack-guide-kit; never edit a vendored copy (README: "Updating").
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 const REQUIRED_STRINGS = ['next', 'back', 'done', 'skip', 'stepOf', 'close', 'later', 'help'];
 const DEFAULT_STATE = { v: 1, seen: {}, tips_off: false, checklist_hidden: false };

@@ -2,7 +2,7 @@
 {% from "macros.html" import co %}
 {% block title %}Prep · {{ job.company }}{% endblock %}
 {% block body %}
-<p style="margin:0 0 10px"><a href="/">← Dashboard</a></p>
+<p style="margin:0 0 10px"><a href="/">← Today</a></p>
 <div class="ph"><div><h1>Interview prep · {{ co(job.company) }}</h1>
  <div class="sub">{{ job.title }}{% if row and row.made %} · written {{ row.made }}{% endif %}{% if job.url %} · <a href="{{ job.url }}" target="_blank">posting</a>{% endif %}</div></div>
  <button class="btn" onclick="window.print()">Print</button></div>

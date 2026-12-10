@@ -63,7 +63,7 @@
   <form method="post" action="/dua/task"><input type="hidden" name="task_id" value="{{ t.id }}"><button class="btn ghost sm" name="action" value="delete" aria-label="Remove"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button></form>
  </div>{% endmacro %}
  {% set open_list = tasks|rejectattr('done')|list %}{% set done_list = tasks|selectattr('done')|list %}
- {% for t in open_list %}{{ task_row(t) }}{% else %}<p class="muted" style="margin:0 0 10px">{% if done_list %}Nothing open. {% endif %}Seminars, RESEA meetings, documents to send: anything with a date. They show on the dashboard's To do two weeks ahead.</p>{% endfor %}
+ {% for t in open_list %}{{ task_row(t) }}{% else %}<p class="muted" style="margin:0 0 10px">{% if done_list %}Nothing open. {% endif %}Seminars, RESEA meetings, documents to send: anything with a date. They show on Today's To do two weeks ahead.</p>{% endfor %}
  {% if done_list %}<details class="done-list"><summary class="muted">Done ({{ done_list|length }})</summary>{% for t in done_list %}{{ task_row(t) }}{% endfor %}</details>{% endif %}
  <form method="post" action="/dua/task" class="add-task"><input type="text" name="title" placeholder="e.g. Upload ID to the claim portal" aria-label="New appointment or deadline">
   <input type="date" name="due" aria-label="Due"><button class="btn sm" name="action" value="add">Add</button></form>

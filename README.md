@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Your job search, and the unemployment paperwork if you have it.</strong><br>
-  An assistant on your own computer that prepares every application. You press Submit.
+  An assistant on your own computer that prepares your applications. You press Submit.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
   <a href="#the-desktop-app">Desktop app</a> &middot;
   <a href="#send-to-pal-the-browser-extension">Browser extension</a> &middot;
   <a href="#documentation">Docs</a> &middot;
-  <a href="https://palstack.io/labs/jobsearchpal">palstack.io</a>
+  <a href="https://palstack.io/labs/jobsearchpal">palStack.io</a>
 </p>
 
 <p align="center">
@@ -48,19 +48,36 @@ Every weekday morning, an AI agent on your own subscription ([Claude Code](https
   Virgin Islands.
 - **Reads your job email** (read-only), files every reply and writes an interview prep pack when one comes in.
 
-Everything stays on your computer: no tracking, no ads, nothing sold. jobsearchPal is part of
+It runs on your own computer: no tracking, no ads, nothing sold. Your resume and email go only to the AI you connect.
+jobsearchPal is part of
 [palStack.io](https://palstack.io) Labs. [Every feature, in full](docs/features.md).
+
+## What it will not do
+
+- **Submit for you.** There is no submit command; the only Submit is yours, on the review page.
+- **Answer consents or self-ID questions for you.** Only answers you saved yourself are filled in, highlighted for you to check.
+- **Get past bot checks.** No captchas, no verification codes, no logins, no new accounts.
+- **Apply on Workday and other account sites.** Those get everything prepared and are marked "apply by hand".
+
+More: [Privacy and permissions](docs/privacy-and-permissions.md).
 
 ## Get it
 
 | | For | How |
 |---|---|---|
 | **[The desktop app](#the-desktop-app)** | Most people | Download for Mac or Windows and open it. No terminal, no Docker. |
-| **[Send to Pal](#send-to-pal-the-browser-extension)** | Adding any job you find | A small Chrome extension, next to either install. |
+| **[Send to Pal](#send-to-pal-the-browser-extension)** | Adding any job you find | An optional Chrome extension that works with the desktop app or a server. |
 | **[A server](docs/setup.md)** | An always-on machine | One line with Docker: `curl -fsSL https://raw.githubusercontent.com/palStack-io/jobsearchPal/main/scripts/get.sh \| bash` |
 
 You need a Claude (Pro or Max) or ChatGPT (Plus or Pro) subscription. The welcome steps take you through the rest:
 your resume, the roles you want, your AI and, if you like, your email. Every step has Skip and **Show me how**.
+
+Good to know:
+
+- **It runs while your computer is on.** On a laptop that sleeps through 6:30am, press **Run now** when you sit down.
+- **Email** is Gmail, iCloud or Yahoo (read-only, with an app password). Outlook and Hotmail need forwarding.
+- **Forms are filled in Chrome or Edge,** so one of them needs to be installed.
+- **It's young.** It's used every day by its author, but expect rough edges. All the limits: [Every feature](docs/features.md#status-and-limits).
 
 ## The desktop app
 
@@ -75,7 +92,8 @@ your resume, the roles you want, your AI and, if you like, your email. Every ste
 
 - **Lives in the menu bar** (by the clock on Windows), opens in its own window, and runs the morning run while your
   computer is on. Closing the window leaves the run going.
-- **Signs in to your AI for you.** The Setup page downloads Claude Code and signs you in with your subscription.
+- **Sets up your AI from the app.** The Setup page downloads Claude Code and signs you in with your Claude
+  subscription. Codex (ChatGPT) works too.
 - **Your files are easy to find** in `Documents/jobsearchPal`. Forms are filled in your own Chrome or Edge.
 - **Ask** (<kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>) answers from your own record, with no AI: who to follow up with, what to
   apply to, how your claim week stands. Paste a job link and it gets the application ready.
@@ -105,18 +123,9 @@ Step by step: [Send to Pal](docs/browser-extension.md).
 | <img src="docs/images/app-progress.png" alt="Progress: where your applications went, as a flow from sent to offers"> | <img src="docs/images/app-work-search.png" alt="The work-search log, with this week's count and the next deadline"> |
 | **Progress.** Where your applications went, from sent to heard back, interviews and offers. | **The work-search log.** This week's count against your state's rule, and the proof to download. |
 | <img src="docs/images/app-dark.png" alt="Roles in dark mode"> | <p align="center"><img src="docs/images/phone-today.png" width="200" alt="Today on a phone"> <img src="docs/images/phone-dark.png" width="200" alt="Progress on a phone, dark"></p> |
-| **Roles,** best fit first, in light or dark. | **On your phone,** with the same five places. |
+| **Roles,** best fit first, in light or dark. | **In your phone's browser** (with a server install), with the same five places. |
 
 The pictures use fictional demo data; `python3 scripts/screenshots.py` makes them again.
-
-## What it will not do
-
-- **Submit for you.** There is no submit command; the only Submit is yours, on the review page.
-- **Answer consents or self-ID questions.** Only your own standing answers are filled in, and they're highlighted for you.
-- **Get past bot checks.** No captchas, no verification codes, no logins, no new accounts.
-- **Apply on Workday and other account sites.** Those get everything prepared and are marked "apply by hand".
-
-More: [Privacy and permissions](docs/privacy-and-permissions.md).
 
 ## Documentation
 

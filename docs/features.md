@@ -44,7 +44,7 @@ What jobsearchPal does, in full, and its limits today. The [README](../README.md
 - **Sounds like you.** Pick how your cover letters read (tone, opening, length, words to avoid), and rewrite
   any one letter with a short note.
 - **Your AI, your order.** Pick the models on the Settings page: your Claude or ChatGPT subscription first,
-  then pay-per-token sources (Jev, any OpenRouter model) or a local Ollama model as backups.
+  then pay-per-token sources (Jev, a decision model on OpenRouter, or any OpenRouter model) or a local Ollama model as backups.
 - **Your data stays with you.** Everything lives in one folder on your server, behind your own sign-in.
   Nothing is sent anywhere except to the models you turn on, and, only on an install connected to palStack, a
   problem report you choose to send and counts (never names or text) for palStack's admin console.
@@ -62,7 +62,7 @@ rough edges. Known limits today:
 - **You need a computer that's on in the morning** (your own Mac or Windows PC with the desktop app or Docker Desktop,
   or a home server, mini PC or cheap cloud VM). The server install needs a few terminal commands once; the desktop app
   needs none. The welcome steps and everything after happen in
-  the browser. On a laptop that sleeps, press **Run now** whenever you sit down instead.
+  the dashboard (the app's window, or your browser). On a laptop that sleeps, press **Run now** whenever you sit down instead.
 - **You need an AI subscription:** ChatGPT Plus or Pro, or Claude Pro or Max (an OpenRouter key works too).
 - **Email is Gmail, iCloud or Yahoo** (an app password, read-only). Outlook.com and Hotmail need forwarding. Off Gmail,
   the recruiter search uses plain keywords, so it is a little broader.
@@ -71,7 +71,8 @@ rough edges. Known limits today:
   hand"; captchas and emailed codes are finished by you: **Open it ready to send** fills the form in a browser on your
   server that you use from the job page (with the site's emailed code shown beside it), or `autoapply-finish` opens it
   in Chrome on your Mac.
-- **AI usage is real.** A full morning run is roughly 1-2 million tokens on your subscription; caps and a monthly
+- **AI usage is real.** With the coach off, a full morning run is roughly 1-2 million tokens on your subscription
+  (with it on, tens of thousands; see The coach below); caps and a monthly
   budget for paid APIs are on Settings > Costs & limits. **Tailor in one call** (Settings > Daily run > Advanced,
   off by default) writes each role's resume, letter and answers in a single model call, about 20K tokens a role
   instead of several hundred thousand, for Greenhouse, Lever and Ashby forms; see

@@ -34,7 +34,7 @@ Each role you send is starred. The next morning run looks for it on the company'
 ## What it reads, and what its key can do
 
 - **Only the page you press it on**, when you press it, in your own signed-in browser. It never browses, scrolls or
-  signs in to a job site by itself, so it stays within what LinkedIn and the other boards allow.
+  signs in to a job site by itself, and nothing runs in the background.
 - **Its key opens one door.** The connection code holds a key (`PAL_SEND_KEY` in `data/secrets.json`) that works only
   for `POST /api/send`: it can add or update roles, nothing else. Anyone with the code can do that, so keep it to
   yourself. **Make a new key** on the setup page locks the old one out.

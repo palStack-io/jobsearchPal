@@ -160,13 +160,13 @@
     return b;
   }
 
-  async function ask(text) {
+  async function ask(text, extra) {
     const my = ++seq;
     stopPoll();
-    const link = /^\s*https?:\/\/\S+\s*$/.test(text) || text.length >= 300;
+    const link = !!extra || /^\s*https?:\/\/\S+\s*$/.test(text) || text.length >= 300;
     if (link) show(el("p", "askd-url", text.length > 120 ? text.slice(0, 117) + "…" : text), skeleton("Reading the posting"));
     let r;
-    try { r = await post("/ask", { q: text }); } catch (err) { return my === seq && problem(); }
+    try { r = await post("/ask", Object.assign({ q: text }, extra || {})); } catch (err) { return my === seq && problem(); }
     if (my !== seq) return;
     if (!r.ok) return problem(r.j.title || r.j.detail);
     q.value = "";
@@ -286,7 +286,8 @@
     t.setAttribute("aria-label", "The posting's text");
     t.placeholder = "Paste the posting's text";
     b.type = "button";
-    b.onclick = () => { const v = t.value.trim(); if (v) ask(v); };
+    // sent as a posting whatever its length, with the link it was pasted for
+    b.onclick = () => { const v = t.value.trim(); if (v) ask(v, { posting: "1", url: /^https?:\/\//i.test(pasted) ? pasted : "" }); };
     p.append(t, b);
     show(el("p", "askd-url", pasted), el("p", "askd-v", L.note), p);
     t.focus();
@@ -322,7 +323,8 @@
       return showProgress(f);
     }
     btns[1].disabled = false;
-    msg.textContent = r.j.why === "busy" ? "Saved to Roles. A run is going right now, so nothing new started. Try again when it ends (the Run log shows it)."
+    msg.textContent = r.j.why === "applied" ? "You applied to this role already, so nothing new started."
+      : r.j.why === "busy" ? "Saved to Roles. A run is going right now, so nothing new started. Try again when it ends (the Run log shows it)."
       : r.status === 403 || r.j.why === "demo" ? "Saved to Roles. In the demo nothing runs; in your own copy this tailors your resume and fills the form."
       : "Saved to Roles, but the run didn't start. Try again from the role's page.";
   }
@@ -375,8 +377,8 @@
         try { sessionStorage.removeItem(FOLLOW); } catch (err) { /* ignore */ }
         const ready = el("section", "askd-ready"), a = el("a", "btn primary", r.cta);
         a.href = safeHref(r.href) || "/";
-        ready.append(el("h3", null, f.mode === "prep" ? "Your kit is ready" : "Ready for you to check"),
-          el("p", null, f.mode === "prep" ? "Resume, letter and answers are together. Apply on their site with your own account." : "Every field is filled. Look it over, then you press Submit."), a);
+        ready.append(el("h3", null, r.kit ? "Your kit is ready" : "Ready for you to check"),
+          el("p", null, r.kit ? "Resume, letter and answers are together. Apply on their site with your own account." : "Every field is filled. Look it over, then you press Submit."), a);
         line.remove();
         end.replaceChildren(ready);
         return;

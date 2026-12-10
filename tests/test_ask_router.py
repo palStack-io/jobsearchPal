@@ -34,3 +34,9 @@ def test_every_kind_has_phrasings_keywords_and_a_source():
 
 def test_normalise():
     assert router.normalise("  Who's at Harbor-AI, Inc.?! ") == "who s at harbor ai inc"
+
+
+@pytest.mark.parametrize("q", ["who do I know at Harbor AI Partners, Inc.", "who do I know at Best Match Recruiting",
+                               "any contacts at Ready Set Go Labs"])
+def test_knowing_someone_at_a_company_wins_whatever_the_name(q):  # review: long or keyword-like names
+    assert router.route(q).kind == "people.at_company"

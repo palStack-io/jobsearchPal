@@ -1496,10 +1496,11 @@ def make_app(settings, db: DB) -> FastAPI:
 
     # Ask (redesign step 5, 2026-12-10): questions and pasted links, answered with no AI (autoapply/ask/).
     @app.post("/ask")
-    def ask(q: str = Form("")):
+    def ask(q: str = Form(""), posting: str = Form(""), url: str = Form("")):
+        """posting=1: the text is a posting, sent from "Paste the posting's text" (with the link it was for)."""
         from .ask import engine, links
-        if links.looks_like_posting(q):
-            return JSONResponse({"q": q.strip()[:300], "link": links.read(db, settings, q)})
+        if posting or links.looks_like_posting(q):
+            return JSONResponse({"q": q.strip()[:300], "link": links.read(db, settings, q, url=url)})
         return JSONResponse(engine.answer(db, settings, q))
 
     @app.post("/ask/link/save")
@@ -1512,7 +1513,11 @@ def make_app(settings, db: DB) -> FastAPI:
                                                 "description": description}, source="pasted")
         except ValueError as e:
             return JSONResponse({"result": "error", "why": str(e)}, status_code=400)
-        if r["result"] != "applied":
+        from .ask import links
+        why = r["why"] if r["result"] == "applied" else links.lead_applied(db, r["key"])
+        if why:  # applied before, or a lead you already marked applied: left as it is
+            return JSONResponse({**r, "result": "applied", "why": why, "href": f"/lead/{quote(r['key'], safe='')}"})
+        if (leads.get(db, r["key"]) or {}).get("status") in ("new", "dismissed"):  # pasted on purpose: on the board
             leads.set_status(db, r["key"], "starred")
         return JSONResponse({**r, "href": f"/lead/{quote(r['key'], safe='')}"})
 
@@ -1520,12 +1525,16 @@ def make_app(settings, db: DB) -> FastAPI:
     def ask_link_run(key: str = Form(...), mode: str = Form("apply")):
         """Get it ready: the same one-role run as the role page's buttons. Uses credits; never submits."""
         from . import demo, leads
-        _lead_or_404(key)
+        from .ask import links
+        lead = _lead_or_404(key)
         if demo.ON:
             return JSONResponse({"started": False, "why": "demo"})
+        if links.lead_applied(db, key):
+            return JSONResponse({"started": False, "why": "applied"})
         if run_state():
             return JSONResponse({"started": False, "why": "busy"})
-        leads.set_status(db, key, "starred")
+        if lead.get("status") in ("new", "dismissed"):
+            leads.set_status(db, key, "starred")
         extra = {"AUTOAPPLY_PREP_ONLY": "1"} if mode == "prep" else {}
         started = start_run(AUTOAPPLY_LEAD=key, AUTOAPPLY_PICKS="1", **extra)
         if started:

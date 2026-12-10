@@ -82,3 +82,41 @@ def test_pasted_text_from_an_unknown_site_says_the_application_form(tmp_path):
     s, db, _ = make(tmp_path)
     r = links.read(db, s, FIX("paste_linkedin.txt"), now=NOW)
     assert all("the  " not in p["t"] and "the the" not in p["t"] for p in r["plan"])
+
+
+def test_an_account_site_word_in_the_path_is_not_an_account_site(tmp_path):  # review: ACCOUNT_HOSTS on the host only
+    s, db, _ = make(tmp_path)
+    r = links.read(db, s, "https://www.linkedin.com/jobs/view/ukg-payroll-specialist-123", now=NOW)
+    assert r["mode"] == "need_text" and r["fields"]["title"] == ""
+
+
+def test_a_broken_link_never_crashes(tmp_path):  # review: urlparse ValueError
+    s, db, _ = make(tmp_path)
+    for bad in ("https://[bad", "https://acme[1]"):
+        assert links.looks_like_posting(bad) in (True, False)
+        assert links.read(db, s, bad, now=NOW)["mode"] == "need_text"
+
+
+def test_a_lead_you_already_applied_to_says_so(tmp_path):  # review: existing lead skips same_role
+    s, db, _ = make(tmp_path)
+    k = leads.add_pasted(db, s, {"company": "Hooli", "title": "Data Lead", "description": "x"})["key"]
+    db.conn.execute("update leads set status = 'applied' where key = ?", (k,))
+    db.conn.commit()
+    r = links.read(db, s, GH, fetchers=FETCH, now=NOW)
+    assert r["applied"] and r["plan"] == []
+
+
+def test_pasted_text_keeps_the_link_it_came_from(tmp_path):  # review: need_text resend drops the URL
+    s, db, _ = make(tmp_path)
+    r = links.read(db, s, FIX("paste_linkedin.txt"), now=NOW, url="https://www.linkedin.com/jobs/view/123")
+    assert r["fields"]["url"] == "https://www.linkedin.com/jobs/view/123"
+
+
+def test_a_run_that_ends_prepped_counts_as_ready(tmp_path):  # review: apply mode ending prepped
+    s, db, _ = make(tmp_path)
+    k = leads.add_pasted(db, s, {"company": "Acme", "title": "Analytics Lead", "description": "x"})["key"]
+    db.conn.execute("update leads set job_id = 'wd:c:3' where key = ?", (k,))
+    db.conn.commit()
+    db.update("wd:c:3", status="prepped")
+    st = links.progress(db, s, k, running=False, by_hand=False)
+    assert st["done"] and st["cta"] == "Open your kit"

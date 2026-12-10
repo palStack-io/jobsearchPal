@@ -58,7 +58,7 @@ def _known_companies(db) -> list[str]:
             names |= {r[0] for r in db.conn.execute(sql) if r[0]}
         except Exception:  # a table not made yet on a new install
             continue
-    return sorted(names, key=len, reverse=True)
+    return sorted(names, key=lambda n: len(people.company_key(n)), reverse=True)
 
 
 def company_in(db, q: str) -> str:
@@ -69,7 +69,9 @@ def company_in(db, q: str) -> str:
         k = people.company_key(name)
         if k and f" {k} " in qk:
             return name
-    m = re.search(r"\bat\s+(.+)$", normalise(q))
+    n = normalise(q)
+    m = re.search(r"\b(?:know|knows|contacts?|connections?|refer\w*|introduce\w*|anyone|someone)\b.*?\bat\s+(.+)$", n) \
+        or re.search(r"\bat\s+(.+)$", n)
     return people.company_key(TRAIL.sub("", m.group(1))) if m else ""
 
 

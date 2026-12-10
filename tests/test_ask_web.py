@@ -95,3 +95,29 @@ def test_demo_allows_asking_and_saving_but_not_running(tmp_path, monkeypatch):
     key = c.post("/ask/link/save", data=demo.SAMPLE_LINKS[url]).json()["key"]
     r = c.post("/ask/link/run", data={"key": key, "mode": "apply"}, headers={"x-in-page": "1"})
     assert r.status_code == 403
+
+
+def test_a_broken_link_is_not_a_server_error(tmp_path):
+    s, db, _ = make(tmp_path)
+    assert client(s, db).post("/ask", data={"q": "https://[bad"}).status_code == 200
+
+
+def test_save_and_run_leave_an_applied_lead_alone(tmp_path, monkeypatch):  # review: set_status overwrote applied
+    s, db, _ = make(tmp_path)
+    runs = []
+    monkeypatch.setattr("subprocess.Popen", lambda *a, **k: runs.append(k["env"]))
+    c = client(s, db)
+    key = c.post("/ask/link/save", data=GH_FIELDS).json()["key"]
+    db.conn.execute("update leads set status = 'applied' where key = ?", (key,))
+    db.conn.commit()
+    assert c.post("/ask/link/save", data=GH_FIELDS).json()["result"] == "applied"
+    r = c.post("/ask/link/run", data={"key": key, "mode": "apply"}).json()
+    assert r == {"started": False, "why": "applied"} and not runs
+    assert leads.get(db, key)["status"] == "applied"
+
+
+def test_posting_text_sent_on_purpose_is_read_whatever_its_length(tmp_path):  # review: short text became a question
+    s, db, _ = make(tmp_path)
+    text = "Hooli\nData Lead\nRemote\nOwn dbt."
+    r = client(s, db).post("/ask", data={"q": text, "posting": "1", "url": "https://www.linkedin.com/jobs/view/9"}).json()
+    assert "link" in r and r["link"]["fields"]["url"] == "https://www.linkedin.com/jobs/view/9"

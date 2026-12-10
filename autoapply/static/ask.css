@@ -98,8 +98,15 @@
  html:not([data-motion="full"]) .askd.open{opacity:1;transition:opacity 200ms linear,visibility 0s}
  html:not([data-motion="full"]) .askd-rise>*{animation-name:askd-fade}
  html:not([data-motion="full"]) .askd-skel i,html:not([data-motion="full"]) .running .askd-dot{animation:none}
+ html:not([data-motion="full"]) .askd.instant,html:not([data-motion="full"]) .askd.open.instant{transition:none}
+ html:not([data-motion="full"]) .done .askd-dot{animation:none}
+ html:not([data-motion="full"]) .done .askd-dot svg,html:not([data-motion="full"]) .askd-ring .val,html:not([data-motion="full"]) .askd-bar span{transition:none}
  html:not([data-motion="full"]) .askd-launch,html:not([data-motion="full"]) .askd-on .askd-launch{transform:none}}
 html[data-motion="reduced"] .askd{transform:none;opacity:0;transition:opacity 200ms linear,visibility 0s linear 200ms}
 html[data-motion="reduced"] .askd.open{opacity:1;transition:opacity 200ms linear,visibility 0s}
 html[data-motion="reduced"] .askd-rise>*{animation-name:askd-fade}
 html[data-motion="reduced"] .askd-skel i,html[data-motion="reduced"] .running .askd-dot{animation:none}
+html[data-motion="reduced"] .askd.instant,html[data-motion="reduced"] .askd.open.instant{transition:none}
+html[data-motion="reduced"] .done .askd-dot{animation:none}
+html[data-motion="reduced"] .done .askd-dot svg,html[data-motion="reduced"] .askd-ring .val,html[data-motion="reduced"] .askd-bar span{transition:none}
+html[data-motion="reduced"] .askd-launch,html[data-motion="reduced"] .askd-on .askd-launch{transform:none}

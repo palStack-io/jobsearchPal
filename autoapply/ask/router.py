@@ -24,6 +24,12 @@ STOP = frozenset("a an the i me my to at for of is are am do does did any anyone
                  "what which who how should can could you your so far".split())
 
 
+#: "know / contacts / connections / refer / introduce ... at <company>": the people question whatever the company is
+#: called (a long name dilutes the overlap, and "Best Match Recruiting" holds roles.best's keywords).
+KNOW_AT = re.compile(r"\b(know|knows|contact|contacts|connection|connections|refer|referral|introduce|intro)\b.*\bat \S")
+PEOPLE = "people.at_company"
+
+
 class Route(NamedTuple):
     kind: str | None
     score: float
@@ -55,7 +61,10 @@ def score(question: str, kind: Kind) -> float:
 
 
 def route(question: str, kinds: list[Kind] | None = None) -> Route:
-    ranked = sorted(((score(question, k), k.id) for k in (kinds or load())), reverse=True)
+    ks = kinds or load()
+    if KNOW_AT.search(normalise(question)) and any(k.id == PEOPLE for k in ks):
+        return Route(PEOPLE, EXACT, [])
+    ranked = sorted(((score(question, k), k.id) for k in ks), reverse=True)
     if not ranked:
         return Route(None, 0.0, [])
     (best, kid), nxt = ranked[0], (ranked[1][0] if len(ranked) > 1 else 0.0)

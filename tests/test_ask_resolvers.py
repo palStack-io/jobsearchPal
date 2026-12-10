@@ -90,3 +90,12 @@ def test_misses_drop_entries_older_than_90_days(tmp_path):
     misses.log(tmp_path, "new one", NOW)
     qs = [json.loads(l)["q"] for l in (tmp_path / "ask-misses.jsonl").read_text().splitlines()]
     assert qs == ["new one"]
+
+
+def test_the_longest_matching_company_wins(tmp_path):  # review: raw-length sort, first "at"
+    from autoapply.ask import resolvers
+    s, db, _ = make(tmp_path)
+    for co in ("Harbor AI, Inc.", "Harbor AI Labs"):
+        leads.add_pasted(db, s, {"company": co, "title": "Data Lead", "description": "x"})
+    assert resolvers.company_in(db, "who do I know at Harbor AI Labs") == "Harbor AI Labs"
+    assert resolvers.company_in(db, "who do I know at Batch at Scale") == "batch at scale"

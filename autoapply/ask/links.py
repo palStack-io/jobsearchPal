@@ -28,11 +28,16 @@ def looks_like_posting(text: str) -> bool:
 
 
 def _site(url: str) -> tuple[str, bool]:
-    host = urlparse(url).netloc.lower()
+    try:
+        u = urlparse(url)
+    except ValueError:
+        return "", False
+    host = u.netloc.lower()
     for dom, ats in paste.LINK_ATS.items():
         if host == dom or host.endswith("." + dom):
             return SITES[ats], False
-    if ACCOUNT_HOSTS.search(url):
+    # the host only: a word like "ukg" in a LinkedIn job's path is not an account site
+    if ACCOUNT_HOSTS.search(host) or (host.endswith("jobvite.com") and "/apply" in u.path):
         return ("Workday" if "workday" in host else "their site"), True
     return "", False
 
@@ -81,7 +86,20 @@ def _empty(note: str, site: str = "", url: str = "") -> dict:
             "by_hand": False, "applied": "", "fit": None, "know": [], "plan": [], "note": note, "key": ""}
 
 
-def read(db, settings, text: str, fetchers: dict | None = None, now: datetime | None = None) -> dict:
+def lead_applied(db, key: str) -> str:
+    """Why a role you already have as a lead is done with ("" = it isn't): marked applied, or its application sent."""
+    row = leads.get(db, key) if key else None
+    if not row:
+        return ""
+    if (row.get("status") or "") == "applied":
+        return "You marked this role applied"
+    job = db.get(row["job_id"]) if row.get("job_id") else None
+    if job and job.get("status") == "submitted":
+        return f"You applied {(job.get('submitted_at') or '')[:10]}".strip()
+    return ""
+
+
+def read(db, settings, text: str, fetchers: dict | None = None, now: datetime | None = None, url: str = "") -> dict:
     """What Ask shows for a paste. mode: "read" (read from the source), "check" (guessed: shown as fields to check)
     or "need_text" (ask for the posting's text). Never raises on odd input."""
     from ..prefs import Prefs
@@ -89,6 +107,8 @@ def read(db, settings, text: str, fetchers: dict | None = None, now: datetime | 
     now = now or datetime.now()
     t = (text or "").strip()
     note = ""
+    if not paste.is_link(t) and re.match(r"https?://\S*$", t, re.I):
+        return _empty("That link doesn't look right. Check it, or paste the posting's text.")
     if paste.is_link(t):
         site, by_hand = _site(t)
         if demo.ON:
@@ -109,18 +129,22 @@ def read(db, settings, text: str, fetchers: dict | None = None, now: datetime | 
             return _empty(NEED_TEXT, "", t)
     else:
         f = paste.read(t)
+        if not f.get("url") and paste.is_link(url):  # the link it was pasted for, when its text was asked for
+            f["url"] = url
         site, by_hand = _site(f.get("url") or "")
         mode = "read" if f.get("company") and f.get("title") else "check"
         note = "" if mode == "read" else "Some of this couldn't be read: check it before you save."
     f = {k: (f.get(k) or "") for k in FIELDS}
     days = int(Prefs(settings.data_dir, settings.raw).data.get("reapply_after_days", 90) or 0)
-    applied = Applied(db, days, now=now).same_role(f["company"], f["title"], f["url"]) if f["company"] else ""
+    key = leads.key(f["company"], f["title"]) if f["company"] and f["title"] else ""
+    applied = (Applied(db, days, now=now).same_role(f["company"], f["title"], f["url"]) if f["company"] else "") \
+        or lead_applied(db, key)
     fit = round(score({"title": f["title"], "description": f["description"], "found_at": now.strftime("%Y-%m-%d %H:%M")},
                       settings.raw.get("search") or {}, profile_terms(settings.root), now=now), 1) if f["title"] else None
     know = [p["name"] for p in people.known_at(db, f["company"], limit=3, known_only=True)] if f["company"] else []
     return {"mode": mode, "fields": f, "site": site, "by_hand": by_hand, "applied": applied, "fit": fit, "know": know,
             "plan": [] if applied else plan(by_hand, site), "note": note,
-            "key": leads.key(f["company"], f["title"]) if f["company"] and f["title"] else ""}
+            "key": key}
 
 
 def progress(db, settings, key: str, running: bool, by_hand: bool) -> dict:
@@ -132,14 +156,15 @@ def progress(db, settings, key: str, running: bool, by_hand: bool) -> dict:
     folder = settings.data_dir / "applications" / slug_for(lead.get("company") or "")
     names = [p.name.lower() for p in folder.iterdir()] if folder.is_dir() else []
     status = (job or {}).get("status") or ""
-    end = ("prepped", "filled", "submitted") if by_hand else ("filled", "submitted")
+    # a run can end prepped even when it set out to fill (a pasted role found only on an account site): that is ready
+    kit = by_hand or status == "prepped"
     done = [bool(lead), bool(job), any("resume" in n for n in names), any("cover letter" in n for n in names),
-            status in end]
+            status in ("prepped", "filled", "submitted")]
     titles = ["Saved to Roles", "Found the posting", "Resume tailored", "Cover letter written",
               "Answers drafted" if by_hand else "Form filled"]
     first_open = next((i for i, d in enumerate(done) if not d), None)
     steps = [{"t": t, "state": "done" if d else ("running" if running and i == first_open else "waiting")}
              for i, (t, d) in enumerate(zip(titles, done))]
     href = "/job/" + quote(str(job["id"]), safe="") if job else ("/lead/" + quote(key, safe="") if lead else "")
-    return {"steps": steps, "done": done[-1], "running": running, "href": href,
-            "cta": ("Open your kit" if by_hand else "Review and submit") if done[-1] else "Open the role"}
+    return {"steps": steps, "done": done[-1], "running": running, "href": href, "kit": kit,
+            "cta": ("Open your kit" if kit else "Review and submit") if done[-1] else "Open the role"}

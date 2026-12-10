@@ -118,3 +118,16 @@ def test_the_who_do_i_know_chip_waits_for_a_company(live, browser):
     page.click("#askd-launch")
     page.click("#askd .askd-chip >> text=Who do I know at?")
     assert page.input_value("#askd-q") == "Who do I know at " and page.locator("#askd .askd-v").count() == 0
+
+
+def test_reduced_motion_keyboard_open_is_instant_and_nothing_moves(live, browser):  # review
+    page = _open(live, browser, reduced=True)
+    page.keyboard.press("Control+k")
+    d = page.evaluate("getComputedStyle(document.querySelector('#askd')).transitionDuration")
+    assert set(d.replace(" ", "").split(",")) == {"0s"}, d
+    css = page.evaluate("""() => { const s = document.createElement('div'); s.innerHTML =
+      '<div class="askd-bar"><span></span></div><ol><li class="done"><span class="askd-dot"></span></li></ol>';
+      document.querySelector('#askd .askd-body').append(s);
+      return [getComputedStyle(s.querySelector('.askd-bar span')).transitionDuration,
+              getComputedStyle(s.querySelector('.askd-dot')).animationName] }""")
+    assert css == ["0s", "none"], css

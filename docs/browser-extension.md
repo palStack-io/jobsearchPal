@@ -28,17 +28,18 @@ It isn't in the Chrome Web Store yet, which is why it's loaded by hand.
 ### Safari on a Mac
 
 1. Download [Send to Pal for Safari](https://github.com/palStack-io/jobsearchPal/releases/latest/download/send-to-pal-safari.zip)
-   (also linked from the same setup page), unzip it and move **Send to Pal** to Applications. It's signed and
-   notarized by Apple, so it opens without a warning.
-2. Open it once. Then in Safari choose **Settings > Extensions** and tick **Send to Pal**.
+   (also linked from the same setup page), unzip it and move **Send to Pal** to your Applications folder. Apple has
+   checked it, so it opens without a warning.
+2. Open the **Send to Pal** app once. Then in Safari, choose **Safari > Settings > Extensions** from the menu bar and
+   tick **Send to Pal**.
 3. Connect it as in step 5 above. The first time you use it, Safari asks to let it read the page and reach your
-   jobsearchPal: allow it.
+   jobsearchPal: choose **Always Allow**, or it asks again every day.
 
 To remove it, untick it in Safari's Extensions settings and drag the app to the Bin.
 
 ### Firefox
 
-Coming: Firefox installs only add-ons Mozilla has signed, and that signature is on its way. Until then it loads for
+Coming soon: Firefox installs only add-ons Mozilla has checked and signed, and that is on its way. Until then it loads for
 testing only (`about:debugging` > This Firefox > Load Temporary Add-on, picking `manifest.json` in the unzipped
 folder), and Firefox forgets it when it restarts.
 

@@ -49,7 +49,14 @@
  <p class="nm-k">Your next move</p>
  <h2 id="nm-h">{{ nm.title }}</h2>
  {% if nm.body %}<p class="nm-b">{{ nm.body }}</p>{% endif %}
- <div class="nm-a"><a class="btn primary mk-press" href="{{ nm.href }}">{{ nm.cta }}</a></div>
+ <div class="nm-a">
+  {% if nm_row and nm_row.compose %}<a class="btn primary mk-press" href="{{ nm_row.compose }}" target="_blank" rel="noopener">Reply in Gmail</a>
+  {% else %}<a class="btn primary mk-press" href="{{ nm.href }}">{{ nm.cta }}</a>{% endif %}
+  {% if nm_row %}<form method="post" action="/nudge/{{ nm_row.key }}" class="nm-later"><input type="hidden" name="days" value="3">
+   <button class="btn ghost sm" name="action" value="snooze" title="Hide for 3 days">Snooze</button><button class="btn ghost sm" name="action" value="done">Done</button></form>{% endif %}
+ </div>
+ {% if nm_row and nm_row.draft %}<details class="nm-draft"><summary>The drafted reply</summary><pre class="draft">{{ nm_row.draft }}</pre>
+  <button type="button" class="btn sm" onclick="copyText(this,this.previousElementSibling.textContent)">Copy</button></details>{% endif %}
 </section>
 {% if checkin %}{% set ck_part = "banners" %}{% set ck_html %}{% include "_checkin.html" %}{% endset %}{% else %}{% set ck_html = "" %}{% endif %}
 {% set notes_html %} {% if rejection %}{% set slim = greet.state == 'rejection' and not if_then %}<div class="palnote{{ ' slim' if slim }}" role="note">
@@ -82,7 +89,7 @@
 .next-move .nm-k{margin:0;font-size:var(--t-13);font-weight:600;color:var(--accent-ink)}
 .next-move h2{margin:0;font-size:var(--t-28);line-height:1.2;font-weight:700;text-wrap:balance}
 .next-move .nm-b{margin:0;color:var(--ink-2);max-width:62ch;text-wrap:pretty}
-.next-move .nm-a{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.next-move .nm-a{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.next-move .nm-later{display:flex;gap:4px;margin:0}
 .today-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:0 0 16px}
 .today-tiles .tl{display:grid;gap:2px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);color:var(--ink);
  transition:transform var(--mk-base) var(--mk-ease-enter),box-shadow var(--mk-base) var(--mk-ease-enter)}

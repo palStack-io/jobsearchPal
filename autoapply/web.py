@@ -448,9 +448,10 @@ def make_app(settings, db: DB) -> FastAPI:
                       "why": r.get("detail") or "", "cta": r.get("label") or "Open", "href": r.get("href") or "/"}
                      for r in [*aim, *reach]]
         nm = _today.next_move(todo=todo, ready=[j for j in s["ready"] if j.get("status") == "filled"], plan=plan_rows, news=greet.get("news"))
-        if nm.key:  # the next move is that To do row: say it once, in the card
-            todo = [n for n in todo if n.get("key") != nm.key]
-        resp = page("index.html", next_move=nm, checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        nm_row = next((n for n in todo if nm.key and n.get("key") == nm.key), None)
+        if nm_row:  # the next move is that To do row: say it once, in the card, which carries the row's actions
+            todo = [n for n in todo if n is not nm_row]
+        resp = page("index.html", next_move=nm, nm_row=nm_row, checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan_popup=plan_popup, **coach_ctx,
                     insights=insights.cards(db, now.date(), floor=work_search(settings)[1]), support=support,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),

@@ -164,3 +164,17 @@ def test_counts_count_up_and_read_as_their_final_value(s, db):
     for n, label in counts:
         assert label.startswith(n)
     assert '/static/count.js' in html
+
+
+def test_a_reply_as_next_move_keeps_its_actions(s, db):
+    """The row leaves To do, so the card carries its Reply in Gmail link, its draft, Snooze and Done."""
+    at = (datetime.now() - timedelta(days=3)).strftime("%Y-%m-%d %H:%M")
+    db.add_event({"id": "r1", "job_id": None, "kind": "recruiter", "at": at, "sender": "Dana Lee <dana@talentco.example>",
+                  "subject": "Analytics role", "body": "Free to chat?", "reviewed": 1})
+    from autoapply import nudges
+    key = nudges.compute(db, s.data_dir)[0]["key"]
+    card = _section(_client(s, db).get("/").text, "next-move")
+    assert "Reply to Dana Lee" in card
+    assert "mail.google.com/mail/?view=cm" in card and ">Reply in Gmail<" in card
+    assert f'action="/nudge/{key}"' in card and 'value="snooze"' in card and 'value="done"' in card
+    assert card.count("btn primary") == 1

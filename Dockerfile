@@ -27,6 +27,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && ln -s ../
 WORKDIR /opt/jobsearchpal
 COPY pyproject.toml README.md ./
 COPY autoapply ./autoapply
+COPY extension ./extension
 RUN python3 -m venv $VIRTUAL_ENV \
  && pip install playwright==1.49.1 \
  && pip install -e ".[dev]"

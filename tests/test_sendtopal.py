@@ -54,3 +54,9 @@ def test_setup_page_code_and_extension_zip(tmp_path, monkeypatch):
     names = zipfile.ZipFile(io.BytesIO(c.get("/leads/send/extension.zip").content)).namelist()
     assert "send-to-pal/manifest.json" in names and "send-to-pal/extract.js" in names
     assert "Send from your browser" in c.get("/leads").text
+
+
+def test_no_extension_folder_means_no_empty_zip(tmp_path, monkeypatch):
+    monkeypatch.setattr(sendtopal, "EXT_DIR", tmp_path / "missing")
+    s, db, _ = make(tmp_path)
+    assert client(s, db).get("/leads/send/extension.zip").status_code == 404

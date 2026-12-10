@@ -68,3 +68,10 @@ def test_every_file_in_the_package_is_in_package_data():
         if not any(fnmatch.fnmatch(rel, g) and rel.count("/") == g.count("/") for g in globs):
             left_out.append(rel)
     assert not left_out, f"not in pyproject package-data, so not in the app: {left_out}"
+
+
+def test_both_builds_carry_the_send_to_pal_extension():
+    """/leads/send/extension.zip zips extension/ beside the package: without it the download was an empty zip."""
+    docker = (REPO / "Dockerfile").read_text()
+    assert "COPY extension ./extension" in docker
+    assert '(str(REPO / "extension"), "extension")' in SPEC

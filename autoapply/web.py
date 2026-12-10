@@ -1439,6 +1439,8 @@ def make_app(settings, db: DB) -> FastAPI:
 
     @app.get("/leads/send/extension.zip")
     def send_extension():
+        if not sendtopal.EXT_DIR.is_dir():  # a build without the folder: say so, never hand out an empty zip
+            raise HTTPException(404)
         return Response(sendtopal.bundle(), media_type="application/zip",
                         headers={"Content-Disposition": 'attachment; filename="send-to-pal.zip"'})
 

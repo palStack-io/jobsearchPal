@@ -75,11 +75,11 @@ You can follow it on the Run log page.{% endset %}<template id="confirm-auto">{{
  {% for r in rows %}<tr>
   <td><b style="font-weight:600">{{ r.company }}</b> · {% if r.kind == 'job' %}<a href="/job/{{ r.id|urlencode }}">{{ r.title }}</a>{% else %}<a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% endif %}
    {% if r.url %} <a class="ext" href="{{ r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}
-   {% if r.direct %}<div><span class="pill submitted" style="text-transform:none">company site</span></div>{% endif %}</td>
+   {% if r.direct %}<div><span class="pill submitted">Company site</span></div>{% endif %}</td>
   <td class="ink2 hide-sm">{{ r.location or "" }}</td>
   <td class="ink2 hide-sm">{{ r.source }}</td>
   <td class="ink2" data-label="Posted" style="white-space:nowrap" {% if not r.posted_at %}title="The source didn't give a date; this is when the search first saw it"{% endif %}>{{ r.age }}</td>
-  <td data-label="Applicants">{% if r.crowd %}<span class="pill {{ {'low': 'submitted', 'high': 'waiting'}.get(r.crowd, '') }}" style="text-transform:none">{{ r.applicants_label }}</span>{% else %}<span class="ink2" title="This source doesn't show applicant counts">not shown</span>{% endif %}</td>
+  <td data-label="Applicants">{% if r.crowd %}<span class="pill {{ {'low': 'submitted', 'high': 'waiting'}.get(r.crowd, '') }}">{{ r.applicants_label|sentence }}</span>{% else %}<span class="ink2" title="This source doesn't show applicant counts">not shown</span>{% endif %}</td>
   <td class="num hide-sm">{{ '%.1f'|format(r.score or 0) }}</td>
  </tr>{% endfor %}</tbody></table>
  {% if total > rows|length %}<p class="ink2" style="margin:12px 0 0">Showing {{ rows|length }} of {{ total }}. <a href="/leads?show=fresh&hours={{ hours }}&more=1#leads">Show all {{ total }}</a></p>{% endif %}
@@ -95,13 +95,13 @@ You can follow it on the Run log page.{% endset %}<template id="confirm-auto">{{
   <th class="hide-sm"><button type="button" data-k="4">Seen</button></th><th></th></tr></thead><tbody>
  {% for r in rows %}<tr data-v='{{ [r.company ~ " " ~ r.title, r.location or "", r.source or "", r.score, r.last_seen]|tojson }}'>
   <td><b style="font-weight:600">{{ r.company }}</b> · <a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% if r.apply_url or r.url %} <a class="ext" href="{{ r.apply_url or r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}
-   {% if r.description and 'pasted' in (r.source or '') %}<span class="pill" style="text-transform:none">pasted</span>{% endif %}
-   {% if r.apply_url %}<div class="ink2" style="font-size:14px"><span class="pill submitted" style="text-transform:none">company site</span>{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ (r.source or 'alert').split(', ')[0] }} link</a>{% endif %}</div>
+   {% if r.description and 'pasted' in (r.source or '') %}<span class="pill">Pasted</span>{% endif %}
+   {% if r.apply_url %}<div class="ink2" style="font-size:14px"><span class="pill submitted">Company site</span>{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ (r.source or 'alert').split(', ')[0] }} link</a>{% endif %}</div>
    {% elif r.ats_checked and not r.job_id and not r.note %}<div class="ink2" style="font-size:14px">company page not found yet{% if r.status == 'starred' %}: on your board, Find it on their site looks further{% endif %}</div>{% endif %}
    {% if r.note %}<div class="tried{{ ' found' if r.job_id }}"><b>Auto apply {{ r.tried_at[5:10]|replace('-', '/') }} {{ r.tried_at[11:16] }}:</b> {{ r.note|truncate(260) }} <a href="/runs">Run log</a></div>{% endif %}
    {% if r.salary %}<div class="ink2" style="font-size:14px">{{ r.salary }}</div>{% endif %}
-   {% if r.applied %}<div><span class="pill waiting" style="text-transform:none" title="{{ r.applied }}">applied there</span></div>{% endif %}
-   {% if r.job_id %}<div><a class="pill {{ 'submitted' if r.status == 'applied' else 'filled' }}" href="/job/{{ r.job_id|urlencode }}">{{ r.status }}</a></div>{% endif %}</td>
+   {% if r.applied %}<div><span class="pill waiting" title="{{ r.applied }}">Applied there</span></div>{% endif %}
+   {% if r.job_id %}<div><a class="pill {{ 'submitted' if r.status == 'applied' else 'filled' }}" href="/job/{{ r.job_id|urlencode }}">{{ r.status|sentence }}</a></div>{% endif %}</td>
   <td class="ink2 hide-sm">{{ r.location or "" }}</td>
   <td class="ink2 hide-sm">{{ r.source }}{% if r.seen > 1 %} · {{ r.seen }}×{% endif %}</td>
   <td class="num" data-label="Score">{% if r.score_why %}<button type="button" class="score-why" aria-describedby="sw-{{ loop.index }}">{{ '%.1f'|format(r.score or 0) }}</button>

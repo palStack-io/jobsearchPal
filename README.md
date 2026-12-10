@@ -115,6 +115,12 @@ and it lands in your Roles, starred. On a search page, tick the ones you want an
 - **Set it up** from **Roles > + Add job > Send from your browser**: download it, add it to Chrome, Edge or Safari, then give it your
   jobsearchPal's address and the connection code. On another computer, use the address that computer reaches it at.
 
+| Browser | How to add it |
+|---|---|
+| **Chrome, Edge** (and other Chrome-based browsers) | Download it from the setup page and load it in `chrome://extensions` (`edge://extensions`) with Developer mode on. It isn't in the Chrome Web Store yet. |
+| **Safari** on a Mac | Download [Send to Pal for Safari](https://github.com/palStack-io/jobsearchPal/releases/latest/download/send-to-pal-safari.zip), open it once, then tick it in Safari > Settings > Extensions. Apple has checked it. |
+| **Firefox** | Coming soon. |
+
 Step by step: [Send to Pal](docs/browser-extension.md).
 
 ## A look around

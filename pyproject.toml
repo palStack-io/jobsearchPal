@@ -1,6 +1,6 @@
 [project]
 name = "autoapply"
-version = "1.1.0"
+version = "1.2.0"
 description = "Self-hosted job application assistant: find, rank, tailor, fill, then you review and submit."
 readme = "README.md"
 license = {text = "AGPL-3.0-or-later"}
@@ -23,6 +23,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
+app = ["rumps>=0.4; sys_platform == 'darwin'", "pystray>=0.19; sys_platform == 'win32'", "pillow>=10; sys_platform == 'win32'",
+       "pywinpty>=2; sys_platform == 'win32'",
+       "pywebview>=6.2; sys_platform == 'darwin' or sys_platform == 'win32'"]  # the desktop app's menu bar and window; servers never need it
 
 [project.scripts]
 autoapply = "autoapply.cli:main"
@@ -31,7 +34,7 @@ autoapply = "autoapply.cli:main"
 include = ["autoapply*"]
 
 [tool.setuptools.package-data]
-autoapply = ["palstack_admin_kit/VERSION", "palstack_guide_kit/VERSION", "palstack_guide_kit/LICENSE", "palstack_guide_kit/SHA256SUMS", "static/vendor/*/*/*", "static/guide-art/*", "fillers/scan.js", "templates/*.html", "work_search_states.yaml", "next_steps.yaml", "market.yaml", "static/fonts/*", "static/novnc/*", "static/novnc/*/*", "static/novnc/*/*/*", "static/novnc/*/*/*/*", "static/novnc/*/*/*/*/*"]
+autoapply = ["ask/kinds/*.json", "palstack_admin_kit/VERSION", "palstack_guide_kit/VERSION", "palstack_guide_kit/LICENSE", "palstack_guide_kit/SHA256SUMS", "static/*.js", "static/*.css", "static/vendor/*/*/*", "static/guide-art/*", "fillers/scan.js", "templates/*.html", "work_search_states.yaml", "next_steps.yaml", "market.yaml", "static/fonts/*", "static/menubar/*", "fonts/*", "static/novnc/*", "static/novnc/*/*", "static/novnc/*/*/*", "static/novnc/*/*/*/*", "static/novnc/*/*/*/*/*"]
 
 [build-system]
 requires = ["setuptools>=68"]

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if mode == 'view' %}{{ lead.company }}{% else %}Add a job{% endif %}{% endblock %}
 {% block body %}
-<a class="crumb" href="/leads">← Leads</a>
+<a class="crumb" href="/roles">← Roles</a>
 {% if mode == 'confirm' %}
 <header class="top"><div><h1>Check the details</h1>
  <div class="ink2">Read from what you pasted. Fix anything that's wrong, then save. Nothing runs until you press a button on the next page.</div></div></header>
@@ -26,7 +26,7 @@
 <header class="top"><div><h1>{{ lead.company }} · {{ lead.title }}</h1>
  <div class="ink2">{{ lead.location or 'Location not listed' }}{% if lead.work_setting and lead.work_setting|lower not in (lead.location or '')|lower %} · {{ lead.work_setting|capitalize }}{% endif %}{% if lead.salary %} · {{ lead.salary }}{% endif %}
   · from {{ (lead.source or 'pasted')|replace('pasted', 'your paste') }}{% if lead.apply_url %} · <a href="{{ lead.apply_url }}" target="_blank" rel="noopener">company site</a>{% endif %}{% if lead.url %} · <a href="{{ lead.url }}" target="_blank" rel="noopener">posting</a>{% endif %}</div></div>
- <span class="pill">{{ lead.status }}</span></header>
+ <span class="pill">{{ lead.status|sentence }}</span></header>
 {% if lead.applied %}<p class="notice">Heads up: {{ lead.applied }}.</p>{% endif %}
 {% if lead.note %}<p class="tried"><b>Last run {{ lead.tried_at[5:10]|replace('-', '/') }} {{ lead.tried_at[11:16] }}:</b> {{ lead.note }} <a href="/runs">Run log</a></p>{% endif %}
 {% if running %}<p class="notice" role="status"><span class="grow">A run is going{% if running.label %}: {{ running.label }}{% endif %}. What it makes shows up on this page.</span><a class="btn sm" href="/runs">See what it's doing</a></p>

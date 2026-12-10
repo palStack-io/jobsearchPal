@@ -321,7 +321,7 @@ def test_reply_rows_stay_in_to_do(env, monkeypatch):
                                                             "why": "They wrote 2 days ago.", "to": "j@x.org", "subject": "Hi",
                                                             "draft": "", "job": None, "event": None}])
     html = _client(s, db).get("/").text
-    coach = html[html.index('id="coach"'):html.index('id="ready-h"')]
+    coach = html[html.index('id="coach"'):html.index('id="rep-h"')]  # Ready for you sits inside the coach card since 2026-12-10
     assert "Reply to Jason Spaar" not in coach and html.count("Reply to Jason Spaar") == 1
 
 
@@ -335,16 +335,17 @@ def test_people_section_invites_contacts_when_empty(env):
 
 def test_layout_hero_focus_then_strategy_beside_side(env):
     """Today = dashboard + coach (2026-12-07): the greeting with the week's shift and numbers, then even rows of
-    cards: To do beside the coach's day (one card), Ready for you beside replies, insights beside the week, strategy
-    beside Support for you."""
+    cards: To do beside the coach's day (one card, with Ready for you's roles under Today's three as "Also ready" since
+    2026-12-10), then replies, the week and strategy in one row, insights and Support for you full width."""
     from datetime import date
     s, db = env
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/").text
     assert 'class="card welcome"' in html and 'class="today-grid" id="today-grid"' in html
-    assert 'class="card coach-card"' in html and '<div class="mod s2">' in html and "gridRowEnd" not in html
-    marks = ['class="shift"', ">Today's ", ">Where to aim<", ">People who can help<", ">Getting ready<", 'id="ready-h"',
+    assert 'class="card coach-card"' in html and "gridRowEnd" not in html
+    assert 'aria-labelledby="ready-h" data-guide="ready"' not in html  # no separate Ready for you card beside the coach
+    marks = ['class="shift"', ">Today's ", ">Where to aim<", ">People who can help<", ">Getting ready<",
              ">Replies and recruiters<", ">What your search is telling us<", ">This week's plan<",
              ">Your plan for the week", ">Your strategy<", ">Support for you<"]
     at = [html.replace("&#39;", "'").index(m) for m in marks]
@@ -397,3 +398,22 @@ def test_lower_sections_sit_in_cards(env):
     assert 'class="yc-card yc-ready"' in html and 'class="yc-card yc-fold"' in html
     assert '<details class="yc-card yc-plancard" id="plan"' in html
     assert 'class="yc-badge"' in html and ">Show<" not in html
+
+
+def test_coach_steps_on_the_next_move_card_can_be_closed(env):
+    """Redesign follow-up (2026-12-10): an apply step gets Not for me (a decline), a reach-out gets I sent it and Not now,
+    each the same action as the step's row."""
+    import re
+    from datetime import date
+    s, db = env
+    _coach_row(db)
+    c = _client(s, db)
+    card = re.search(r'<section class="card next-move.*?</section>', c.get("/").text, re.S).group(0)
+    assert "Apply to Render" in card and 'action="/decline/gh%3Arender%3A1"' in card and ">Not for me<" in card
+    r = c.post("/decline/gh%3Arender%3A1", data={"reason": "fit", "back": "/"}, follow_redirects=False)
+    assert r.headers["location"] == "/"  # back to the top of Today, where the next move is
+    assert c.post("/decline/gh%3Ahooli%3A9", data={"back": "//evil.example"}, follow_redirects=False).status_code in (303, 404)
+    key = _outreach(db, day=date.today().isoformat(), email="dana@render.example")
+    card = re.search(r'<section class="card next-move.*?</section>', c.get("/").text, re.S).group(0)
+    assert "Reach out to Dana Wu" in card and f'action="/outreach/{key}"' in card
+    assert 'value="sent"' in card and 'value="not_now"' in card and card.count("btn primary") == 1

@@ -61,18 +61,20 @@ def test_old_coach_link_lands_on_today(s, db):
     assert 'href="/coach"' not in _visible(c.get("/").text)
 
 
-def test_nav_says_today_and_phone_bar_has_more(s, db):
+def test_nav_says_today_and_phone_bar_has_the_five_places(s, db):
+    """Redesign 2026-12-09: the phone bar has the same five places as the rail; the coach and More are not tabs."""
     html = _client(s, db).get("/").text
     side = html[html.find('<nav class="nav"'):html.find("</nav>")]
     tab = html[html.find('<nav class="tabbar"'):]
     tab = tab[:tab.find("</nav>")]
-    assert ">Today<" in side and ">Today<" in tab
-    assert 'href="/more"' in tab and 'href="/coach"' not in tab and ">People<" in tab
+    assert ">Today<" in side and ">Today<" in tab and ">Inbox<" in tab
+    assert 'href="/more"' not in tab and 'href="/coach"' not in tab
 
 
 def test_more_page_lists_the_rest(s, db):
+    """/more is the phone's account page now; Stats, Skills and Emails moved to Progress and Inbox."""
     html = _client(s, db).get("/more").text
-    for href in ("/stats", "/skills", "/emails", "/setup"):
+    for href in ("/setup", "/resume/check", "/letters"):
         assert f'href="{href}"' in html
 
 
@@ -119,15 +121,93 @@ def test_dua_strip_values(s, db):
     assert d["weeks_allowed"] == 26 and 0 < d["weeks_left"] <= 26
 
 
-def test_phone_more_carries_badges_and_people_highlights(s, db):
+def test_phone_bar_highlights_progress_for_people_and_avatar_shows_setup_left(s, db):
+    """People (in the work-search log) belongs to Progress; unfinished setup shows as a dot on the account avatar."""
     c = _client(s, db)
     html = c.get("/dua?tab=people").text
     tab = html[html.find('<nav class="tabbar"'):]
     tab = tab[:tab.find("</nav>")]
-    people = tab[tab.find('href="/dua?tab=people'):]
-    assert people[:people.find(">")].count('aria-current="page"') == 1
+    cur = [a for a in tab.split("<a ")[1:] if 'aria-current="page"' in a[:a.find(">")]]
+    assert len(cur) == 1 and 'data-place="progress"' in cur[0]
     html = c.get("/").text
-    tab = html[html.find('<nav class="tabbar"'):]
-    tab = tab[:tab.find("</nav>")]
-    more = tab[tab.find('href="/more"'):]
-    assert 'class="tb-dot"' in more[:more.find("</a>")]  # setup isn't finished in a test install
+    assert 'class="acct-av has-dot"' in html  # setup isn't finished in a test install
+
+
+# ---- The calm top of Today (redesign, 2026-12-09) ---------------------------------------------------------------------
+
+def _section(html: str, cls: str) -> str:
+    m = re.search(rf'<section class="card {cls}[^"]*"[^>]*>(.*?)</section>', html, re.S)
+    assert m, f"no section.{cls}"
+    return m.group(1)
+
+
+def test_next_move_leads_today_with_one_filled_button(s, db):
+    html = _client(s, db).get("/").text
+    card = _section(html, "next-move")
+    assert "Look at new roles" in card and 'href="/roles"' in card  # nothing waiting in a fresh install
+    assert card.count("btn primary") == 1
+    assert html.find('class="card next-move') < html.find('id="today-grid"')
+
+
+def test_notes_for_you_holds_the_banners(s, db):
+    html = _client(s, db).get("/").text
+    notes = re.search(r'<details class="notes"[^>]*>(.*?)</details>', html, re.S)
+    assert notes, "no Notes for you"
+    assert "Setup isn't finished" in notes.group(1)  # a test install always has setup left
+    assert _visible(html).count("Setup isn't finished") == 1
+
+
+def test_counts_count_up_and_read_as_their_final_value(s, db):
+    html = _client(s, db).get("/").text
+    counts = re.findall(r'<dd data-count="(\d+)" aria-label="([^"]+)">', html)
+    assert len(counts) >= 3
+    for n, label in counts:
+        assert label.startswith(n)
+    assert '/static/count.js' in html
+
+
+def test_a_reply_as_next_move_keeps_its_actions(s, db):
+    """The row leaves To do, so the card carries its Reply in Gmail link, its draft, Snooze and Done."""
+    at = (datetime.now() - timedelta(days=3)).strftime("%Y-%m-%d %H:%M")
+    db.add_event({"id": "r1", "job_id": None, "kind": "recruiter", "at": at, "sender": "Dana Lee <dana@talentco.example>",
+                  "subject": "Analytics role", "body": "Free to chat?", "reviewed": 1})
+    from autoapply import nudges
+    key = nudges.compute(db, s.data_dir)[0]["key"]
+    card = _section(_client(s, db).get("/").text, "next-move")
+    assert "Reply to Dana Lee" in card
+    assert "mail.google.com/mail/?view=cm" in card and ">Reply in Gmail<" in card
+    assert f'action="/nudge/{key}"' in card and 'value="snooze"' in card and 'value="done"' in card
+    assert card.count("btn primary") == 1
+
+
+def test_the_greetings_news_can_be_marked_done_from_the_card(s, db):
+    from autoapply import nudges
+    at = (datetime.now() - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
+    db.add_event({"id": "i9", "job_id": None, "kind": "interview", "at": at, "sender": "Jordan Lee <j@harbor.example>",
+                  "subject": "Next steps", "body": "", "reviewed": 1})
+    c = _client(s, db)
+    card = _section(c.get("/").text, "next-move")
+    key = nudges._key("reply", "i9")
+    assert "about an interview" in card and f'action="/nudge/{key}"' in card and 'value="done"' in card
+    c.post(f"/nudge/{key}", data={"action": "done"})
+    assert "about an interview" not in _section(c.get("/").text, "next-move")
+
+
+def test_progress_puts_the_work_search_log_one_click_away(s, db):
+    html = _client(s, db).get("/progress").text
+    main = html[html.index('<main class="main"'):]
+    log = main.find('href="/dua"')
+    assert log != -1 and log < main.find('role="tablist"')
+
+
+def test_the_job_sources_line_waits_in_notes(s, db, monkeypatch):
+    """Polish follow-up (2026-12-10): "You're using 6 of 18 job sources" sat between the tiles and the plan."""
+    from autoapply import jobsources, setup
+    real = setup.status
+    monkeypatch.setattr(setup, "status", lambda *a, **k: {**real(*a, **k), "left": []})  # setup finished
+    real_ov = jobsources.overview
+    monkeypatch.setattr(jobsources, "overview", lambda *a, **k: {**real_ov(*a, **k), "on": 6, "total": 18})
+    html = _client(s, db).get("/").text
+    notes = re.search(r'<details class="notes"[^>]*>(.*?)</details>', html, re.S)
+    assert notes and "6 of 18 job sources" in notes.group(1)
+    assert _visible(html).count("6 of 18 job sources") == 1

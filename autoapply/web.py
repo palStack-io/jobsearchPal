@@ -11,14 +11,15 @@ import time
 import zipfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
-from . import sendtopal, stats
+from . import motion, places, sankey, sendtopal, stats
+from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
 
@@ -31,12 +32,15 @@ def _planner_checked() -> str:
     try:
         from . import next_steps
         d = next_steps.load_facts().get("checked") or ""
-        return datetime.strptime(d, "%Y-%m-%d").strftime("%B %-d, %Y") if d else ""
+        return nopad(datetime.strptime(d, "%Y-%m-%d"), "%B %-d, %Y") if d else ""
     except Exception:  # a broken rules file must not take the whole app down
         return ""
 
 
 env.globals["planner_checked"] = _planner_checked()
+env.globals["nopad"] = nopad
+env.globals["flow_layout"] = lambda f: sankey.layout(f["cols"], f["links"], f["names"], width=960, height=300)  # Progress: where applications went
+env.globals["kit_version"] = motion.KIT_VERSION
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company
 # "confirmed" (the stored kind) read as a confirmed interview; it only means the application was received.
@@ -44,6 +48,7 @@ env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or 
 env.filters["label"] = lambda k: {"confirmed": "received", "rejected": "closed", "no reply": "no reply yet"}.get(k, k)
 from .goals import _lower_words as _lw  # noqa: E402  "DUA" stays "DUA" in a sentence (2026-11-24)
 env.filters["lower_words"] = _lw
+env.filters["sentence"] = lambda s: (str(s)[:1].upper() + str(s)[1:]) if s else ""  # a tag reads "No reply yet", never "No Reply Yet" (2026-12-10)
 env.filters["pillcls"] = lambda k: {"rejected": "closed"}.get(k, k)  # a closed application is a neutral fact, not an alarm (red)
 
 
@@ -57,8 +62,8 @@ def _dayname(iso: str, today: str) -> str:
         return str(iso or "")
     n = (d - t).days
     if n < 0:
-        return d.strftime("%b %-d")
-    return "Today" if n == 0 else "Tomorrow" if n == 1 else d.strftime("%a") if n < 7 else d.strftime("%b %-d")
+        return nopad(d, "%b %-d")
+    return "Today" if n == 0 else "Tomorrow" if n == 1 else d.strftime("%a") if n < 7 else nopad(d, "%b %-d")
 
 
 env.filters["dayname"] = _dayname
@@ -67,6 +72,17 @@ DECLINE_REASONS = {"fit": "not a fit", "location": "location", "pay": "pay", "ap
 
 def page(name: str, **ctx) -> HTMLResponse:
     return HTMLResponse(env.get_template(name).render(**ctx))
+
+
+STAMPS: dict = {}
+
+
+def _file_stamp(*names: str) -> dict:
+    """A short hash of each static file, for its ?v=: static files are cached for a year, so a file that changes
+    within one app version (Ask, 2026-12-10) needs its own address or browsers keep the old one."""
+    import hashlib
+    root = Path(__file__).parent / "static"
+    return {n: hashlib.sha256((root / n).read_bytes()).hexdigest()[:10] for n in names}
 
 
 def _app_version() -> str:
@@ -149,11 +165,18 @@ def make_app(settings, db: DB) -> FastAPI:
     from . import guide as _guide
     app.include_router(_guide.router(settings, db, read_only=lambda: demo.ON))  # first-run guidance (2026-12-02)
 
+    from . import localguard
+    local_only = localguard.on(settings.raw)
+
     @app.middleware("http")
     async def gate(request: Request, call_next):
         # Sign-in is required everywhere once the account exists, and the account is created first.
         from urllib.parse import quote
         path = request.url.path
+        if local_only:  # the desktop app: this computer only (DNS rebinding, forms posted from other sites)
+            why = localguard.refuse(request.method, request.headers.get("host"), request.headers.get("origin"))
+            if why:
+                return HTMLResponse(why, status_code=403)
         if demo.ON:  # public demo: no sign-in, and only the posts that stay inside the demo's own database
             if path in demo.NO_PAGES:
                 return RedirectResponse("/", status_code=303)
@@ -252,6 +275,14 @@ def make_app(settings, db: DB) -> FastAPI:
         return _signed_in(nxt, account)
 
     static_root = os.path.realpath(Path(__file__).parent / "static")
+    STAMPS.update(_file_stamp("ask.js", "ask.css"))
+
+    @app.get("/static/motion-vars.css")
+    def motion_vars_css():
+        """palstack-motion-kit's tokens as --mk-* variables (motion.py). The same on every page, so one cached file
+        (the ?v= kit version changes the address when the kit does) instead of a kilobyte inline on each page."""
+        return Response(":root{" + motion.css_vars() + "}", media_type="text/css",
+                        headers={"cache-control": "public, max-age=31536000, immutable"})
 
     @app.get("/static/{name:path}")
     def static_file(name: str):
@@ -328,6 +359,11 @@ def make_app(settings, db: DB) -> FastAPI:
         except Exception:  # a missing figure must never break a page; the line just does not show
             return None
 
+    # Focused screens (redesign, 2026-12-09): welcome and the check-in pages open without the rail or the tab bar, with
+    # one way back to Today. Decided here by template, so no route can forget it.
+    focused_pages = {"welcome.html", "situation.html", "situation_questions.html", "situation_confirm.html",
+                     "think.html", "reflect.html", "tomorrow.html"}
+
     def page(name: str, **ctx) -> HTMLResponse:  # noqa: F811  every page shows the waiting-email badge
         from . import setup
         from . import demo
@@ -335,8 +371,12 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           setup_left=len(setup.status(settings, os.environ)["left"]),
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
-                                                          app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
-                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html", **ctx))
+                                                          app_version=_app_version(), stamp=STAMPS, guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
+                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html",
+                                                          place=places.current(ctx.get("nav", ""), ctx.get("view", "")),
+                                                          places=places.PLACES,
+                                                          me_initial=str((settings.profile or {}).get("first_name") or "")[:1].upper(),
+                                                          focused=ctx.pop("focused", name in focused_pages), **ctx))
 
     def _guide_page(name: str, ctx: dict) -> str:
         """Which page's guide (tour, tips) this is: first-run guidance, 2026-12-02."""
@@ -415,7 +455,22 @@ def make_app(settings, db: DB) -> FastAPI:
         pr = _prefs().data
         support = {"dua": dayplan.dua_strip(db, settings, now.date()),
                    "paused_until": pr.get("coach_paused_until") if safety.paused(pr, now.date()) else ""}
-        resp = page("index.html", checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        # The one next move (redesign, 2026-12-09), from what this page already computed (today.py).
+        from . import today as _today
+        aim, reach = coachday.page_rows(coach_card)
+        plan_rows = [{"title": ("Apply to " if r["kind"] == "apply" else "Reach out to ") + r["title"],
+                      "why": r.get("detail") or "", "cta": r.get("label") or "Open", "href": r.get("href") or "",
+                      "external": bool(r.get("external")),
+                      "job": r.get("job") or "",
+                      "person": (r.get("person") or {}).get("key") or ""}
+                     for r in [*aim, *reach]]
+        nm = _today.next_move(todo=todo, ready=[j for j in s["ready"] if j.get("status") == "filled"], plan=plan_rows,
+                              news=(greet.get("news") if greet.get("news") and _today.still_open(
+                                  greet["news"]["key"], db.nudge_states(), now.strftime("%Y-%m-%d %H:%M")) else None))
+        nm_row = next((n for n in todo if nm.key and n.get("key") == nm.key), None)
+        if nm_row:  # the next move is that To do row: say it once, in the card, which carries the row's actions
+            todo = [n for n in todo if n is not nm_row]
+        resp = page("index.html", next_move=nm, nm_row=nm_row, checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan_popup=plan_popup, **coach_ctx,
                     insights=insights.cards(db, now.date(), floor=work_search(settings)[1]), support=support,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),
@@ -581,21 +636,21 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(_auth.safe_next(back), status_code=303)
 
     def start_run(**extra) -> bool:
-        """Starts scripts/daily.sh in the background (manual trigger). False when a run is already going."""
+        """Starts the morning run (`autoapply daily`) in the background (manual trigger). False when a run is already going."""
         import subprocess
-        from . import demo
+        from . import daily, demo
         if demo.ON or run_state():  # the demo never starts the agent
             return False
-        script = Path(__file__).resolve().parent.parent / "scripts" / "daily.sh"
         log = open(settings.data_dir / "cron.log", "a")
         env = {**os.environ, "AUTOAPPLY_TRIGGER": "manual", **extra}
-        subprocess.Popen(["bash", str(script)], cwd=script.parent.parent, env=env, stdout=log, stderr=subprocess.STDOUT,
+        subprocess.Popen([*daily.self_command(), "--config", str(Path(settings.root) / "config.yaml"), "daily"],
+                         cwd=settings.root, env=env, stdout=log, stderr=subprocess.STDOUT,
                          stdin=subprocess.DEVNULL, start_new_session=True)  # keeps going if the dashboard restarts
         time.sleep(0.5)  # let it take the lock so the page shows it running
         return True
 
     @app.post("/decline/{job_id:path}")
-    def decline(job_id: str, reason: str = Form("other")):
+    def decline(job_id: str, reason: str = Form("other"), back: str = Form("")):
         """Decline from the dashboard: the role leaves Ready for you, and the reason counts in Stats."""
         job, _, _ = load(job_id)
         label = DECLINE_REASONS.get(reason, "other")
@@ -607,7 +662,7 @@ def make_app(settings, db: DB) -> FastAPI:
             leads.ensure(db)
             db.conn.execute("update leads set status = 'dismissed' where job_id = ?", (job_id,))
             db.conn.commit()
-        return RedirectResponse("/#ready-h", status_code=303)
+        return RedirectResponse(auth.safe_next(back) if back else "/#ready-h", status_code=303)
 
     @app.post("/prepare/{job_id:path}")
     def prepare(job_id: str, mode: str = Form("apply"), back: str = Form("/")):
@@ -624,21 +679,13 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse(safe_next(back) or "/", status_code=303)
 
     def run_state() -> dict | None:
-        """The run going right now, from daily.sh's lock and progress line; None when nothing runs."""
-        import fcntl
-        lock = settings.data_dir / "daily" / ".lock"
-        if not lock.exists():
+        """The run going right now, from the run's lock and progress line; None when nothing runs."""
+        from . import runlock
+        if not runlock.held(settings.data_dir / "daily" / ".lock"):
             return None
-        with open(lock) as f:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(f, fcntl.LOCK_UN)
-                return None  # nobody holds it
-            except OSError:
-                pass
         try:
             started, trigger, step = (settings.data_dir / "daily" / ".running").read_text().strip().split("\t", 2)
-            at = datetime.fromisoformat(started).strftime("%-I:%M %p").lower()
+            at = nopad(datetime.fromisoformat(started), "%-I:%M %p").lower()
         except (OSError, ValueError):
             started, trigger, step, at = "", "", "", ""
         return {"at": at, "trigger": trigger, "step": step, "label": step_label(step)}
@@ -1035,7 +1082,7 @@ def make_app(settings, db: DB) -> FastAPI:
                     how_today=evening.how_today(db, settings, today), ask_mood=bool(pr.get("ask_mood", True)) and not morning,
                     morning=morning,
                     mood=(dayplan.get(db, today) or {}).get("mood"), rejection_today=rejected,
-                    for_label=("Tomorrow, " if day > now.date() else "Today, ") + fmt_day(day), choices=choices,
+                    for_label=("Tomorrow, " + fmt_day(day)) if day > now.date() else "Today's plan", choices=choices,
                     apply_goal=goal, apply_from_plan=goal > 1, items=items, kinds=PLAN_KINDS, planned=planned,
                     dua=f"{label} week: {s_['this_week']} of {floor}" if (settings.raw.get("work_search") or {}).get("claiming", True) is not False else "")
 
@@ -1189,7 +1236,7 @@ def make_app(settings, db: DB) -> FastAPI:
         setup.add_title(settings, title)
         return RedirectResponse(_auth.safe_next(back), status_code=303)
 
-    @app.get("/leads")
+    @app.get("/roles")
     def leads_page(show: str = "open", more: int = 0, view: str = "inbox", card: str = "", moved: str = "", done: str = "",
                    msg: str = "", log: str = "", hours: int = 0):
         """Leads has three views (11/18): Inbox (every lead, as before), Board (the roles you starred, worked step by
@@ -1313,6 +1360,25 @@ def make_app(settings, db: DB) -> FastAPI:
         msg = (f"Sent. Added {j['title']} at {j['company']} to Applied. That's one more door you knocked on, and it counts "
                "toward your week.") if done["status"] != "already" else f"{j['title']} at {j['company']} was already in Applied."
         return RedirectResponse(f"/leads?view=board&done={quote(msg)}", status_code=303)
+
+    @app.get("/applied")
+    def applied_page(show: str = "open", more: int = 0, done: str = "", msg: str = "", log: str = "", hours: int = 0):
+        """Applied (redesign, 2026-12-09): every application sent, one of the five places."""
+        return leads_page(show=show, more=more, view="applied", done=done, msg=msg, log=log, hours=hours)
+
+    # The old addresses (before the five places, 2026-12-09) answer with a 303 to the new ones, query kept, so bookmarks
+    # and every redirect that still names them land in the right place. POST routes keep their paths.
+    def _moved(new_path: str):
+        def go(request: Request):
+            items = list(request.query_params.multi_items())
+            target = new_path
+            if new_path == "/roles" and ("view", "applied") in items:
+                target, items = "/applied", [i for i in items if i != ("view", "applied")]
+            return RedirectResponse(target + (f"?{urlencode(items)}" if items else ""), status_code=303)
+        return go
+
+    for _old, _new in (("/leads", "/roles"), ("/stats", "/progress"), ("/skills", "/progress/skills"), ("/emails", "/inbox")):
+        app.add_api_route(_old, _moved(_new), methods=["GET"], include_in_schema=False)
 
     @app.post("/leads/apply")
     def lead_apply(key: str = Form(...)):
@@ -1442,6 +1508,58 @@ def make_app(settings, db: DB) -> FastAPI:
                 db.log_run("run-now", True, f"{'prep only' if mode == 'prep' else 'auto apply'}: {key}")
         return RedirectResponse(f"/lead/{quote(key, safe='')}", status_code=303)
 
+    # Ask (redesign step 5, 2026-12-10): questions and pasted links, answered with no AI (autoapply/ask/).
+    @app.post("/ask")
+    def ask(q: str = Form(""), posting: str = Form(""), url: str = Form("")):
+        """posting=1: the text is a posting, sent from "Paste the posting's text" (with the link it was for)."""
+        from .ask import engine, links
+        if posting or links.looks_like_posting(q):
+            return JSONResponse({"q": q.strip()[:300], "link": links.read(db, settings, q, url=url)})
+        return JSONResponse(engine.answer(db, settings, q))
+
+    @app.post("/ask/link/save")
+    def ask_link_save(company: str = Form(""), title: str = Form(""), location: str = Form(""),
+                      work_setting: str = Form(""), pay: str = Form(""), url: str = Form(""), description: str = Form("")):
+        from . import leads
+        try:
+            r = leads.add_pasted(db, settings, {"company": company, "title": title, "location": location,
+                                                "work_setting": work_setting, "pay": pay, "url": url,
+                                                "description": description}, source="pasted")
+        except ValueError as e:
+            return JSONResponse({"result": "error", "why": str(e)}, status_code=400)
+        from .ask import links
+        why = r["why"] if r["result"] == "applied" else links.lead_applied(db, r["key"])
+        if why:  # applied before, or a lead you already marked applied: left as it is
+            return JSONResponse({**r, "result": "applied", "why": why, "href": f"/lead/{quote(r['key'], safe='')}"})
+        if (leads.get(db, r["key"]) or {}).get("status") in ("new", "dismissed"):  # pasted on purpose: on the board
+            leads.set_status(db, r["key"], "starred")
+        return JSONResponse({**r, "href": f"/lead/{quote(r['key'], safe='')}"})
+
+    @app.post("/ask/link/run")
+    def ask_link_run(key: str = Form(...), mode: str = Form("apply")):
+        """Get it ready: the same one-role run as the role page's buttons. Uses credits; never submits."""
+        from . import demo, leads
+        from .ask import links
+        lead = _lead_or_404(key)
+        if demo.ON:
+            return JSONResponse({"started": False, "why": "demo"})
+        if links.lead_applied(db, key):
+            return JSONResponse({"started": False, "why": "applied"})
+        if run_state():
+            return JSONResponse({"started": False, "why": "busy"})
+        if lead.get("status") in ("new", "dismissed"):
+            leads.set_status(db, key, "starred")
+        extra = {"AUTOAPPLY_PREP_ONLY": "1"} if mode == "prep" else {}
+        started = start_run(AUTOAPPLY_LEAD=key, AUTOAPPLY_PICKS="1", **extra)
+        if started:
+            db.log_run("run-now", True, f"ask: {'prep only' if mode == 'prep' else 'auto apply'}: {key}")
+        return JSONResponse({"started": bool(started), "why": "" if started else "busy"})
+
+    @app.get("/ask/link/status")
+    def ask_link_status(key: str, mode: str = "apply"):
+        from .ask import links
+        return JSONResponse(links.progress(db, settings, key, bool(run_state()), mode == "prep"))
+
     @app.post("/lead/{key:path}/description")
     def lead_description(key: str, text: str = Form("")):
         from . import leads, paste
@@ -1465,14 +1583,14 @@ def make_app(settings, db: DB) -> FastAPI:
             board.remove(db, key)
         return RedirectResponse(f"/leads?show={show}#leads", status_code=303)
 
-    @app.get("/stats")
+    @app.get("/progress")
     def stats_page(tab: str = "overview"):
         from . import next_steps
         d = stats.detail(db, floor=work_search(settings)[1])
         return page("stats.html", s=d, head=stats.headline(d), nav="stats", plan_progress=next_steps.progress(db, date.today()),
                     tab=tab if tab in ("overview", "pipeline", "sources", "work") else "overview")
 
-    @app.get("/skills")
+    @app.get("/progress/skills")
     def skills_page():
         from . import learn
         from . import coach
@@ -1546,6 +1664,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import finish_here
         box = finish_here.box_from(settings)
         if not box:
+            if finish_here.local_from(settings):  # this computer's own Chrome window (the desktop app)
+                return {**finish_here.local_health(), "local": True, "app_version": _app_version()}
             return None
         h = finish_here.health(box, timeout=1.5, with_version=with_version) if health_check else {"ok": False, "version": "", "error": ""}
         return {**h, "app_version": _app_version()}
@@ -1686,13 +1806,14 @@ def make_app(settings, db: DB) -> FastAPI:
 
     # ---- Finish it here: the form filled in the browser on this server, finished from any browser ----
     from . import finish_here
-    _box = finish_here.box_from(settings)
-    app.state.finish_sessions = finish_here.Sessions(_box) if _box else None
+    _box, _local = finish_here.box_from(settings), finish_here.local_from(settings)
+    app.state.finish_sessions = finish_here.Sessions(_box, _local) if (_box or _local) else None
     from . import remake as _remake
     app.state.remaker = _remake.Remaker()
 
     def _sessions():
-        if not finish_here.box_from(settings) or app.state.finish_sessions is None:
+        on = finish_here.box_from(settings) or finish_here.local_from(settings)
+        if not on or app.state.finish_sessions is None:
             raise HTTPException(404)
         return app.state.finish_sessions
 
@@ -1704,6 +1825,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import vnc_relay
         if not auth.valid_cookie(auth.load(settings.data_dir), ws.cookies.get(auth.COOKIE)):
             return await ws.close(code=4401)
+        if local_only and localguard.refuse("GET", ws.headers.get("host"), None):
+            return await ws.close(code=4403)
         origin = urlsplit(ws.headers.get("origin") or "").netloc
         if not origin or origin != ws.headers.get("host"):
             return await ws.close(code=4403)
@@ -1758,7 +1881,8 @@ def make_app(settings, db: DB) -> FastAPI:
     def finish_here_page(job_id: str, busy: int = 0):
         st = _sessions().status()
         job, _, _ = load(job_id)
-        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id)
+        return page("finish_here.html", job=job, st=st, busy=bool(busy), here=st["job_id"] == job_id,
+                    local=getattr(app.state.finish_sessions, "local", None) is not None)
 
     proof_root = settings.data_dir / "proof"
 
@@ -1792,7 +1916,7 @@ def make_app(settings, db: DB) -> FastAPI:
             db.log_run("sync-email", False, str(e))
         return RedirectResponse("/emails" if db.pending_events() else "/", status_code=303)
 
-    @app.get("/emails")
+    @app.get("/inbox")
     def emails(show: str = ""):
         from . import classify
         every = [e for e in db.events(all=True) if e["kind"] != "applied"]
@@ -1987,7 +2111,7 @@ def make_app(settings, db: DB) -> FastAPI:
         pr.save()
         if verb == "test" and name in PROVIDERS:
             r = await run_in_threadpool(classify.test_source, name, pr)
-            d.setdefault("tests", {})[name] = {**r, "at": datetime.now().strftime("%b %-d, %-I:%M %p"), "model": pr.model(name)}
+            d.setdefault("tests", {})[name] = {**r, "at": nopad(datetime.now(), "%b %-d, %-I:%M %p"), "model": pr.model(name)}
             pr.save()
             msg = ""
         elif verb == "skills" and name in ("build", "tag"):
@@ -2045,7 +2169,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import benefits
         rows = sorted((t for t in benefits.tasks(db) if t["kind"] == "next_step"), key=lambda t: t["due"] or "9999")[:limit]
         for t in rows:
-            t["when"] = datetime.strptime(t["due"], "%Y-%m-%d").strftime("%a, %b %-d") if t["due"] else "Any time"
+            t["when"] = nopad(datetime.strptime(t["due"], "%Y-%m-%d"), "%a, %b %-d") if t["due"] else "Any time"
         return rows
 
     def _situation_answers(f, door: str) -> dict:
@@ -2321,7 +2445,7 @@ def make_app(settings, db: DB) -> FastAPI:
                 return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
                              "tailoring uses, and you can check it.", "profile", form=f)
             return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
-                         " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+                         " We couldn't make a PDF from this layout here (it needs LibreOffice), so upload one too."), "profile", form=f)
         finally:  # Resume check (2026-12-01): the free check of the file just uploaded, after any rebuild; never stops an upload
             try:
                 from . import resumecheck
@@ -2404,9 +2528,14 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import agentlogin
         from .prefs import Prefs, find_cli
         pr = Prefs(settings.data_dir, settings.raw)
+        from . import agentbins
+        desktop = os.environ.get("AUTOAPPLY_DESKTOP") == "1"  # the person's own computer: the app can fetch and sign in
         return {"claude": bool(find_cli("claude")), "codex": bool(find_cli("codex")),
                 "token": pr.key_hint(agentlogin.TOKEN_KEY), "token_saved": bool(pr.key(agentlogin.TOKEN_KEY)),
-                "token_env": pr.from_env(agentlogin.TOKEN_KEY), "codex_in": agentlogin.codex_signed_in()}
+                "token_env": pr.from_env(agentlogin.TOKEN_KEY), "codex_in": agentlogin.codex_signed_in(),
+                "desktop": desktop, "get_claude": desktop and agentbins.offered("claude"),
+                "get_codex": desktop and agentbins.offered("codex"),
+                "claude_here": desktop and agentlogin.setup_supported()}
 
     def _mail_ctx() -> dict:
         """The Email step: providers, the main inbox's provider, forwarded addresses with their steps, extra inboxes."""
@@ -2492,6 +2621,62 @@ def make_app(settings, db: DB) -> FastAPI:
             pr.set_key(agentlogin.TOKEN_KEY, old)
             return go(f"Not saved: Claude Code couldn't sign in with that token ({res.get('error') or 'no answer'}).")
         return go("Claude is signed in. Every run uses your subscription.")
+
+    def _save_claude_token(tok: str) -> str:
+        """The same save and check as a pasted token; the token itself is never shown or logged."""
+        from . import agentlogin, classify
+        from .prefs import Prefs
+        pr = Prefs(settings.data_dir, settings.raw)
+        tok, problem = agentlogin.clean_token(tok)
+        if problem:
+            return f"Not saved: {problem}"
+        old = pr.key(agentlogin.TOKEN_KEY) or ""
+        pr.set_key(agentlogin.TOKEN_KEY, tok)
+        res = classify.test_source("claude", pr)
+        if not res.get("ok") and res.get("kind") is None:
+            pr.set_key(agentlogin.TOKEN_KEY, old)
+            return f"Not saved: Claude Code couldn't sign in with the new token ({res.get('error') or 'no answer'})."
+        return "Claude is signed in. Every run uses your subscription."
+
+    @app.post("/setup/claude-signin")
+    async def setup_claude_signin(request: Request):
+        """The desktop app: `claude setup-token` in a hidden terminal (agentlogin.start_claude_setup)."""
+        from . import agentlogin
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1":
+            raise HTTPException(404)
+        f = await request.form()
+        if f.get("action") == "cancel":
+            agentlogin.cancel_claude_setup()
+        elif f.get("action") == "code":
+            if not agentlogin.claude_setup_code(str(f.get("code") or "")):
+                return JSONResponse({**agentlogin.claude_setup_state(), "error": "That code didn't go through. Copy it again."})
+        else:
+            return JSONResponse(await run_in_threadpool(agentlogin.start_claude_setup, _save_claude_token))
+        return JSONResponse(agentlogin.claude_setup_state())
+
+    @app.get("/setup/claude-signin")
+    def setup_claude_signin_state():
+        from . import agentlogin
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1":
+            raise HTTPException(404)
+        return JSONResponse(agentlogin.claude_setup_state())
+
+    @app.post("/setup/agent-get")
+    async def setup_agent_get(request: Request):
+        """The desktop app downloads its pinned Claude Code or Codex (agentbins)."""
+        from . import agentbins
+        f = await request.form()
+        name = str(f.get("name") or "")
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1" or name not in agentbins.NAMES or not agentbins.offered(name):
+            raise HTTPException(404)
+        return JSONResponse(agentbins.start(name))
+
+    @app.get("/setup/agent-get")
+    def setup_agent_get_state(name: str = ""):
+        from . import agentbins
+        if os.environ.get("AUTOAPPLY_DESKTOP") != "1" or name not in agentbins.NAMES:
+            raise HTTPException(404)
+        return JSONResponse(agentbins.state(name))
 
     @app.post("/setup/codex-login")
     async def setup_codex_login(request: Request):

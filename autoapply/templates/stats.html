@@ -1,9 +1,29 @@
 {% extends "base.html" %}
 {% from "macros.html" import week_bars, hbars, co %}
-{% block title %}Stats{% endblock %}
+{% block title %}Progress{% endblock %}
 {% block body %}
-<div class="ph"><div><h1>Stats</h1>
- <div class="sub">Everything you've done since your first tracked application. Every one of these took effort · weeks run Sunday to Saturday</div></div></div>
+<style>
+.flow-wrap{overflow-x:auto;margin-top:8px}
+.flow{position:relative;min-width:600px}
+.flow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.flow .lk{fill-opacity:.32;transition:fill-opacity .15s var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.flow:hover .lk{fill-opacity:.2}.flow .lk:hover{fill-opacity:.55}}
+.flow .fl{position:absolute;transform:translateY(-50%);display:grid;font-size:14px;line-height:1.25;color:var(--ink-2);white-space:nowrap;
+ pointer-events:none;background:color-mix(in srgb,var(--surface) 88%,transparent);border-radius:6px;padding:2px 6px;margin-left:-2px}
+.flow .fl b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.flow .k-sent,.flow .k-heard{fill:var(--accent)}
+.flow .k-none,.flow .k-wait{fill:var(--axis)}
+.flow .k-intv,.flow .k-talk{fill:var(--violet)}
+.flow .k-closed{fill:var(--warn)}
+.flow .k-offer{fill:var(--good)}
+html.motion-in .flow .lk{animation:flow-in .6s var(--ease-out) backwards;animation-delay:calc(var(--i,0) * 60ms + .1s)}
+@keyframes flow-in{from{fill-opacity:0}}
+@media (max-width:640px){.flow-wrap{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+</style>
+<div class="ph"><div><h1>Progress</h1>
+ <div class="sub">Everything you've done since your first tracked application. Every one of these took effort · weeks run Sunday to Saturday</div></div>
+ {# One click to the log a claim depends on (redesign, 2026-12-09: it was its own tab in the nav). #}
+ {% if ws_claiming %}<div class="ph-acts"><a class="btn mk-press" href="/dua">{{ ws_label|default('Work search') }} log</a></div>{% endif %}</div>
 
 {# Four tabs, each about one screen (11/18): the page was 13 sections in one 3,100 px scroll. Every panel is in the
    page; the script only switches which one shows (and the address), so it works without it too. #}
@@ -17,7 +37,7 @@
 <section class="card st-plan" aria-labelledby="st-plan-h" style="margin-bottom:14px">
  <h2 id="st-plan-h" style="margin:0 0 6px">Your plan <span class="count">from Your next step</span></h2>
  <p style="margin:0 0 10px"><b><span data-count="{{ plan_progress.done }}">{{ plan_progress.done }}</span> of {{ plan_progress.total }}</b> steps done{{ ', and that counts' if plan_progress.done }}.</p>
- {% if plan_progress.next %}<ul style="list-style:none;margin:0;padding:0;display:grid;gap:6px">{% for n in plan_progress.next %}<li style="display:flex;gap:12px;font-size:15px"><span style="flex:none;width:110px;font-weight:600;color:var(--accent-ink);font-variant-numeric:tabular-nums">{{ n.when.split(' (')[0] }}</span><span>{{ n.title }}{% if '(' in n.when %} <span class="muted">· the usual date has passed</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+ {% if plan_progress.next %}<ul style="list-style:none;margin:0;padding:0;display:grid;gap:6px">{% for n in plan_progress.next %}<li style="display:flex;gap:12px;font-size:16px"><span style="flex:none;width:110px;font-weight:600;color:var(--accent-ink);font-variant-numeric:tabular-nums">{{ n.when.split(' (')[0] }}</span><span>{{ n.title }}{% if '(' in n.when %} <span class="muted">· the usual date has passed</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
  <p class="muted" style="margin:10px 0 0;font-size:14px">Counted on this computer only. The rules were compiled from official sources on {{ planner_checked }} and can change; each step names its source. To change your plan: Settings, then Something changed?</p>
 </section>{% endif %}
 <section class="card st-lead">
@@ -32,15 +52,21 @@
 <section class="card mt"><h2>Applications per week <span class="count">last {{ s.weeks }} weeks</span></h2>
  {{ week_bars(s.series, 'application', 'Applications per week for the last ' ~ s.weeks ~ ' weeks, with the weekly minimum of ' ~ s.dua_floor, floor=s.dua_floor, floor_label='Minimum ' ~ s.dua_floor, H=200, every=4, W=1000) }}
 </section>
-<section class="grid g11 mt">
- <div class="card"><h2>Funnel</h2>
-  {{ hbars(s.funnel, conv=True) }}
-  <p class="muted" style="font-size: 14px;margin:10px 0 0">Small numbers show each step as a share of the one above.</p>
- </div>
- <div class="card"><h2>Where applications stand</h2>
-  {{ hbars(s.states) }}
-  <p class="muted" style="font-size: 14px;margin:10px 0 0">"No reply yet" means more than 30 days without an answer. Many companies never write back; it isn't about you.</p>
- </div>
+{# Where your applications went (2026-12-10, Harun's pick A): one Sankey in place of the Funnel bars and the
+   "Where applications stand" bars, which showed the same counts twice. Drawn on the server; no script. #}
+<section class="card mt" aria-labelledby="flow-h"><h2 id="flow-h">Where your applications went</h2>
+ {% set f = s.flow %}
+ {% if f.links %}{% set L = flow_layout(f) %}
+ <div class="flow-wrap"><div class="flow" style="height:{{ L.height }}px">
+  <svg viewBox="0 0 {{ L.width }} {{ L.height }}" preserveAspectRatio="none" role="img" aria-label="{{ f.said }}">
+  {% for b in L.links %}<path class="lk k-{{ b.dst }}" d="{{ b.path }}" style="--i:{{ loop.index0 }}"><title>{{ f.names[b.src] }} to {{ f.names[b.dst] }}: {{ b.value }}</title></path>{% endfor %}
+  {% for n in L.nodes %}<rect class="nd k-{{ n.key }}" x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="3"/>{% endfor %}
+  </svg>
+  {# Labels are HTML over the drawing, so they stay 14px however wide the card is (SVG text would scale with it). #}
+  {% for n in L.nodes %}<span class="fl" aria-hidden="true" style="left:calc({{ n.left }}% + 8px);top:{{ n.label_y }}px"><b>{{ n.value }}</b>{{ n.name }}</span>{% endfor %}
+ </div></div>
+ <p class="muted" style="font-size: 14px;margin:10px 0 0">Band width is the number of applications. "No reply yet" means more than 30 days without an answer; a confirmation email still counts as waiting. Many companies never write back; it isn't about you.</p>
+ {% else %}<p class="ink2" style="margin:8px 0 0">Once you've sent a few applications, this shows where they went: replies, interviews and offers.</p>{% endif %}
 </section>
 </div>
 <div class="st-pane" role="tabpanel" id="p-pipeline" aria-labelledby="t-pipeline" {% if tab != 'pipeline' %}hidden{% endif %}>

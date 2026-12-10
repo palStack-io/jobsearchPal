@@ -157,6 +157,8 @@ def main(argv=None):
     a.add_argument("via", nargs="?", default="subscription"); a.add_argument("--stage", default="")
     sub.add_parser("daily-env")
     a = sub.add_parser("agent-exec"); a.add_argument("command", nargs=argparse.REMAINDER)
+    sub.add_parser("daily")
+    sub.add_parser("scheduler")
     a = sub.add_parser("emails"); a.add_argument("action", nargs="?", choices=["set"]); a.add_argument("event_id", nargs="?")
     a.add_argument("kind", nargs="?"); a.add_argument("--job", default=""); a.add_argument("--pending", action="store_true")
     a = sub.add_parser("import-history"); a.add_argument("file")
@@ -183,14 +185,34 @@ def main(argv=None):
     a = sub.add_parser("brief"); a.add_argument("--send", action="store_true")
     a = sub.add_parser("skills"); a.add_argument("action", choices=["tag", "build", "show"]); a.add_argument("--limit", type=int)
     sub.add_parser("serve")
+    a = sub.add_parser("app", help="the desktop app: the dashboard and the morning run with a menu bar")
+    a.add_argument("--folder", default="", help="your jobsearchPal folder (default: Documents/jobsearchPal)")
+    a.add_argument("--no-tray", action="store_true", help="run without the menu bar (Ctrl+C quits)")
+    a = sub.add_parser("window", help="the desktop app's window (the menu bar or tray opens it)")
+    a.add_argument("--root", required=True); a.add_argument("--url", required=True)
+    a.add_argument("--check", action="store_true", help="load the page, print its title, close (smoke checks)")
     sub.add_parser("setup-check")
     a = sub.add_parser("reset-password"); a.add_argument("--email", default="")
     a = sub.add_parser("finish"); a.add_argument("job_id"); a.add_argument("--server", default=os.environ.get("AUTOAPPLY_SERVER", ""))
+    if argv is None and getattr(sys, "frozen", False) and len(sys.argv) == 1:
+        argv = ["app"]  # the desktop app opened from Finder; its own morning-run steps always name a command
     args = ap.parse_args(argv)
+    if args.cmd == "app":
+        from . import app
+        return app.main(Path(args.folder).expanduser() if args.folder else None, tray=not args.no_tray)
+    if args.cmd == "window":
+        from . import window
+        return window.main(Path(args.root), args.url, check=args.check)
     if args.cmd == "finish":
         return finish(args.job_id, args.server)
     if args.cmd == "agent-exec":
         return agent_exec(args.config, args.command)
+    if args.cmd == "daily":  # the morning run (autoapply/daily.py); runs on a fresh install too, setup-check says why not
+        from . import daily
+        return daily.run(Path(args.config).resolve().parent)
+    if args.cmd == "scheduler":  # the morning run and evening check-in on a timer, with catch-up after sleep
+        from . import scheduler
+        return scheduler.main(Path(args.config).resolve().parent)
 
     s = config.load(args.config, allow_example=args.cmd in ("serve", "setup-check", "reset-password"))
     if args.cmd == "reset-password":

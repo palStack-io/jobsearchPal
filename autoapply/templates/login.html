@@ -7,7 +7,7 @@
 /* Stands alone on purpose: no base.html, so nothing about the person's search shows before sign-in. Same tokens as base.html.
    Laid out like the other pals' sign-in pages: a big line on the left, the form on the right, the app's scene along the bottom. */
 @font-face{font-family:"Figtree";src:url("/static/fonts/figtree-latin-wght.woff2") format("woff2");font-weight:300 900;font-style:normal;font-display:swap}
-:root{color-scheme:light;--bg:#f5f2ec;--surface:#fffefb;--surface-2:#f4f0e8;--line:#ebe5da;--ink:#1d2420;--ink-2:#474d46;--ink-3:#686c64;--sun:#e9a420;
+:root{color-scheme:light;--bg:#f5f2ec;--surface:#fffefb;--surface-2:#f4f0e8;--line:#ebe5da;--ink:#1d2420;--ink-2:#474d46;--ink-3:#616560;--sun:#e9a420;
  --accent:#0f6e66;--accent-ink:#0b5650;--rail:#12302b;--rail-ink:#d7e6e1;--bad:#b42318;--bad-soft:#fdeceA;--warn-soft:#fdf2d8;--warn-dot:#f0a91b;
  --on-accent:#fff;--focus:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--sun:#f2b544;--bg:#0d1513;--surface:#14201d;--surface-2:#1b2925;--line:#24332f;
@@ -23,7 +23,7 @@ body{font:16px/1.55 "Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto
 .pitch h2 span{color:var(--accent)}
 .pitch p{font-size:18px;color:var(--ink-2);margin:0;max-width:34ch}
 .box{width:100%}
-.brand{display:flex;align-items:center;gap:10px;font-weight: 700;font-size:20px;letter-spacing:-.02em;margin:0 0 28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight: 700;font-size:22px;letter-spacing:-.02em;margin:0 0 28px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(60,45,20,.05),0 24px 48px -24px rgba(60,45,20,.28)}
 .card .in{padding:28px 28px 28px}
 .ground{position:relative;height:170px;margin-top:-40px;z-index:0}.ground .hz{--hz-h:170px;height:100%;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 55%);mask-image:linear-gradient(to bottom,transparent,#000 55%)}
@@ -34,7 +34,7 @@ html.intro .pitch,html.intro .box{animation:lg-up .8s var(--ease-out) backwards}
  .ground{height:120px;margin-top:0}.ground .hz{--hz-h:120px}}
 .ps{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink-3);font-size:14px;margin:18px 0 0}
 .ps a{color:var(--ink-2);font-weight:600;text-decoration:none}.ps a:hover{text-decoration:underline;text-underline-offset:2px}
-h1{font-size:24px;line-height:1.25;margin:0 0 6px;letter-spacing:-.02em;font-weight: 700}
+h1{font-size:22px;line-height:1.25;margin:0 0 6px;letter-spacing:-.02em;font-weight: 700}
 .lead{color:var(--ink-2);margin:0 0 18px;font-size: 16px}
 form{display:grid;gap:14px}
 label{display:grid;gap:6px;font-size: 14px;font-weight:600}
@@ -43,8 +43,8 @@ input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:9px 12px;bo
 input:focus{outline:none;border-color:var(--accent);box-shadow:var(--focus)}
 button{font:inherit;font-weight:700;font-size:16px;height:46px;border-radius:12px;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent);border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;margin-top:4px}
 button:hover{background:color-mix(in srgb,var(--accent) 85%,var(--ink));border-color:transparent} button:focus-visible{outline:none;box-shadow:var(--focus)}
-.err{background:var(--bad-soft);color:var(--bad);border-radius:9px;padding:10px 12px;font-size:15px;margin:0 0 14px}
-.notice{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn-dot) 30%,transparent);border-radius:9px;padding:12px 14px;font-size:15px}
+.err{background:var(--bad-soft);color:var(--bad);border-radius:9px;padding:10px 12px;font-size:16px;margin:0 0 14px}
+.notice{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn-dot) 30%,transparent);border-radius:9px;padding:12px 14px;font-size:16px}
 .notice p{margin:0 0 8px}.notice p:last-child{margin:0}
 code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);padding:1px 6px;border-radius:6px;word-break:break-word}
 .foot{color:var(--ink-3);font-size:14px;margin:14px 2px 0}
@@ -62,7 +62,7 @@ code{font:14px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surf
   {% if not proof %}
    <div class="notice" role="alert">
     <p>This dashboard already had a password, so only its owner can create the account.</p>
-    <p>Open your saved sign-in link (the dashboard address ending in <code>?t=</code>) once in this browser, or run
+    <p>Open your saved sign-in link (the jobsearchPal address ending in <code>?t=</code>) once in this browser, or run
      <code>autoapply reset-password</code> on the server (with Docker: <code>docker compose exec web autoapply reset-password</code>).</p>
    </div>
   {% else %}

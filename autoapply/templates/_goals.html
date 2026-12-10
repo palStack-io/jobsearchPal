@@ -44,7 +44,7 @@
 .g-adjust table{border-collapse:collapse;font-size:14px;margin-top:8px}.g-adjust td,.g-adjust th{padding:4px 6px;text-align:left}
 .g-adjust input{width:64px;height:30px}.g-adjust summary{cursor:pointer;color:var(--accent-ink);font-weight:600;font-size: 14px}
 .g-back{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:640px;margin:10px 0 0}
-.g-back>div{display:grid;justify-items:start;gap:6px}.g-back .n{font-size:15px}.g-back .n b{font-size:20px;font-variant-numeric:tabular-nums}
+.g-back>div{display:grid;justify-items:start;gap:6px}.g-back .n{font-size:16px}.g-back .n b{font-size:22px;font-variant-numeric:tabular-nums}
 .g-back .n span{color:var(--ink-3);font-size: 14px;display:block}
 .g-note{display:flex;gap:8px;flex-wrap:wrap;align-items:end;max-width:640px;margin:12px 0 0}.g-note .fld{flex:1 1 280px}
 .g-sep{border:0;border-top:1px solid var(--line);margin:18px 0}
@@ -149,7 +149,7 @@
 
 {% macro today_card(v, just_met, summary) %}{% set iso = v.date.isoformat() %}{% set dk = 'goals:met:' ~ iso %}
 <section class="card g-today{{ ' just-met-day' if dk in just_met }}" id="today" aria-labelledby="today-h"{% if dk in just_met %} data-met="{{ dk }}"{% endif %}>
- <h2 id="today-h">Today</h2><div class="sub">{{ v.date.strftime("%A, %B %-d") }}</div>
+ <h2 id="today-h">Today</h2><div class="sub">{{ nopad(v.date, "%A, %B %-d") }}</div>
  {% if v.rest %}<p class="g-line">A rest day in your plan. Rest counts too.</p>
  {% else %}<ul class="g-rows">
  {% for b in v.blocks %}{% set k = 'goals:met:' ~ iso ~ ':' ~ b.goal %}
@@ -179,7 +179,7 @@
 {% macro lookback_dialog(lb, summary) %}
 <dialog id="lookback" class="ask g-lookback" aria-labelledby="lookback-t">
  <div class="g-lb-head"><div><h2 id="lookback-t">Your week, looking back</h2>
-  <div class="sub ink2">{{ lb.week.strftime("%b %-d") }} to {{ (lb.strip[-1].date).strftime("%b %-d") }}</div></div>
+  <div class="sub ink2">{{ nopad(lb.week, "%b %-d") }} to {{ nopad((lb.strip[-1].date), "%b %-d") }}</div></div>
   <button type="button" class="btn ghost sm" data-close aria-label="Close">Close</button></div>
  <div class="g-back">{% for r in lb.rows %}{% if r.did or r.planned %}<div>{{ ring(r.frac if lb.planned else (1 if r.did else 0), lb.planned and r.planned and r.did >= r.planned) }}
   <p class="n" style="margin:0"><b>{{ amount(r.goal, r.did) }}</b> {{ r.label|lower }}{% if lb.planned %}<span>did · planned {{ amount(r.goal, r.planned) }}</span>{% else %}<span>did</span>{% endif %}</p></div>{% endif %}{% endfor %}</div>
@@ -201,5 +201,5 @@
  {{ goals_form(None, totals, plan_days, saved) }}
 {% endmacro %}
 
-{% macro weeks_list(weeks) %}<ul class="g-weeks">{% for w in weeks %}<li><b>{{ w.week.strftime("%b %-d") }}</b>
+{% macro weeks_list(weeks) %}<ul class="g-weeks">{% for w in weeks %}<li><b>{{ nopad(w.week, "%b %-d") }}</b>
  {% for r in w.rows %}<div class="cell">{{ ring(r.frac, r.planned and r.did >= r.planned, 30) }}<span><b>{{ amount(r.goal, r.did) }}</b> of {{ amount(r.goal, r.planned) }}<br>{{ r.label|lower }}</span></div>{% endfor %}</li>{% endfor %}</ul>{% endmacro %}

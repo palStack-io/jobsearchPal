@@ -6,8 +6,9 @@ server while you watch; you answer any captcha, put in the code the site emails 
 your email is connected), and press Submit yourself. `autoapply-finish` on your laptop does the same in Chrome.
 
 **Does my computer, or Claude desktop, need to be on?** On a server, no: the daily run is started by cron (or
-the Docker scheduler) there and runs the agent CLI headless. On your own Mac or Windows PC, it needs to be awake at
-6:30 on weekdays, or press **Run now** whenever you sit down. Claude desktop never needs to be open.
+the Docker scheduler) there and runs the agent CLI headless. On your own Mac or Windows PC, the Docker scheduler
+catches up: if the computer was asleep or off at 6:30, the morning run starts once when it wakes, as long as that's
+within 12 hours. Or press **Run now** whenever you sit down. Claude desktop never needs to be open.
 
 **Can I run it on a Mac or Windows PC?** Yes, with Docker Desktop: see [Setup](setup.md#on-a-mac-or-windows-pc-about-15-minutes).
 
@@ -49,7 +50,7 @@ link. Other roles at a company you applied to come back after 90 days (`reapply_
 anything you send outside the tool with **Log one you sent elsewhere**. **Download CSV** gives you a spreadsheet
 copy whenever you want one.
 
-**A reply was filed wrong.** Change it on the Emails page. Your choice is kept through later syncs and
+**A reply was filed wrong.** Change it in your Inbox. Your choice is kept through later syncs and
 `sync-email --rebuild`.
 
 **What does "Coach checks in" send, and who sees how I felt?** One push an evening (and a morning one only if there's

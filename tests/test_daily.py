@@ -274,14 +274,10 @@ def test_leads_job_returns_a_prepped_job(tmp_path, capsys):
 
 
 def test_daily_preps_from_the_paste_when_the_company_page_is_missing():
-    """daily.sh runs with set -u: every read of AUTOAPPLY_PREP_ONLY needs a default, or the whole run dies."""
-    import re
-    from pathlib import Path
-    sh = (Path(__file__).resolve().parent.parent / "scripts" / "daily.sh").read_text()
-    assert 'autoapply leads from-paste "$AUTOAPPLY_LEAD"' in sh and "export AUTOAPPLY_PREP_ONLY=1" in sh
-    assert "Paste the post on this lead's page" in sh
-    reads = re.findall(r"\$\{?AUTOAPPLY_PREP_ONLY[^}]*\}?", sh)
-    assert reads and all(r.startswith("${AUTOAPPLY_PREP_ONLY:") for r in reads), reads
+    """The lead path falls back to the pasted post and preps only (run end to end in tests/test_daily_port.py)."""
+    src = _daily_src()
+    assert '"leads", "from-paste", lead' in src and 'self.env["AUTOAPPLY_PREP_ONLY"] = "1"' in src
+    assert "Paste the" in src and "post on this lead's page" in src
 
 
 def test_no_real_fill_in_a_prep_only_run_or_on_a_pasted_job(tmp_path, monkeypatch):
@@ -341,10 +337,19 @@ def test_show_gives_the_agent_only_what_tailoring_needs(tmp_path, capsys):
     assert "report_json" in json.loads(capsys.readouterr().out)
 
 
-def test_daily_agent_steps_load_no_mcp_servers():
+def _daily_src() -> str:
     from pathlib import Path
-    sh = (Path(__file__).resolve().parent.parent / "scripts" / "daily.sh").read_text()
-    assert "--max-turns \"$turns\" --strict-mcp-config" in sh
+    return (Path(__file__).resolve().parent.parent / "autoapply" / "daily.py").read_text()
+
+
+def test_daily_agent_steps_load_no_mcp_servers():
+    assert '"--max-turns", str(turns), "--strict-mcp-config"' in _daily_src()
+
+
+def test_daily_agent_steps_pass_the_allow_list_with_settings():
+    """claude -p ignores .claude/settings.json's allow list in a folder nobody trusted interactively (an install signed
+    in with the Setup page's token never was): every stage was refused at its first autoapply command (2026-12-02)."""
+    assert '"--settings", str(self.root / ".claude" / "settings.json")' in _daily_src()
 
 
 def _closed_report(*a, **k):
@@ -412,20 +417,14 @@ def test_daily_stages_without_drafts_when_coach_on(tmp_path, capsys, monkeypatch
     assert "drafts" not in out and "rank" in out
 
 
-def test_daily_sh_tries_coach_first_then_quick_pick(tmp_path):
-    import subprocess
-    from pathlib import Path
-    sh = (Path(__file__).resolve().parent.parent / "scripts" / "daily.sh").read_text()
-    assert subprocess.run(["bash", "-n", "-c", sh]).returncode == 0
-    rank_branch = sh[sh.index('if [ "$stage" = rank ]'):]
-    assert rank_branch.index("autoapply coach") < rank_branch.index("autoapply quick-pick --alerts")
-    assert "autoapply drafts-once" in sh and "run_stage drafts" in sh
-
-
-def test_daily_sh_drafts_after_the_coach():
-    from pathlib import Path
-    sh = (Path(__file__).resolve().parent.parent / "scripts" / "daily.sh").read_text()
-    assert sh.index("autoapply coach") < sh.index("autoapply drafts-once") < sh.index("autoapply daily-picks")
+def test_daily_tries_coach_first_then_quick_pick_and_drafts_after(tmp_path):
+    """The order is checked call by call in tests/test_daily_port.py; this keeps the shape readable here."""
+    src = _daily_src()
+    rank = src[src.index("def _rank"):]
+    assert rank.index('"coach"') < rank.index('"quick-pick", "--alerts"')
+    steps = src[src.index("def _steps"):src.index("def aa_both")]
+    assert steps.index("self._rank()") < steps.index('"drafts-once"') < steps.index('"daily-picks"')
+    assert 'self.stage("drafts")' in steps
 
 
 def test_daily_picks_queued_first_and_capped(tmp_path, capsys):
@@ -449,3 +448,13 @@ def test_morning_run_checks_forms_instead_of_filling_them():
     text = (Path(__file__).resolve().parents[1] / "prompts" / "stages" / "apply.md").read_text()
     fills = re.findall(r"`autoapply fill [^`]*`", text)
     assert fills and all("--check" in f or "--prep-only" in f for f in fills), fills
+
+
+def test_file_deny_rules_are_edit_rules():
+    """Claude Code matches file paths only against Edit(path) rules, which cover every file-editing tool: a Write(path)
+    rule is ignored with a warning (seen 2026-12-02). Keep the code and .claude/ closed with Edit rules."""
+    import json
+    from pathlib import Path
+    deny = json.loads((Path(__file__).resolve().parent.parent / ".claude" / "settings.json").read_text())["permissions"]["deny"]
+    assert not [r for r in deny if r.startswith("Write(")]
+    assert {"Edit(autoapply/**)", "Edit(.claude/**)"} <= set(deny)

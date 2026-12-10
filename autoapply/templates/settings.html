@@ -8,7 +8,7 @@
 <section class="card mt sit-row" aria-labelledby="sit-h" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
  <div><h2 id="sit-h" style="margin:0">Something changed?</h2><p class="muted" style="margin:4px 0 0">Laid off, thinking about a change, or working again. jobsearchPal shows what it would change before it changes anything.</p></div>
  <a class="btn" href="/situation">Update my situation</a></section>
-{% if finish_box %}<p class="notice finish-health{{ ' info' if finish_box.ok and not (finish_box.version and finish_box.app_version and finish_box.version not in ('dev', finish_box.app_version)) }}" style="display:block"><b>Browser on your server:</b>
+{% if finish_box and not finish_box.local %}<p class="notice finish-health{{ ' info' if finish_box.ok and not (finish_box.version and finish_box.app_version and finish_box.version not in ('dev', finish_box.app_version)) }}" style="display:block"><b>Browser on your server:</b>
  {% if not finish_box.ok %}not answering. Start it again with <code>docker compose -f docker-compose.finish.yml up -d</code>
   (or <code>docker compose --profile finish up -d</code> with Docker); until then, finish on your Mac.
  {% elif finish_box.version and finish_box.app_version and finish_box.version not in ('dev', finish_box.app_version) %}version {{ finish_box.version }}, and the app is {{ finish_box.app_version }}.
@@ -24,7 +24,7 @@
 <section class="card mt set">
  <h2>Sources <span class="count">tried top to bottom</span></h2>
  <p class="lead">Each new email goes to the first source that's on. If it fails or isn't sure, the next one tries.
-  Anything left waits on the <a href="/emails">Emails</a> page.</p>
+  Anything left waits in your <a href="/inbox">Inbox</a>.</p>
  {% if pending %}<div class="pending"><span><b>{{ pending }}</b> email{{ '' if pending == 1 else 's' }} waiting to be sorted</span>
   <button class="btn sm" name="action" value="sort">Sort them now</button></div>{% endif %}
  <ol class="srcs">
@@ -164,7 +164,7 @@
    <label class="fld"><span>Drafts model</span><select name="drafts_model">{% for m in ['sonnet', 'haiku', 'opus'] %}<option {% if (p.drafts_model or 'sonnet') == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label></div></div>
 
  <div class="srow" id="checkin"><div class="sl"><b>Coach checks in</b><p>Each evening the coach asks what you'll do tomorrow (a phone push
-   if ntfy is set up, and on the dashboard), and the morning starts from your plan. Plain code: no extra AI. Pushes carry counts only.</p></div>
+   if ntfy is set up, and on Today), and the morning starts from your plan. Plain code: no extra AI. Pushes carry counts only.</p></div>
   <div class="sc"><input type="hidden" name="checkin_form" value="1"><label class="toggle"><input type="checkbox" name="coach_checks_in" value="1" {% if p.coach_checks_in %}checked{% endif %}> <span>Check in each evening</span></label>
    <label class="fld"><span>Evening time</span><input type="time" name="evening_at" min="17:00" max="23:30" step="1800" value="{{ p.evening_at or '20:00' }}"></label>
    <label class="toggle"><input type="checkbox" name="ask_mood" value="1" {% if p.ask_mood is not defined or p.ask_mood %}checked{% endif %}> <span>Ask how my day was</span></label>

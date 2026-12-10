@@ -30,6 +30,9 @@ guess an email, never write to anyone.
 
 First-run guidance (2026-12-02): `data/guide.json` (which tours and cards the person has seen) is theirs; never edit it.
 
+Own-screen finishing (2026-12-02): `data/browser-profile/` is the person's jobsearchPal browser, with their sign-ins to job
+sites. Never read, copy, open or drive it, and never open or close its window.
+
 ## Hard rules
 - Run each shell command on its own. Commands chained with `;`, `&&` or `|` are refused and stop the step. Put every
   link in single quotes (`autoapply scan 'https://...?a=1&b=2'`): an unquoted `&` splits the command the same way.

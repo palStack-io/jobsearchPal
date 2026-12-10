@@ -23,6 +23,10 @@ for i,c in enumerate(cos*2):
     rows.append([random.choice(["Senior Analytics Engineer","Staff Data Engineer","Analytics Engineering Manager","Data Platform Lead"]), c+("" if i<16 else " Group"), "Remote", f"{d.month}/{d.day}/2026", "$150K–$190K", "", random.choice(plat), note])
 history.import_rows(db, rows)
 now = datetime.now()
+# A search a few weeks in has interviews and an offer, so Progress > Where your applications went shows every step.
+_sent = sorted(db.by_status("submitted"), key=lambda j: j["submitted_at"])
+for j, out in zip([j for j in _sent if not j["outcome"]][2:8], ["interview", "interview", "interview", "offer", "confirmed", "confirmed"]):
+    db.update(j["id"], outcome=out, outcome_at=(datetime.strptime(j["submitted_at"][:10], "%Y-%m-%d") + timedelta(days=12)).strftime("%Y-%m-%d"))
 descs = [  # fictional postings, so the Skills page has something to count
     "Build ELT pipelines with dbt and Snowflake, orchestrated in Airflow. Python and SQL. Looker dashboards for stakeholders.",
     "Own our lakehouse on Databricks (Spark, Delta Lake). Terraform and Kubernetes experience a plus. Mentor junior engineers.",
@@ -45,9 +49,9 @@ ev=[("interview","Jordan Lee <jordan@cobaltlabs.example>","Next steps: schedule 
 for i,(k,s,sub) in enumerate(ev):
     db.add_event({"id":f"e{i}","job_id":None,"kind":k,"at":(now-timedelta(days=i*2)).strftime("%Y-%m-%d %H:%M"),"sender":s,"subject":sub})
 from autoapply import leads
-demo_leads=[("Senior Analytics Engineer","Quarry Labs","Remote","$165K–$190K","Linkedin"),("Staff Analytics Engineer","Tidewater Bank","Boston, MA","","Linkedin"),
+demo_leads=[("Senior Analytics Engineer","Quarry Labs","Remote","$165K–$190K","LinkedIn"),("Staff Analytics Engineer","Tidewater Bank","Boston, MA","","LinkedIn"),
             ("Analytics Engineering Manager","Lumen Works","Remote","$180K–$210K","Indeed"),("Senior Data Engineer","Orchard Health","Cambridge, MA (Hybrid)","$150K–$175K","Indeed"),
-            ("Lead Data Scientist","Summit Robotics","Waltham, MA","","Linkedin"),("Head of Data","Kestrel Finance","Remote","$200K–$240K","Built In"),
+            ("Lead Data Scientist","Summit Robotics","Waltham, MA","","LinkedIn"),("Head of Data","Kestrel Finance","Remote","$200K–$240K","Built In"),
             ("Data Platform Engineer","Nimbus Retail","New York, NY","","Glassdoor"),("Senior BI Developer","Maple Insurance","Remote","$130K–$150K","Indeed")]
 for i,(t,c,l,sal,src) in enumerate(demo_leads):
     leads.save(db,[{"title":t,"company":c,"location":l,"salary":sal,"url":"https://example.com"}],src,now-timedelta(days=i%4),{"title_keywords":["analytics engineer","data engineer","head of data"]},set())

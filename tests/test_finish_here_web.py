@@ -184,10 +184,14 @@ def test_novnc_is_served(tmp_path):
 
 # ---- Task 7: where you find it: the job page, the morning brief, Setup and Settings ----
 
-def _health(monkeypatch, ok=True, version="1.1.0"):
+# the box answers with the app's own version unless a test says otherwise; tests never pin a release number
+APP = __import__("autoapply.web", fromlist=["_app_version"])._app_version()
+
+
+def _health(monkeypatch, ok=True, version=None):
     from autoapply import finish_here
     monkeypatch.setattr(finish_here, "health", lambda box, timeout=2.0, with_version=True: {
-        "ok": ok, "version": version if ok else "", "error": "" if ok else "refused"})
+        "ok": ok, "version": (version or APP) if ok else "", "error": "" if ok else "refused"})
 
 
 def test_job_card_offers_finish_here_when_healthy(tmp_path, monkeypatch):
@@ -288,13 +292,13 @@ def test_settings_version_mismatch_line(tmp_path, monkeypatch):
     _health(monkeypatch, version="0.9.0")
     _, c, _ = _setup(tmp_path, ON)
     html = c.get("/settings").text
-    assert "Browser on your server" in html and "0.9.0" in html and "1.1.0" in html and "pull" in html
+    assert "Browser on your server" in html and "0.9.0" in html and APP in html and "pull" in html
 
 
 def test_settings_running_line(tmp_path, monkeypatch):
-    _health(monkeypatch, version="1.1.0")
+    _health(monkeypatch, version=APP)
     _, c, _ = _setup(tmp_path, ON)
-    assert "running (version 1.1.0)" in c.get("/settings").text
+    assert f"running (version {APP})" in c.get("/settings").text
 
 
 def test_finish_here_button_is_not_in_a_nested_form(tmp_path, monkeypatch):
@@ -365,3 +369,71 @@ def test_closed_does_not_claim_nothing_was_sent(tmp_path):
     html = c.get("/finish-here/manual:gh").text
     assert "Nothing was sent from here" not in html
     assert "Closed. We didn't see a confirmation page. If you pressed Submit, mark it sent on the job page." in html
+
+
+# ---- on the person's own computer (desktop app plan 2.1): a Chrome window, no live picture ----
+
+LOCAL = {"local": True}
+
+
+def _local_ok(monkeypatch, ok=True):
+    from autoapply import finish_here
+    monkeypatch.setattr(finish_here, "local_health", lambda: {
+        "ok": ok, "version": "", "error": "" if ok else finish_here.NO_BROWSER, "browser": "Chrome" if ok else ""})
+
+
+def test_local_job_card_offers_open_it_in_a_window(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _local_ok(monkeypatch)
+    _, c, _ = _setup(tmp_path, LOCAL)
+    html = c.get("/job/manual:gh").text
+    assert 'action="/finish-here/manual%3Agh"' in html and "Open it ready to send" in html
+    assert "browser on your server" not in html and "isn't answering" not in html
+    card = html[html.index('id="finish"'):]
+    assert "Terminal" not in card and "on your Mac" not in card and "application form" in card  # no terminal in the app
+
+
+def test_local_job_card_without_any_browser_says_so(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _local_ok(monkeypatch, ok=False)
+    _, c, _ = _setup(tmp_path, LOCAL)
+    html = c.get("/job/manual:gh").text
+    assert "No Chrome, Edge or Chromium was found" in html and "data-finish-here" not in html
+
+
+def test_local_viewer_has_no_live_picture(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _, c, fake = _setup(tmp_path, LOCAL)
+    fake.local = object()
+    fake.st.update(state="ready", browser="Edge", code=None, inbox=True)
+    html = c.get("/finish-here/manual:gh").text
+    assert "It's open in an Edge window." in html
+    assert 'id="fh-screen"' not in html and "const LOCAL = true" in html
+    assert 'id="fh-code"' in html and 'id="fh-paste"' not in html  # the code card stays; you type in the window itself
+
+
+def test_local_mode_refuses_the_live_picture(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    from starlette.websockets import WebSocketDisconnect
+    _, c, fake = _setup(tmp_path, LOCAL)
+    with pytest.raises(WebSocketDisconnect) as e:
+        with c.websocket_connect("/finish-here/vnc", headers={"origin": "http://testserver", "host": "testserver"}) as ws:
+            ws.receive_text()
+    assert e.value.code == 4404
+
+
+def test_local_settings_has_no_server_browser_line(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    _local_ok(monkeypatch)
+    _, c, _ = _setup(tmp_path, LOCAL)
+    assert "Browser on your server" not in c.get("/settings").text
+
+
+def test_brief_offers_open_it_ready_in_local_mode(tmp_path, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_FINISH_LOCAL", raising=False)
+    from autoapply import finish_here
+    s = Settings(root=tmp_path, raw={"data_dir": str(tmp_path / "data"), "finish": LOCAL}, profile=PROFILE)
+    assert finish_here.local_from(s) is not None and finish_here.box_from(s) is None
+    import inspect
+    from autoapply import brief
+    assert "local_from(settings)" in inspect.getsource(brief)

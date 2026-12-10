@@ -66,8 +66,8 @@ the key's usage before and after, and the run is skipped once the month's budget
 3. Put your files in `materials/` (see `materials/README.md`), and write `CLAUDE.local.md` with
    personal facts the agent should use (the same file works for Codex): work authorization, titles and dates, pay asks, location
    preferences, how to name files. Both are gitignored.
-4. Sign in once: `claude` in the folder (sign in and trust it), or `codex login`.
-5. `pytest` to check the form filler, then `bash scripts/daily.sh` for a first run.
+4. Sign in once: `claude` in the folder, or `codex login`. (The morning run passes its allow list with `--settings`, so it works whether or not the folder was trusted.)
+5. `pytest` to check the form filler, then `autoapply daily` (or `bash scripts/daily.sh`, which runs it) for a first run.
 6. Start the dashboard as a service and schedule the daily run:
    ```
    cp scripts/autoapply-review.service ~/.config/systemd/user/
@@ -90,7 +90,19 @@ the key's usage before and after, and the run is skipped once the month's budget
    docker-compose.finish.yml up -d`. Turn it off: `docker compose -f docker-compose.finish.yml down` and set
    `finish: {on_server: false}` in `config.yaml`.
 
+   On your own Mac or PC with no browser box, `finish: {local: true}` (or `AUTOAPPLY_FINISH_LOCAL=1`) opens the form in
+   a Chrome window on your screen instead (then Edge, then Chromium), with its own jobsearchPal profile in
+   `data/browser-profile`, so a job site you sign in to remembers you next time.
+
 Updating later: `git pull && .venv/bin/pip install -e . && systemctl --user restart autoapply-review`.
+
+PDFs are made in Python (`autoapply/pdfmake.py`, Caladea fonts bundled): every resume and cover letter the app builds,
+with the same pages and lines LibreOffice gives. A Word file with parts it doesn't draw (a table, a header, a field, a
+font other than Cambria) goes to LibreOffice instead, and the build says which part. LibreOffice is found on PATH
+(`soffice`), or in its standard install on a Mac (`/Applications`) or Windows (Program Files); `AUTOAPPLY_SOFFICE` names
+another copy, and `AUTOAPPLY_OFFICE_DIR` is the folder where the desktop app keeps its own pinned copy (used first when
+set). `AUTOAPPLY_PDF_ENGINE` picks the way: `auto` (the default), `python` (never LibreOffice) or `libreoffice` (always,
+as before December 2026).
 
 Resume PDFs set in a wider, plainer font than your Word file? Most resumes use Calibri or Cambria, which Linux
 doesn't have. Installs from before December 2026 need their free stand-ins (same letter widths, so lines and page breaks match):
@@ -201,6 +213,9 @@ by hand, so either way works; keys it saves go to `data/secrets.json` (owner-onl
 
 - **Dashboard:** port 8787 on `127.0.0.1` by default. Add `BIND=<your Tailscale IP>` to `.env` to
   reach it from your phone.
+  On a computer only you use, `local_only: true` under `review:` in `config.yaml` (or `AUTOAPPLY_LOCAL_ONLY=1`) makes
+  the dashboard answer only to `127.0.0.1`/`localhost` and refuse changes posted from other sites. Leave it off when
+  you reach the dashboard by another name (Tailscale, a proxy).
 - **Schedule:** `DAILY_AT=06:30`, `DAILY_DAYS=1-5` and `TZ=America/New_York` in `.env` (these are
   the defaults). Output goes to `data/cron.log` as before.
   With **Coach checks in** on (Settings > Daily run), the same scheduler also runs the evening check-in at the time

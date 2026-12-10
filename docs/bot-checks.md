@@ -70,4 +70,4 @@ breaks without warning when a board changes its checks. Pacing is what a careful
 ## Next, if checks still appear
 
 - Fill inside the Finish it here box's browser (headed, one long-lived profile) instead of a fresh headless one.
-- Show the verification rate per board on the Stats page.
+- Show the verification rate per board on the Progress page.

@@ -80,7 +80,7 @@ def compose(db: DB, review_url: str = "", today: date | None = None, label: str 
         f" · {len(todo)} to do" if todo else "")
     base = review_url.rstrip("/")
     from . import finish_here
-    here = bool(settings is not None and finish_here.box_from(settings))  # Finish it here is on
+    here = bool(settings is not None and (finish_here.box_from(settings) or finish_here.local_from(settings)))  # Finish it here is on
 
     from . import coachday
     cday = coachday.today(db, (today or date.today()))

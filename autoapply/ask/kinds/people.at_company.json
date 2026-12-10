@@ -1,0 +1,5 @@
+{"id": "people.at_company", "source": "From your connections",
+ "phrasings": ["who do I know at", "do I know anyone at", "do I have any contacts at", "who can refer me at",
+   "any connections at", "anyone I know at", "who works at that I know", "do I know someone at", "know anyone at",
+   "who could introduce me at"],
+ "keywords": ["know", "contact", "contacts", "connection", "connections", "refer", "referral", "introduce", "someone at", "anyone at"]}

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "macros.html" import co %}
-{% block title %}Emails{% endblock %}
+{% block title %}Inbox{% endblock %}
 {% block body %}
-<div class="ph"><div><h1>Emails</h1>
+<div class="ph"><div><h1>Inbox</h1>
  <div class="sub">Every job email the sync picked up. {{ classifier }} sorts new ones; change any category here and your choice sticks, even after a rescan.</div></div></div>
 
 <nav class="tabs" aria-label="Filter">
@@ -10,7 +10,7 @@
 </nav>
 
 <section class="card mt">
- <table class="emails"><thead><tr><th>Date</th><th>Email</th><th style="width:190px">Category</th><th class="hide-sm" style="width:230px">Application</th></tr></thead><tbody>
+ <table class="emails"><thead><tr><th>Date</th><th>Email</th><th style="width:224px">Category</th><th class="hide-sm" style="width:230px">Application</th></tr></thead><tbody>
  {% for e in rows %}<tr>
   <td class="ink2" style="white-space:nowrap">{{ e.at[5:10]|replace('-', '/') }}</td>
   <td style="min-width:0"><details><summary><b style="font-weight:600;color:var(--ink)">{{ e.sender.split(" <")[0] }}</b>
@@ -34,8 +34,12 @@
 <style>
 .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs a{padding:6px 12px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);font-size: 14px;font-weight:600}
 .tabs a:hover{text-decoration:none;background:var(--surface-2)}.tabs a[aria-current]{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent}
-.emails td{vertical-align:top}.emails summary{list-style:none;font-weight:400}.emails summary::-webkit-details-marker{display:none}
-.eform{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px}.eform select{padding:6px 8px;font-size: 14px}
+.emails td{vertical-align:top}
+/* The date and the sender's line sit on the middle of the category box, not above it (2026-12-10): cells stay top-aligned
+   (an opened email grows downward) and the text cells drop by half the box's extra height. */
+.emails{--sel:40px}.eform select{height:var(--sel);min-height:var(--sel);padding-top:0;padding-bottom:0}
+.emails td:first-child,.emails td:nth-child(2){padding-top:calc(10px + (var(--sel) - 1lh) / 2)}.emails summary{list-style:none;font-weight:400}.emails summary::-webkit-details-marker{display:none}
+.eform{display:grid;grid-template-columns:224px minmax(0,1fr);gap:8px}.eform select{padding:6px 8px;font-size: 14px}
 /* Safari ignores padding on a native select (the category dot sat on the first letter, 2026-11-24): turn the native
    look off and draw the arrow, so padding works in every browser. */
 .eform select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px;text-overflow:ellipsis}
@@ -49,6 +53,11 @@
 .kind select{width:100%;padding-left:24px}.k-interview::before,.k-offer::before{background:var(--violet-dot)}.k-recruiter::before{background:var(--accent)}
 .k-confirmed::before{background:var(--good-dot)}.k-agency::before{background:var(--sun)}.k-none::before{background:var(--warn-dot)}.k-rejected::before,.k-ignored::before{background:var(--line-2)}
 pre.body{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px;background:var(--surface-2);border-radius:10px;padding:10px 12px;max-height:320px;overflow:auto;margin:0}
-@media (max-width:640px){.eform{grid-template-columns:minmax(0,1fr)}.emails th:nth-child(3){width:auto}}
+/* A phone: one email per block, the date and category on the first line and the email under them at full width
+   (the table squeezed the subject to a word per line). */
+@media (max-width:640px){.eform{grid-template-columns:minmax(0,1fr)}.emails thead{display:none}
+ .emails tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+ .emails tr:last-child{border-bottom:0}.emails td{display:block;border:0;padding:0!important}
+ .emails td:nth-child(2){grid-column:1/-1;grid-row:2}.emails td.empty{grid-column:1/-1}}
 </style>
 {% endblock %}

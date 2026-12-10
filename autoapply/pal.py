@@ -106,7 +106,7 @@ def salutation(now: datetime, first_name: str) -> str:
 
 
 def greeting(db, s: dict, now: datetime, first_name: str = "") -> dict:
-    """{"state", "title", "line", "market"}: the welcome at the top of the dashboard (and the brief)."""
+    """{"state", "title", "line", "market", "news"}: the welcome at the top of the dashboard (and the brief)."""
     ev = None
     state = "default"
     checks = [("offer", ("offer",), 7), ("interview", ("interview",), 3), ("reply", ("recruiter",), 2), ("rejection", ("rejected",), 2)]
@@ -137,7 +137,12 @@ def greeting(db, s: dict, now: datetime, first_name: str = "") -> dict:
     first = min((a["submitted_at"] for a in s.get("applications") or [] if a.get("submitted_at")), default=None)
     long_search = bool(first) and (now - datetime.strptime(first[:10], "%Y-%m-%d")).days >= LONG_SEARCH_WEEKS * 7
     market = market_line(now.date()) if state in ("quiet", "rejection") or (long_search and state == "default") else None
-    return {"state": state, "title": title, "line": line, "market": market}
+    # The news Today's next move answers (redesign, 2026-12-09), so the greeting and the card never disagree.
+    # Its key is the reply To do row's (nudges.py), so Done or Snooze on the card puts it away before that row exists.
+    from .nudges import _key as _nudge_key
+    news = ({"kind": state, "who": company(db, ev), "key": _nudge_key("reply", ev["id"])}
+            if state in ("offer", "interview") and ev else None)
+    return {"state": state, "title": title, "line": line, "market": market, "news": news}
 
 
 def celebration(db, s: dict, today: date, label: str = "work search") -> dict | None:

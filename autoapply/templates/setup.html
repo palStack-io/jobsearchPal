@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Setup · Settings{% endblock %}
 {% block body %}{% from "_palstack.html" import about_card %}
-<style>.ws-rule{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:15px}.ws-rule p{margin:0 0 4px}.ws-rule p:last-child{margin:0}</style>
+<style>.ws-rule{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:16px}.ws-rule p{margin:0 0 4px}.ws-rule p:last-child{margin:0}</style>
 {% set s = st.steps %}
 {% set req_done = 4 - st.left|length %}
 {% set tab_sub = ("Starting a search is a lot. Set this up once, and it works for you every morning. " if not st.ready else "") ~ "Come back and change any of it." %}
@@ -23,7 +23,7 @@
 <section class="card mt good">
  <h2>You're set up</h2>
  <p>The daily run will find matching roles, rank them against your notes, tailor your resume and cover letter for the top picks,
-  and fill the forms. It stops before Submit: you review each one on the <a href="/">Dashboard</a> and press Submit yourself.
+  and fill the forms. It stops before Submit: you review each one on <a href="/">Today</a> and press Submit yourself.
   Consent and self-ID questions are always left for you.</p>
  <p class="muted">Runs weekdays at 6:30 by default (<code>DAILY_AT</code> in <code>.env</code> with Docker). To try one now:
   <code>docker compose exec scheduler bash scripts/daily.sh</code> or <code>bash scripts/daily.sh</code>.
@@ -54,7 +54,7 @@
   <label class="fld"><span>Resume (Word)</span><input type="file" name="docx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
    <small class="muted">From Google Docs: File &gt; Download &gt; Microsoft Word.</small></label>
   <label class="fld"><span>Or a PDF</span><input type="file" name="pdf" accept=".pdf,application/pdf">
-   <small class="muted">Made for you when LibreOffice is installed (it is in Docker).</small></label>
+   <small class="muted">Made for you from the Word file. Only some layouts (a table, a header) need LibreOffice.</small></label>
   <div class="actions"><button class="btn primary">{{ 'Replace' if resume else 'Upload' }}</button>
    {% if resume %}<span class="muted" style="align-self:center">Current: <code>materials/{{ resume.name }}</code></span>{% endif %}</div>
  </form>
@@ -331,8 +331,8 @@
  </ol>
  <p class="muted" style="font-size:14px">No Docker? Use <code>autoapply-finish</code> on your Mac instead (the job page shows it).</p>
 </section>
-<style>.tip{background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:15px}
-.other-mail{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.other-mail h3{margin:0 0 6px;font-size:17px}
+<style>.tip{background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:16px}
+.other-mail{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.other-mail h3{margin:0 0 6px;font-size:18px}
 .fwd-form textarea{width:100%}.fwd-steps{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
 .fwd-steps li{display:grid;gap:2px;background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size: 14px}.fwd-steps span{color:var(--ink-2)}
 .more-inbox{margin-top:16px}.more-inbox summary{cursor:pointer;color:var(--accent-ink);font-weight:600}
@@ -354,7 +354,7 @@
 .fld.wide{grid-column:1/-1}
 textarea{resize:vertical}
 input[type=file]{font:inherit;font-size: 14px;max-width:100%}
-.check{display:inline-flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}.check input{width:16px;height:16px;accent-color:var(--accent)}
+.check{display:inline-flex;gap:8px;align-items:center;font-size:16px;cursor:pointer}.check input{width:16px;height:16px;accent-color:var(--accent)}
 .checks{display:flex;gap:6px 18px;flex-wrap:wrap} .check small{font-size:13px} small.bad,.bad{color:var(--bad)}
 .add-rss{margin:4px 4px 0 0}
 .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
@@ -363,8 +363,8 @@ input[type=file]{font:inherit;font-size: 14px;max-width:100%}
 .card.good{border-color:color-mix(in srgb,var(--good-dot) 40%,var(--line-2))} .card.good p{margin:0 0 8px}
 .notice{margin:12px 0 0}
 .grp.first{border-top:0;padding-top:0;margin-top:4px}.mt2{margin-top:20px}
-.grp{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:26px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
-details.fold{border:1px solid var(--line);border-radius:12px;padding:12px 14px}details.fold>summary{font-size:15px;color:var(--ink)}
+.grp{font-size:13px;font-weight:700;color:var(--ink-3);margin:26px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
+details.fold{border:1px solid var(--line);border-radius:12px;padding:12px 14px}details.fold>summary{font-size:16px;color:var(--ink)}
 details.fold[open]>summary{margin-bottom:4px}
 .step{scroll-margin-top:16px} #finish{scroll-margin-top:76px} #finish code.sel{overflow-wrap:break-word;word-break:normal} .sub3{font-size: 14px;font-weight: 600;margin:20px 0 6px} code.sel{user-select:all;word-break:break-all}
 </style>

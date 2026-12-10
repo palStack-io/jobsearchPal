@@ -29,6 +29,7 @@
 {% macro compiled() %}{% if planner_checked %}<p class="wl-hint sit-compiled">Compiled from official sources on {{ planner_checked }}. Laws change, so each step links to its source, and the letters from your state and your employer's plans decide your own case.</p>{% endif %}{% endmacro %}
 
 {% macro styles() %}
+{% from "_wl.html" import styles as wl_styles %}{{ wl_styles() }}
 <style>
 .sit{display:flex;flex-direction:column;gap:16px}
 .sit-doors{border:0;margin:0;padding:0;display:grid;gap:10px}
@@ -43,13 +44,13 @@
 .sq fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .sq legend,.sq .q{font-size:16px;font-weight:600;margin-bottom:2px}
 .sq .opts{display:flex;flex-wrap:wrap;gap:8px}
-.sq .opt{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line-2);border-radius:999px;font-size:15px;cursor:pointer;background:var(--surface)}
+.sq .opt{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line-2);border-radius:999px;font-size:16px;cursor:pointer;background:var(--surface)}
 .sq .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 .sq .opt input{accent-color:var(--accent);margin:0}
 .sq .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;max-width:520px}
 .sq .why{font-size:14px;color:var(--ink-3);margin:0}
 .sc-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.sc-list li{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}.sc-list li:last-child{border-bottom:0}
+.sc-list li{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.5}.sc-list li:last-child{border-bottom:0}
 .sc-list svg{flex:none;margin-top:2px}
 @media (max-width:640px){.sq .two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.sit-door{transition:none}}

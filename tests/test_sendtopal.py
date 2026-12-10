@@ -96,3 +96,16 @@ def test_setup_page_shows_the_address_and_the_code_apart(tmp_path, monkeypatch):
     assert 'id="sendaddr"' in page and 'value="http://testserver"' in page
     assert 'id="sendcode"' in page and sendtopal.grouped(k) in page
     assert sendtopal.grouped(k).replace(" ", "") == k and " " in sendtopal.grouped(k)
+
+
+def test_the_extension_needs_no_sign_in_only_the_code(tmp_path, monkeypatch):
+    """The extension never signs in: both its routes answer on the code alone (the check was behind sign-in once)."""
+    monkeypatch.setenv(sendtopal.KEY, "")
+    s, db, _ = make(tmp_path)
+    c = client(s, db, signed_in=False)
+    k = sendtopal.new_key(Prefs(s.data_dir, s.raw))
+    assert c.options("/api/send/check").status_code == 204
+    assert c.post("/api/send/check", headers={"x-pal-key": k}).json() == {"ok": True}
+    assert c.post("/api/send", json={"jobs": [{"company": "Hooli", "title": "Data Engineer"}]},
+                  headers={"x-pal-key": k}).json()["added"] == 1
+    assert c.get("/api/send/check").status_code in (401, 303, 405)  # nothing else opens up

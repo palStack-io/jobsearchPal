@@ -69,3 +69,9 @@ def test_muted_avatars_use_colour_not_opacity():
 def test_one_family_no_serif():
     serif = [p.name for p in _app_templates() if re.search(r"font-family:[^;}\"]*(Georgia|Times)", p.read_text())]
     assert serif == []
+
+
+def test_code_keeps_a_reading_line_height():
+    # A font shorthand without a line-height resets it to normal (1.2), so wrapped commands sat cramped.
+    rule = re.search(r"\ncode\{font:([^;]+);", (T / "base.html").read_text()).group(1)
+    assert re.match(r"14px/1\.5 ", rule)

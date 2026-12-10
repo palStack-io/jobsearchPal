@@ -46,6 +46,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.55 "Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01"}
+/* Every control takes the page font (design standard: no browser-default 13.33px buttons). Element selectors, so any
+   class rule below still sets its own size. */
+button,input,select,textarea{font:inherit}
 /* 2026-11-18 (polish audit J-01/J-02): bold is 700, never "bolder" (inside 600 text it computed to 900); small text is a size on the scale, not 13.33px. */
 b,strong{font-weight:700}small{font-size:13px}
 button,input,select,textarea{font-family:inherit}

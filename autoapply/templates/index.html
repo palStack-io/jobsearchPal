@@ -61,11 +61,11 @@
 .welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}.welcome-top .tiles{grid-template-columns:repeat(4,118px)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;gap:2px}
-.tile dd{margin:0;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
+.tile dd{margin:0;font-size:22px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
 .tile dt{font-size:13px;color:var(--ink-3)}
 .sit-sign{font-size:14px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sit-sign a{font-weight:600}.sit-sign form{margin:0}.sit-sign .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink-3);text-decoration:underline;cursor:pointer}
 .shift{display:flex;flex-direction:column;gap:3px;background:var(--sun-soft);border-radius:12px;padding:12px 14px}
-.shift-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}.shift-t{font-size:15px;font-weight:600}.shift-m{font-size:14px;color:var(--ink-2)}
+.shift-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}.shift-t{font-size:16px;font-weight:600}.shift-m{font-size:14px;color:var(--ink-2)}
 .welcome .sub .status{display:inline;margin:0}.welcome .sub .status[open]{display:block;margin-top:8px}
 .welcome-b{display:grid;gap:14px;padding:22px 26px 4px;
  background:linear-gradient(to bottom,var(--hz-sky-0),var(--hz-sky-1))}
@@ -79,10 +79,10 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .hello-line{margin:0;color:var(--ink-2);font-size: 16px;max-width:64ch}
 .welcome .sub{color:var(--ink-3);font-size: 14px}
 .market{margin:0;color:var(--ink-3);font-size:14px;max-width:72ch}.market a{color:var(--ink-3);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-.cel{display:grid;gap:2px;background:var(--sun-soft);border-radius:10px;padding:10px 12px;margin-bottom:4px}.cel b{font-size:16px}.cel span{color:var(--ink-2);font-size:15px}
+.cel{display:grid;gap:2px;background:var(--sun-soft);border-radius:10px;padding:10px 12px;margin-bottom:4px}.cel b{font-size:16px}.cel span{color:var(--ink-2);font-size:16px}
 .palnote{margin:16px 22px 20px;padding:12px 16px;border-radius:12px;background:var(--accent-soft);display:grid;gap:8px}
 .palnote p{margin:0}.palnote.slim{background:none;padding:0 0 0 0;margin:14px 22px 18px}.palnote .acts{display:flex;gap:8px;flex-wrap:wrap;margin:0}
-@media (max-width:600px){.welcome-b{padding:18px 16px 6px}.welcome h1{font-size:27px}.palnote{margin:0 16px 16px}.welcome .hz.scene{--hz-h:44px}
+@media (max-width:600px){.welcome-b{padding:18px 16px 6px}.welcome h1{font-size:28px}.palnote{margin:0 16px 16px}.welcome .hz.scene{--hz-h:44px}
  .ph-acts{flex-wrap:wrap}}</style>
 <style>
 .ph-acts{display:flex;gap:8px;align-items:center}.runnow{display:flex;gap:6px;align-items:center;margin:0}.runnow select{width:auto;min-width:60px}
@@ -106,7 +106,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
   <li><b>Send it yourself.</b> Tick "I reviewed everything" and press Submit. Nothing is sent until you do.</li></ol>
  <a class="btn primary" href="/job/{{ first_morning.id|urlencode }}">Review it</a>
 </section>
-<style>.fm-card{margin:0 0 20px;padding-right:56px}.fm-card h2{margin:0 0 6px;font-size:19px}.fm-steps{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}</style>{% endif %}
+<style>.fm-card{margin:0 0 20px;padding-right:56px}.fm-card h2{margin:0 0 6px;font-size:18px}.fm-steps{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}</style>{% endif %}
 <div id="getting-started" class="card gs-card" data-guide="start" hidden></div>
 {% if setup_left %}<div class="notice setup-notice" style="margin:0 0 20px"><span class="grow">Setup isn't finished: {{ setup_left }} required step{{ '' if setup_left == 1 else 's' }} left. The daily run needs them.</span><a class="btn sm" href="/setup">Finish setup</a></div>{% endif %}
 {% if not setup_left and src_total and src_on < src_total // 2 %}<div class="notice info" style="margin:0 0 16px"><span class="grow">You're using {{ src_on }} of {{ src_total }} job sources. More sources, more good matches.</span><a class="btn sm" href="/leads#sources">See job sources</a></div>{% endif %}
@@ -138,7 +138,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .coach-card .yc-sec{gap:8px}.coach-card .yc-stack{gap:0}
 .coach-card .yc-item,.coach-card .yc-item.is-first{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;background:none;grid-template-columns:36px minmax(0,1fr) auto;gap:14px}
 .coach-card .yc-stack:first-of-type .yc-item:first-child{border-top:0}
-.coach-card .yc-ic{width:36px;height:36px;font-size:15px}.coach-card .yc-title{font-size:16px}.coach-card .yc-detail{font-size:14px}
+.coach-card .yc-ic{width:36px;height:36px;font-size:16px}.coach-card .yc-title{font-size:16px}.coach-card .yc-detail{font-size:14px}
 .coach-card .yc-btn{min-height:38px;padding:0 14px;font-size:14px}
 .coach-card .yc-card{border:0;border-radius:0;background:none}.coach-card .yc-ready{padding:0}.coach-card .yc-fold-row>summary{padding:10px 0}
 .coach-card .yc-sec h2{font-size:16px}.coach-card .yc-empty{border:0;padding:0;background:none}
@@ -166,7 +166,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .ins-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .support{background:var(--accent-soft);border-color:transparent}.support h2{margin-bottom:6px}
 .sup-row{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--accent) 18%,transparent);font-size:14px;line-height:1.5}
-.sup-row{border-top:0!important;padding:8px 0!important}.sup-row b{font-size:15px}.sup-row a{font-weight:600}.sup-row form{margin:4px 0 0}
+.sup-row{border-top:0!important;padding:8px 0!important}.sup-row b{font-size:16px}.sup-row a{font-weight:600}.sup-row form{margin:4px 0 0}
 .sup-links{margin:0;padding-left:18px;line-height:1.7}.sup-pause{margin:6px 0 0}
 </style>
 {# Today's modules (2026-12-07, after "we need this modular"): every section is a module in one grid that packs

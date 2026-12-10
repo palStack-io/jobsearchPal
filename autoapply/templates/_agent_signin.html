@@ -82,7 +82,7 @@
   <div id="codex-login" data-signed="{{ 1 if agent_login.codex_in else 0 }}">
    <p class="muted" style="font-size:14px;margin:6px 0">{% if agent_login.codex_in %}Codex is signed in. Sign in again to switch accounts.{% else %}Start, open the link on any device, and enter the code.{% endif %}</p>
    <div class="cx-show" hidden><p style="margin:6px 0"><a class="cx-url" target="_blank" rel="noopener"></a></p>
-    <p style="margin:6px 0">Code: <b class="cx-code" style="font-size:20px;letter-spacing:.08em"></b></p>
+    <p style="margin:6px 0">Code: <b class="cx-code" style="font-size:22px;letter-spacing:.08em"></b></p>
     <small class="muted cx-note">Waiting for you to finish in the browser...</small></div>
    <pre class="cx-lines muted" hidden style="font-size:12px;white-space:pre-wrap"></pre>
    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary cx-start">{{ 'Sign in again' if agent_login.codex_in else 'Sign in with ChatGPT' }}</button>

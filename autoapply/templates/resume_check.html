@@ -69,9 +69,9 @@
 <style>.rc-guide{font-weight:600;align-self:flex-end}
 .rc-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .rc-counts .card{display:flex;flex-direction:column;gap:2px;padding:16px}.rc-counts span{font-weight:600}
-.rc-n{font-size:32px;line-height:1.1}.rc-n.bad{color:var(--bad)}.rc-n.warn{color:var(--warn)}.rc-n.good{color:var(--good)}
+.rc-n{font-size:34px;line-height:1.1}.rc-n.bad{color:var(--bad)}.rc-n.warn{color:var(--warn)}.rc-n.good{color:var(--good)}
 .rc-sec{margin:0 0 14px}.rc-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.rc-sec h2,.rc-adv h2{margin:0 0 8px;font-size:19px}
+.rc-sec h2,.rc-adv h2{margin:0 0 8px;font-size:18px}
 .rc-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
 .rc-row p,.rc-find p{margin:4px 0 0;color:var(--ink-2)}.rc-row q,.rc-find q{display:block;margin-top:6px;font-size:14px;color:var(--ink-3)}
 .rc-dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}.rc-dot.bad{background:var(--bad-dot)}.rc-dot.warn{background:var(--warn-dot)}.rc-dot.good{background:var(--good-dot)}
@@ -84,7 +84,7 @@ details.rc-sec summary{cursor:pointer;list-style:none}details.rc-sec summary::-w
 .rc-find{padding:12px 0;border-top:1px solid var(--line)}.rc-find:first-of-type{border-top:0}
 .rc-try{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:8px}.rc-try small{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
 .rc-used{font-size:13px}
-@media (max-width:640px){.rc-counts{gap:8px}.rc-counts .card{padding:12px}.rc-n{font-size:26px}.rc-counts small{display:none}}</style>
+@media (max-width:640px){.rc-counts{gap:8px}.rc-counts .card{padding:12px}.rc-n{font-size:28px}.rc-counts small{display:none}}</style>
 <script>document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>{
  const t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1600)}).catch(()=>{b.textContent="Select and copy it above"})}));</script>
 {% endblock %}

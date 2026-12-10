@@ -47,3 +47,24 @@ def test_both_builds_ship_the_same_window():
     assert '"webview"' in SPEC  # its js and the WebView2 loader are collected, not left to a hook
     for smoke in ("smoke-mac.sh", "smoke-windows.ps1"):
         assert "window --root" in (REPO / "packaging" / smoke).read_text() and "--check" in (REPO / "packaging" / smoke).read_text()
+
+
+def test_every_file_in_the_package_is_in_package_data():
+    """The installed app (and so the desktop build, via collect_data_files) gets only the package-data globs. Ask's
+    static/ask.js was left out once and the Mac app would not start (2026-12-10)."""
+    import fnmatch
+    import subprocess
+    import tomllib
+
+    globs = tomllib.loads((REPO / "pyproject.toml").read_text())["tool"]["setuptools"]["package-data"]["autoapply"]
+    tracked = subprocess.run(["git", "ls-files", "autoapply"], cwd=REPO, capture_output=True, text=True,
+                             check=True).stdout.split()
+    left_out = []
+    for path in tracked:
+        rel = path.removeprefix("autoapply/")
+        if rel.endswith(".py") or Path(rel).name in {".gitignore", "README.md"}:
+            continue
+        # setuptools globs don't cross folders: "static/*" matches static/a.js, not static/x/a.js
+        if not any(fnmatch.fnmatch(rel, g) and rel.count("/") == g.count("/") for g in globs):
+            left_out.append(rel)
+    assert not left_out, f"not in pyproject package-data, so not in the app: {left_out}"

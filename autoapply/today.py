@@ -29,6 +29,7 @@ class NextMove:
     cta: str
     href: str
     key: str = ""  # the To do row this move came from, if any: Today leaves it out of To do
+    external: bool = False  # the link leaves the app (a compose window): open it in a new tab
 
 
 def _open(items: list[dict]) -> list[dict]:
@@ -40,7 +41,7 @@ def next_move(todo: list[dict], ready: list[dict], plan: list[dict], news: dict 
         about = "the offer" if news["kind"] == "offer" else "an interview"
         return NextMove("reply", f"Answer {news['who']} about {about}",
                         f"Good news first: {news['who']} wrote back. Open the email and answer from your own inbox.",
-                        "Open the email", "/inbox")
+                        "Open the email", "/inbox", news.get("key") or "")
     todo = _open(todo)
     reply = next((n for n in todo if n.get("kind") in REPLY_KINDS), None)
     if reply:
@@ -53,8 +54,17 @@ def next_move(todo: list[dict], ready: list[dict], plan: list[dict], news: dict 
     urgent = next((n for n in todo if n.get("kind") in URGENT_KINDS), None)
     if urgent:
         return NextMove("deadline", urgent["title"], urgent.get("why") or "", "Open", "/dua", urgent.get("key") or "")
-    if plan:
-        p = plan[0]
-        return NextMove("plan", p["title"], p.get("why") or "", p.get("cta") or "Open", p.get("href") or "/")
+    p = next((p for p in plan if p.get("href")), None)  # a step with nowhere to go (no address yet) can't be the move
+    if p:
+        return NextMove("plan", p["title"], p.get("why") or "", p.get("cta") or "Open", p["href"],
+                        external=bool(p.get("external")))
     return NextMove("roles", "Look at new roles",
                     "Start with the best few. The rest can wait.", "See roles", "/roles")
+
+
+def still_open(key: str, states: dict, now: str) -> bool:
+    """False once the person marked it done, or while a snooze runs (db.nudge_states(); now as "%Y-%m-%d %H:%M")."""
+    st = states.get(key) or {}
+    if st.get("state") == "done":
+        return False
+    return not (st.get("state") == "snoozed" and (st.get("until") or "") > now)

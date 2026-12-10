@@ -203,4 +203,11 @@ def test_greeting_names_the_news_today_leads_with(db):
     _ev(db, "r1", "rejected", "2026-11-09 16:00")
     assert _greet(db)["news"] is None  # a no is not a move
     _ev(db, "i1", "interview", "2026-11-09 18:00")
-    assert _greet(db)["news"] == {"kind": "interview", "who": "Acme"}
+    n = _greet(db)["news"]
+    assert (n["kind"], n["who"]) == ("interview", "Acme")
+
+
+def test_news_carries_the_reply_key_so_it_can_be_put_away(db):
+    from autoapply import nudges
+    _ev(db, "i1", "interview", "2026-11-09 18:00")
+    assert _greet(db)["news"]["key"] == nudges._key("reply", "i1")

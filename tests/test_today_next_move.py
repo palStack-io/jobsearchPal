@@ -66,3 +66,20 @@ def test_a_move_from_the_to_do_list_names_its_row():
     assert today.next_move(todo=[CLAIM], ready=[], plan=[]).key == CLAIM["key"]
     assert today.next_move(todo=[], ready=[READY_A], plan=[]).key == ""
     assert today.next_move(todo=[], ready=[], plan=[], news={"kind": "offer", "who": "X"}).key == ""
+
+
+def test_news_names_its_key_and_skips_when_put_away():
+    news = {"kind": "interview", "who": "Jordan Lee", "key": "k1"}
+    assert today.next_move(todo=[], ready=[], plan=[], news=news).key == "k1"
+    assert today.still_open("k1", {}, "2026-12-09 10:00")
+    assert not today.still_open("k1", {"k1": {"state": "done"}}, "2026-12-09 10:00")
+    assert not today.still_open("k1", {"k1": {"state": "snoozed", "until": "2026-12-12 10:00"}}, "2026-12-09 10:00")
+    assert today.still_open("k1", {"k1": {"state": "snoozed", "until": "2026-12-08 10:00"}}, "2026-12-09 10:00")
+
+
+def test_a_plan_step_without_a_link_is_not_the_next_move():
+    m = today.next_move(todo=[], ready=[], plan=[{"title": "Reach out to Riley Chen", "why": "", "href": ""}])
+    assert m.kind == "roles"
+    m = today.next_move(todo=[], ready=[], plan=[{"title": "Reach out to Riley", "href": "https://mail.google.com/x",
+                                                  "external": True}])
+    assert m.kind == "plan" and m.external

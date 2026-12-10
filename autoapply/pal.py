@@ -138,7 +138,10 @@ def greeting(db, s: dict, now: datetime, first_name: str = "") -> dict:
     long_search = bool(first) and (now - datetime.strptime(first[:10], "%Y-%m-%d")).days >= LONG_SEARCH_WEEKS * 7
     market = market_line(now.date()) if state in ("quiet", "rejection") or (long_search and state == "default") else None
     # The news Today's next move answers (redesign, 2026-12-09), so the greeting and the card never disagree.
-    news = {"kind": state, "who": company(db, ev)} if state in ("offer", "interview") and ev else None
+    # Its key is the reply To do row's (nudges.py), so Done or Snooze on the card puts it away before that row exists.
+    from .nudges import _key as _nudge_key
+    news = ({"kind": state, "who": company(db, ev), "key": _nudge_key("reply", ev["id"])}
+            if state in ("offer", "interview") and ev else None)
     return {"state": state, "title": title, "line": line, "market": market, "news": news}
 
 

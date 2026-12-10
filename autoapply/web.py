@@ -445,9 +445,12 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import today as _today
         aim, reach = coachday.page_rows(coach_card)
         plan_rows = [{"title": ("Apply to " if r["kind"] == "apply" else "Reach out to ") + r["title"],
-                      "why": r.get("detail") or "", "cta": r.get("label") or "Open", "href": r.get("href") or "/"}
+                      "why": r.get("detail") or "", "cta": r.get("label") or "Open", "href": r.get("href") or "",
+                      "external": bool(r.get("external"))}
                      for r in [*aim, *reach]]
-        nm = _today.next_move(todo=todo, ready=[j for j in s["ready"] if j.get("status") == "filled"], plan=plan_rows, news=greet.get("news"))
+        nm = _today.next_move(todo=todo, ready=[j for j in s["ready"] if j.get("status") == "filled"], plan=plan_rows,
+                              news=(greet.get("news") if greet.get("news") and _today.still_open(
+                                  greet["news"]["key"], db.nudge_states(), now.strftime("%Y-%m-%d %H:%M")) else None))
         nm_row = next((n for n in todo if nm.key and n.get("key") == nm.key), None)
         if nm_row:  # the next move is that To do row: say it once, in the card, which carries the row's actions
             todo = [n for n in todo if n is not nm_row]

@@ -17,7 +17,7 @@
    {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ nopad(strptime(greet.market.checked), "%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
   </div>
   <dl class="tiles" aria-label="This week">
-   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %} · claim {{ support.dua.claim_day[:3] }}{% endif %}</dt><dd data-count="{{ support.dua.done }}" aria-label="{{ support.dua.done }} of {{ support.dua.floor }}"><span class="cnt">{{ support.dua.done }}</span> <span>of {{ support.dua.floor }}</span></dd></div>{% endif %}
+   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %}&nbsp;· claim&nbsp;{{ support.dua.claim_day[:3] }}{% endif %}</dt><dd data-count="{{ support.dua.done }}" aria-label="{{ support.dua.done }} of {{ support.dua.floor }}"><span class="cnt">{{ support.dua.done }}</span> <span>of {{ support.dua.floor }}</span></dd></div>{% endif %}
    <div class="tile"><dt>application{{ '' if week_nums.sent == 1 else 's' }} sent</dt><dd data-count="{{ week_nums.sent }}" aria-label="{{ week_nums.sent }}{% if goal_totals and goal_totals.apps and plan %} of {{ goal_totals.apps }}{% endif %}"><span class="cnt">{{ week_nums.sent }}</span>{% if goal_totals and goal_totals.apps and plan %} <span>of {{ goal_totals.apps }}</span>{% endif %}</dd></div>
    <div class="tile"><dt>interview{{ '' if interviews|length == 1 else 's' }}</dt><dd data-count="{{ interviews|length }}" aria-label="{{ interviews|length }}"><span class="cnt">{{ interviews|length }}</span></dd></div>
    <div class="tile"><dt>repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week</dt><dd data-count="{{ week_nums.replies }}" aria-label="{{ week_nums.replies }}"><span class="cnt">{{ week_nums.replies }}</span></dd></div>
@@ -115,11 +115,11 @@ document.querySelectorAll('[data-open="notes"]').forEach(a=>{const d=document.ge
 <style>.welcome{overflow:hidden;margin-bottom:16px;padding:0}
 .welcome .hz.scene{--hz-h:52px}
 .welcome-top{display:grid;gap:18px 24px;align-items:start}
-.welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}.welcome-top .tiles{grid-template-columns:repeat(4,118px)}}
+.welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}.welcome-top .tiles{grid-template-columns:repeat(4,128px)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
-.tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;gap:2px}
+.tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
 .tile dd{margin:0;font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span:not(.cnt){font-size:14px;font-weight:500;color:var(--ink-3)}
-.tile dt{font-size:13px;color:var(--ink-3)}
+.tile dt{font-size:13px;color:var(--ink-3);text-wrap:balance}
 .sit-sign{font-size:14px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sit-sign a{font-weight:600}.sit-sign form{margin:0}.sit-sign .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink-3);text-decoration:underline;cursor:pointer}
 .shift{display:flex;flex-direction:column;gap:3px;background:var(--sun-soft);border-radius:12px;padding:12px 14px}
 .shift-k{font-size:12px;font-weight:700;color:var(--warn)}.shift-t{font-size:16px;font-weight:600}.shift-m{font-size:14px;color:var(--ink-2)}
@@ -152,7 +152,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
  background:var(--surface);border:1px solid var(--line-2);border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);min-width:150px}
 .decline .pop span{font-size: 14px;padding:0 4px 2px}.decline .pop .btn{justify-content:flex-start;text-align:left}
 .skillm{color:var(--accent-ink)}.avatar.todo-av{background:var(--surface-2);color:var(--ink-3);border-color:var(--line-2)}.group-h{display:flex;flex-direction:column;gap:2px;margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--line)}.group-h:first-of-type{border-top:0;padding-top:0;margin-top:4px}
-.group-h b{font-size: 16px;color:var(--ink)}.group-h span{font-size:14px;color:var(--ink-3)}@media (max-width:600px){.ready{flex-wrap:wrap}.ready .acts{width:100%;justify-content:flex-start;padding-left:50px}.decline .pop{right:auto;left:0}}</style>
+.group-h b{font-size: 16px;color:var(--ink)}.group-h span{font-size:14px;color:var(--ink-3)}@media (max-width:600px){.ready{flex-wrap:wrap}.ready .acts{width:100%;justify-content:flex-start;padding-left:38px}.decline .pop{right:auto;left:0}}</style>
 <script>document.addEventListener("click",e=>{document.querySelectorAll("details.decline[open]").forEach(d=>{if(!d.contains(e.target))d.open=false})});</script>
 
 {% if first_morning %}<section class="card fm-card" data-guide-intro="card:first-morning" aria-labelledby="fm-h">
@@ -187,7 +187,10 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 @media (max-width:760px){.today-grid{grid-template-columns:minmax(0,1fr)}.mod.s1{grid-column:1/-1}}
 .todo-today .ck-plan{border:0;padding:0;margin:0 0 14px;background:none;box-shadow:none}.todo-today+h2{padding-top:12px;border-top:1px solid var(--line)}
 .today-ck{display:flex;flex-direction:column;gap:16px;margin-top:16px}.today-ck .ck-ask{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 18px}.today-ck .card{margin:0}
-.mod .ready.short{flex-wrap:wrap}.mod .ready.short .acts{width:100%;justify-content:flex-start;padding-left:50px}
+.mod .ready.short{flex-wrap:wrap}.mod .ready.short .acts{width:100%;justify-content:flex-start;padding-left:38px}/* 50px (avatar + gap) less a ghost button's inner padding, so its word lines up with the role above */
+.ready+.group-h{border-top:0;padding-top:4px}
+/* Replies: the tags share one column, so every subject starts at the same x */
+.feed.replies{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:10px}.feed.replies li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:start}.feed.replies li>.pill{justify-self:start}.feed.replies li.empty{display:block}/* the last role's own rule is the divider */
 /* the coach's day: one card, rows with dividers instead of cards inside a card */
 .coach-card{display:flex;flex-direction:column;gap:14px}
 .coach-card .yc-sec{gap:8px}.coach-card .yc-stack{gap:0}
@@ -250,7 +253,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
  {% if todo|length > top %}<details class="more"><summary>{% if back %}{{ todo|length - top }} more, when you're ready{% else %}Show {{ todo|length - top }} more{% endif %}</summary>{% for n in todo[top:] %}{{ todo_row(n) }}{% endfor %}</details>{% endif %}{% endif %}
 </section>
 <style>.todo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.todo:last-child,.todo:last-of-type{border-bottom:0}
-.todo .t{font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}.todo .t .pill{flex:none;font-size: 13px;padding:1px 8px 1px 7px}
+.todo .t{font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}/* the tag sits above the title, so every title starts at one x */.todo .t .pill{flex:none;font-size: 13px;padding:1px 8px 1px 7px}
 .todo .m{font-size:14px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.todo .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.todo form{display:flex;gap:2px;margin:0}
 details.more{border-top:1px solid var(--line);padding-top:10px}details.more[open] summary{margin-bottom:4px}
 pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--surface-2);border-radius:var(--r-ctl);padding:10px 12px;margin:6px 0}
@@ -308,7 +311,7 @@ It uses AI credit. Nothing is filled or sent."><input type="hidden" name="mode" 
 <div class="mod s1">
 <section class="card feeds" aria-labelledby="rep-h">
  <div class="sec-h"><h2 id="rep-h">Replies and recruiters</h2><a href="/emails?show={{ 'waiting' if s.pending else 'all' }}">{% if s.pending %}{{ s.pending|length }} not sorted{% else %}All emails{% endif %}</a></div>
- <ul class="feed">{% for e in s.events[:3] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
+ <ul class="feed replies">{% for e in s.events[:3] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
  {% for r in s.recruiters[:2] %}<li><span class="pill recruiter">recruiter</span><span><b>{{ r.sender.split(" <")[0] }}</b>{% if r.count > 1 %} <span class="muted">· {{ r.count }}</span>{% endif %}: {{ r.subject|truncate(50) }}</span><span class="when">{{ r.last_at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
  {% if not s.events and not s.recruiters %}<li class="empty">No replies yet. Replies take time; they show up here once <a href="/setup#gmail">Gmail is connected</a>.</li>{% endif %}</ul>
 </section>

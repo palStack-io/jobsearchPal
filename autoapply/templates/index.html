@@ -45,6 +45,7 @@
 {# The calm top of Today (redesign, 2026-12-09): one next move (today.py), then four tiles. What used to stack above
    the plan (a no from a company, setup left, the evening check-in, Something changed?) waits in Notes for you. #}
 {% set nm = next_move %}
+{% set few_sources = not setup_left and src_total and src_on < src_total // 2 %}
 <section class="card next-move mk-rise" aria-labelledby="nm-h" style="animation-delay:60ms">
  <p class="nm-k">Your next move</p>
  <h2 id="nm-h">{{ nm.title }}</h2>
@@ -73,8 +74,9 @@
       not a box above it. #}
    {% if sit_sign %}<div class="sit-sign"><span>{{ sit_sign.line }}</span> <a href="/situation">Something changed?</a>
     <form method="post" action="/nudge/{{ sit_sign.key }}"><input type="hidden" name="action" value="done"><button class="linkbtn">Not now</button></form></div>{% endif %}
+{% if few_sources %}<div class="notice info"><span class="grow">You're using {{ src_on }} of {{ src_total }} job sources. More sources, more good matches.</span><a class="btn sm" href="/roles#sources">See job sources</a></div>{% endif %}
 {% endset %}
-{% set n_notes = (1 if rejection else 0) + (1 if setup_left else 0) + (1 if ck_html|trim else 0) + (1 if sit_sign else 0) %}
+{% set n_notes = (1 if rejection else 0) + (1 if setup_left else 0) + (1 if ck_html|trim else 0) + (1 if sit_sign else 0) + (1 if few_sources else 0) %}
 <nav class="today-tiles mk-rise" aria-label="Everything else today" style="animation-delay:120ms">
  <a class="tl" href="#ready-h"><b>Ready to submit <span class="ink2">{{ s.ready|selectattr('status', 'equalto', 'filled')|list|length }}</span></b><span>Filled in and waiting for you</span></a>
  <a class="tl" href="/roles"><b>New roles <span class="ink2">{{ s.new_count }}</span></b><span>The best few first; the rest can wait</span></a>
@@ -98,7 +100,7 @@
 .notes:not([open]){display:none}
 .notes{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
 .notes>summary{cursor:pointer;padding:14px 18px;font-weight:600}
-.notes-b{display:grid;gap:12px;padding:0 18px 18px}.notes-b>*{margin:0}
+.notes-b{display:grid;gap:12px;padding:0 18px 18px}.notes-b>*,.notes-b>.palnote{margin:0}
 .notes-b .today-ck{margin-top:0}
 html:not(.intro) .mk-rise{animation:none}
 html[data-motion="reduced"] .today-tiles .tl:hover{transform:none}
@@ -161,7 +163,6 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 </section>
 <style>.fm-card{margin:0 0 20px;padding-right:56px}.fm-card h2{margin:0 0 6px;font-size:18px}.fm-steps{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}</style>{% endif %}
 <div id="getting-started" class="card gs-card" data-guide="start" hidden></div>
-{% if not setup_left and src_total and src_on < src_total // 2 %}<div class="notice info" style="margin:0 0 16px"><span class="grow">You're using {{ src_on }} of {{ src_total }} job sources. More sources, more good matches.</span><a class="btn sm" href="/leads#sources">See job sources</a></div>{% endif %}
 
 {% macro decline(j) %}<details class="decline"><summary class="btn ghost sm">Decline</summary>
  <form method="post" action="/decline/{{ j.id|urlencode }}" class="pop" aria-label="Why decline {{ j.company }}?"><span class="ink2">Why?</span>

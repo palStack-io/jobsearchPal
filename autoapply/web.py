@@ -173,6 +173,16 @@ def make_app(settings, db: DB) -> FastAPI:
         # Sign-in is required everywhere once the account exists, and the account is created first.
         from urllib.parse import quote
         path = request.url.path
+        if path in (sendtopal.PATH, sendtopal.PATH + "/check") and request.method in ("POST", "OPTIONS"):
+            # Send to Pal: its own code is the lock (the route checks it). Only the extension, or a script with no
+            # Origin, may call: a web page posting here from the person's browser is refused before any code check,
+            # so it can't count as a wrong try. On the desktop app the Host must still be this computer.
+            origin = request.headers.get("origin")
+            if origin and not localguard.is_extension(origin):
+                return JSONResponse({"error": "Only the Send to Pal extension can send here."}, status_code=403)
+            if local_only and (why := localguard.refuse("GET", request.headers.get("host"), None)):
+                return HTMLResponse(why, status_code=403)
+            return await call_next(request)
         if local_only:  # the desktop app: this computer only (DNS rebinding, forms posted from other sites)
             why = localguard.refuse(request.method, request.headers.get("host"), request.headers.get("origin"))
             if why:
@@ -197,8 +207,6 @@ def make_app(settings, db: DB) -> FastAPI:
             return await call_next(request)
         if path.startswith(("/bundle/", "/file/", "/finished/")) and auth.token_ok(request.query_params.get("t")):
             return await call_next(request)  # `autoapply finish` on the laptop: machine key, no cookie
-        if path == sendtopal.PATH and request.method in ("POST", "OPTIONS"):
-            return await call_next(request)  # Send to Pal: the route checks its own key (sendtopal.py)
         if path in ("/login", "/logout", "/account"):
             return await call_next(request)  # these routes check for themselves
         if palstack_cfg and path == adminpal.STATS_PATH:

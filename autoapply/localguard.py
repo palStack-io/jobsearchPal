@@ -29,6 +29,14 @@ def _name(netloc: str) -> str:
         return ""
 
 
+# Browser extensions' own pages (Send to Pal in Chrome or Edge, Firefox, Safari). Web pages can't claim these origins.
+EXTENSION_ORIGINS = ("chrome-extension://", "moz-extension://", "safari-web-extension://")
+
+
+def is_extension(origin: str | None) -> bool:
+    return bool(origin) and origin.startswith(EXTENSION_ORIGINS)
+
+
 def refuse(method: str, host: str | None, origin: str | None) -> str | None:
     """Why this request is refused, or None when it may go on."""
     if _name(host or "") not in LOCAL_NAMES:

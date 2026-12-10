@@ -65,3 +65,39 @@ def test_server_installs_are_unchanged(tmp_path, monkeypatch):
     monkeypatch.delenv("AUTOAPPLY_LOCAL_ONLY", raising=False)
     c = TestClient(_app(tmp_path, False), base_url="http://my-server.tailnet.ts.net:8787")
     assert c.get("/login").status_code == 200
+
+
+def test_send_to_pal_works_on_the_desktop_app(tmp_path, monkeypatch):
+    """The desktop app refuses posts from other sites, which once refused the extension too: its requests come from
+    chrome-extension://. Extensions (Chrome, Firefox, Safari) get in with the code; a rebound name still doesn't."""
+    from autoapply import sendtopal
+    from autoapply.prefs import Prefs
+    monkeypatch.delenv("AUTOAPPLY_LOCAL_ONLY", raising=False)
+    monkeypatch.setenv(sendtopal.KEY, "")
+    app = _app(tmp_path, True)
+    k = sendtopal.new_key(Prefs(tmp_path / "data", {"data_dir": str(tmp_path / "data")}))
+    here = TestClient(app, base_url="http://127.0.0.1:8787")
+    job = {"jobs": [{"company": "Hooli", "title": "Data Engineer"}]}
+    for origin in ("chrome-extension://abcdefghijklmnop", "moz-extension://1234-5678", "safari-web-extension://AB12"):
+        r = here.post("/api/send", json=job, headers={"x-pal-key": k, "origin": origin})
+        assert r.status_code == 200, (origin, r.text)
+    rebound = TestClient(app, base_url="http://evil.example:8787")
+    assert rebound.post("/api/send", json=job, headers={"x-pal-key": k, "origin": "chrome-extension://abc"}).status_code == 403
+
+
+def test_web_pages_cant_use_send_to_pal_or_burn_its_tries(tmp_path, monkeypatch):
+    """A web page the person visits could post to 127.0.0.1 from their browser: refused before the code is checked,
+    so it can't count as a wrong try and pause the real extension."""
+    from autoapply import sendtopal
+    from autoapply.prefs import Prefs
+    monkeypatch.delenv("AUTOAPPLY_LOCAL_ONLY", raising=False)
+    monkeypatch.setenv(sendtopal.KEY, "")
+    app = _app(tmp_path, False)
+    k = sendtopal.new_key(Prefs(tmp_path / "data", {"data_dir": str(tmp_path / "data")}))
+    c = TestClient(app, base_url="http://127.0.0.1:8787")
+    job = {"jobs": [{"company": "Hooli", "title": "Data Engineer"}]}
+    for _ in range(8):
+        r = c.post("/api/send", json=job, headers={"x-pal-key": "wrong", "origin": "https://evil.example"})
+        assert r.status_code == 403
+    r = c.post("/api/send", json=job, headers={"x-pal-key": k, "origin": "chrome-extension://abc"})
+    assert r.status_code == 200, r.text

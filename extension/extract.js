@@ -11,7 +11,9 @@ function palExtract() {
     const w = m[1].toLowerCase(); return w === "remote" ? "remote" : w === "hybrid" ? "hybrid" : "on-site"; };
   // HTML to text with DOMParser: an inert document, so nothing in the posting loads or runs (innerHTML on a scratch
   // element would still fetch images and fire their onerror).
-  const text = (html) => new DOMParser().parseFromString(html || "", "text/html").body;
+  const text = (html) => { const b = new DOMParser().parseFromString(html || "", "text/html").body;
+    b.querySelectorAll("script, style, noscript, template").forEach((e) => e.remove());  // text, not code
+    return b; };
   const strip = (html) => { let d = text(html);
     if (/<\w+[^>]*>/.test(T(d))) d = text(T(d));  // some boards escape the HTML twice
     return T(d); };

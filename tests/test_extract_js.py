@@ -44,3 +44,8 @@ def test_a_postings_html_becomes_text_and_nothing_in_it_runs():
 def test_twice_escaped_html_is_read_as_text():
     out, _ = read(ESCAPED)
     assert out["one"]["description"] == "Own the models."
+
+
+def test_style_and_script_text_stay_out_of_the_description():
+    out, _ = read(dict(POSTING, description="<style>.x{color:red}</style><p>Ship <b>reports</b>.</p><script>var a=1</script>"))
+    assert out["one"]["description"] == "Ship reports."

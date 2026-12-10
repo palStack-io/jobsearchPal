@@ -61,3 +61,10 @@ def test_a_code_with_stray_characters_is_refused_not_sent():
     blank_key = "pal1." + base64.urlsafe_b64encode(json.dumps({"url": "http://h:1", "key": "  "}).encode()).decode()
     assert run([["code", ["K7f2 9QxM’"]], ["code", ["K7f2—9QxM"]], ["code", [blank_key]],
                 ["code", ["abc_-XYZ 019"]]]) == ["ERR", "ERR", "ERR", {"key": "abc_-XYZ019"}]
+
+
+def test_the_permission_pattern_has_no_port():
+    """Firefox refuses a match pattern with a port (Chrome ignores it), so the browser is asked for the host on any port."""
+    assert run([["pattern", ["http://127.0.0.1:8787"]], ["pattern", ["https://jobs.example.org"]],
+                ["pattern", ["http://[fd7a::1]:8787"]]]) == [
+        "http://127.0.0.1/*", "https://jobs.example.org/*", "http://[fd7a::1]/*"]

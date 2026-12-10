@@ -57,3 +57,10 @@ def test_secondary_text_reads_on_every_surface(theme, ink):
         grounds["sunrise"] = _hex(re.search(r"--hz-sky-1:(#[0-9a-fA-F]{6})", (T / "_horizon.html").read_text()).group(1))
     low = {k: round(_ratio(_hex(t[ink]), g), 2) for k, g in grounds.items() if _ratio(_hex(t[ink]), g) < 4.5}
     assert low == {}
+
+
+def test_muted_avatars_use_colour_not_opacity():
+    # Opacity faded the letter to 3:1; the shortlist's avatars say "not ready yet" with a quieter colour instead.
+    css = (T / "index.html").read_text()
+    assert not re.search(r"\.todo-av\{[^}]*opacity", css)
+    assert re.search(r"\.avatar\.todo-av\{[^}]*color:var\(--ink-3\)", css)

@@ -9,7 +9,8 @@ Windows has no template images, so its tray gets the mark in colour (win-<state>
 the green rounded square, the same three states.
 
 Run once when the shape changes: `python packaging/make_icons.py`. Writes autoapply/static/menubar/<state>.png (20 px)
-and <state>@2x.png (40 px; rumps draws the menu bar icon at 20 points, so the app uses this one). Needs Pillow (a build tool only; the app reads the PNGs).
+and <state>@2x.png (40 px; rumps draws the menu bar icon at 20 points, so the app uses this one), and Send to Pal's
+extension/icon16.png, icon48.png and icon128.png (the Windows colour mark). Needs Pillow (a build tool only; the app reads the PNGs).
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "autoapply" / "static" / "menubar"
+EXT = Path(__file__).resolve().parent.parent / "extension"
 S = 320  # drawn large, then scaled down for smooth edges (20 px x 16)
 
 
@@ -71,15 +73,23 @@ def main() -> None:
         big.resize((40, 40), Image.LANCZOS).save(OUT / f"{name}@2x.png", optimize=True)
         big.resize((20, 20), Image.LANCZOS).save(OUT / f"{name}.png", optimize=True)
     for name, kw in STATES.items():  # Windows: in colour on the green square, the mark filling most of it
-        layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        _mark(ImageDraw.Draw(layer), color=True, **{"rays": True, "dot": False, "arc": False, **kw})
-        mark = layer.crop(sq)  # the same crop as the Mac icons, so the states line up
-        im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        ImageDraw.Draw(im).rounded_rectangle([0, 0, S - 1, S - 1], radius=S // 5, fill=GREEN)
-        inner = round(S * 0.86)
-        im.alpha_composite(mark.resize((inner, inner), Image.LANCZOS), ((S - inner) // 2, (S - inner) // 2))
-        im.resize((64, 64), Image.LANCZOS).save(OUT / f"win-{name}.png", optimize=True)
-    print("wrote", sorted(p.name for p in OUT.iterdir()))
+        _on_square(sq, kw).resize((64, 64), Image.LANCZOS).save(OUT / f"win-{name}.png", optimize=True)
+    # Send to Pal's toolbar and store icon: the same coloured mark, so a browser shows jobsearchPal's sun.
+    for px in (16, 48, 128):
+        _on_square(sq, {}).resize((px, px), Image.LANCZOS).save(EXT / f"icon{px}.png", optimize=True)
+    print("wrote", sorted(p.name for p in OUT.iterdir()), "and extension/icon16, 48, 128")
+
+
+def _on_square(sq, kw) -> Image.Image:
+    """The mark in colour on the green rounded square, filling most of it (S x S)."""
+    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    _mark(ImageDraw.Draw(layer), color=True, **{"rays": True, "dot": False, "arc": False, **kw})
+    mark = layer.crop(sq)  # the same crop as the Mac icons, so the states line up
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle([0, 0, S - 1, S - 1], radius=S // 5, fill=GREEN)
+    inner = round(S * 0.86)
+    im.alpha_composite(mark.resize((inner, inner), Image.LANCZOS), ((S - inner) // 2, (S - inner) // 2))
+    return im
 
 
 if __name__ == "__main__":

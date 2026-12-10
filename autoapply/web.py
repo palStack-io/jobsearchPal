@@ -446,7 +446,9 @@ def make_app(settings, db: DB) -> FastAPI:
         aim, reach = coachday.page_rows(coach_card)
         plan_rows = [{"title": ("Apply to " if r["kind"] == "apply" else "Reach out to ") + r["title"],
                       "why": r.get("detail") or "", "cta": r.get("label") or "Open", "href": r.get("href") or "",
-                      "external": bool(r.get("external"))}
+                      "external": bool(r.get("external")),
+                      "job": r.get("job") or "",
+                      "person": (r.get("person") or {}).get("key") or ""}
                      for r in [*aim, *reach]]
         nm = _today.next_move(todo=todo, ready=[j for j in s["ready"] if j.get("status") == "filled"], plan=plan_rows,
                               news=(greet.get("news") if greet.get("news") and _today.still_open(
@@ -634,7 +636,7 @@ def make_app(settings, db: DB) -> FastAPI:
         return True
 
     @app.post("/decline/{job_id:path}")
-    def decline(job_id: str, reason: str = Form("other")):
+    def decline(job_id: str, reason: str = Form("other"), back: str = Form("")):
         """Decline from the dashboard: the role leaves Ready for you, and the reason counts in Stats."""
         job, _, _ = load(job_id)
         label = DECLINE_REASONS.get(reason, "other")
@@ -646,7 +648,7 @@ def make_app(settings, db: DB) -> FastAPI:
             leads.ensure(db)
             db.conn.execute("update leads set status = 'dismissed' where job_id = ?", (job_id,))
             db.conn.commit()
-        return RedirectResponse("/#ready-h", status_code=303)
+        return RedirectResponse(auth.safe_next(back) if back else "/#ready-h", status_code=303)
 
     @app.post("/prepare/{job_id:path}")
     def prepare(job_id: str, mode: str = Form("apply"), back: str = Form("/")):
@@ -1066,7 +1068,7 @@ def make_app(settings, db: DB) -> FastAPI:
                     how_today=evening.how_today(db, settings, today), ask_mood=bool(pr.get("ask_mood", True)) and not morning,
                     morning=morning,
                     mood=(dayplan.get(db, today) or {}).get("mood"), rejection_today=rejected,
-                    for_label=("Tomorrow, " if day > now.date() else "Today, ") + fmt_day(day), choices=choices,
+                    for_label=("Tomorrow, " + fmt_day(day)) if day > now.date() else "Today's plan", choices=choices,
                     apply_goal=goal, apply_from_plan=goal > 1, items=items, kinds=PLAN_KINDS, planned=planned,
                     dua=f"{label} week: {s_['this_week']} of {floor}" if (settings.raw.get("work_search") or {}).get("claiming", True) is not False else "")
 

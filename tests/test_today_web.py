@@ -198,3 +198,16 @@ def test_progress_puts_the_work_search_log_one_click_away(s, db):
     main = html[html.index('<main class="main"'):]
     log = main.find('href="/dua"')
     assert log != -1 and log < main.find('role="tablist"')
+
+
+def test_the_job_sources_line_waits_in_notes(s, db, monkeypatch):
+    """Polish follow-up (2026-12-10): "You're using 6 of 18 job sources" sat between the tiles and the plan."""
+    from autoapply import jobsources, setup
+    real = setup.status
+    monkeypatch.setattr(setup, "status", lambda *a, **k: {**real(*a, **k), "left": []})  # setup finished
+    real_ov = jobsources.overview
+    monkeypatch.setattr(jobsources, "overview", lambda *a, **k: {**real_ov(*a, **k), "on": 6, "total": 18})
+    html = _client(s, db).get("/").text
+    notes = re.search(r'<details class="notes"[^>]*>(.*?)</details>', html, re.S)
+    assert notes and "6 of 18 job sources" in notes.group(1)
+    assert _visible(html).count("6 of 18 job sources") == 1

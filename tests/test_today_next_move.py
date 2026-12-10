@@ -83,3 +83,12 @@ def test_a_plan_step_without_a_link_is_not_the_next_move():
     m = today.next_move(todo=[], ready=[], plan=[{"title": "Reach out to Riley", "href": "https://mail.google.com/x",
                                                   "external": True}])
     assert m.kind == "plan" and m.external
+
+
+def test_a_plan_step_carries_what_its_card_needs_to_close_it():
+    """The coach's step on the card had no way to say done (2026-12-10): an apply step names its job (Not for me), a
+    reach-out names its outreach row (I sent it, Not now)."""
+    m = today.next_move(todo=[], ready=[], plan=[{"title": "Apply to Render", "href": "/job/gh%3Ar%3A1", "job": "gh:r:1"}])
+    assert (m.job, m.person) == ("gh:r:1", "")
+    m = today.next_move(todo=[], ready=[], plan=[{"title": "Reach out to Dana Wu", "href": "mailto:d", "person": "o:1"}])
+    assert (m.job, m.person) == ("", "o:1")

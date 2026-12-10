@@ -30,6 +30,8 @@ class NextMove:
     href: str
     key: str = ""  # the To do row this move came from, if any: Today leaves it out of To do
     external: bool = False  # the link leaves the app (a compose window): open it in a new tab
+    job: str = ""     # a coach step to apply: the job, so the card can offer Not for me (a decline)
+    person: str = ""  # a coach step to reach out: the outreach row, so the card can offer I sent it and Not now
 
 
 def _open(items: list[dict]) -> list[dict]:
@@ -57,7 +59,7 @@ def next_move(todo: list[dict], ready: list[dict], plan: list[dict], news: dict 
     p = next((p for p in plan if p.get("href")), None)  # a step with nowhere to go (no address yet) can't be the move
     if p:
         return NextMove("plan", p["title"], p.get("why") or "", p.get("cta") or "Open", p["href"],
-                        external=bool(p.get("external")))
+                        external=bool(p.get("external")), job=p.get("job") or "", person=p.get("person") or "")
     return NextMove("roles", "Look at new roles",
                     "Start with the best few. The rest can wait.", "See roles", "/roles")
 

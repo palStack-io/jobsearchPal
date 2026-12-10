@@ -159,3 +159,12 @@ def test_existing_apply_choice_stays_checked(s, db):
     html = _client(s, db).get("/plan/tomorrow").text
     checked = re.findall(r'name="apply" value="([^"]+)" checked', html)
     assert checked == [acme]
+
+
+def test_daytime_page_says_the_date_once(s, db):
+    """Before the evening the page plans today: the header has the date, so the section says "Today's plan", not the
+    same date again (2026-12-10)."""
+    html = _visible(_client(s, db, evening_at="23:59").get("/plan/tomorrow").text).replace("&#39;", "'")
+    from autoapply.coachday import fmt_day
+    assert ">Today's plan<" in html and "Today, " not in html
+    assert html.count(fmt_day(_Clock.now().date())) == 1

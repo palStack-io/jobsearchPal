@@ -397,3 +397,22 @@ def test_lower_sections_sit_in_cards(env):
     assert 'class="yc-card yc-ready"' in html and 'class="yc-card yc-fold"' in html
     assert '<details class="yc-card yc-plancard" id="plan"' in html
     assert 'class="yc-badge"' in html and ">Show<" not in html
+
+
+def test_coach_steps_on_the_next_move_card_can_be_closed(env):
+    """Redesign follow-up (2026-12-10): an apply step gets Not for me (a decline), a reach-out gets I sent it and Not now,
+    each the same action as the step's row."""
+    import re
+    from datetime import date
+    s, db = env
+    _coach_row(db)
+    c = _client(s, db)
+    card = re.search(r'<section class="card next-move.*?</section>', c.get("/").text, re.S).group(0)
+    assert "Apply to Render" in card and 'action="/decline/gh%3Arender%3A1"' in card and ">Not for me<" in card
+    r = c.post("/decline/gh%3Arender%3A1", data={"reason": "fit", "back": "/"}, follow_redirects=False)
+    assert r.headers["location"] == "/"  # back to the top of Today, where the next move is
+    assert c.post("/decline/gh%3Ahooli%3A9", data={"back": "//evil.example"}, follow_redirects=False).status_code in (303, 404)
+    key = _outreach(db, day=date.today().isoformat(), email="dana@render.example")
+    card = re.search(r'<section class="card next-move.*?</section>', c.get("/").text, re.S).group(0)
+    assert "Reach out to Dana Wu" in card and f'action="/outreach/{key}"' in card
+    assert 'value="sent"' in card and 'value="not_now"' in card and card.count("btn primary") == 1

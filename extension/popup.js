@@ -63,7 +63,10 @@ async function read() {
     const ul = $("list"); ul.innerHTML = "";
     page.list.forEach((j, i) => {
       const li = document.createElement("li");
-      li.innerHTML = `<input type="checkbox" data-i="${i}"><label style="margin:0;color:inherit;font-size:13px"><span></span><span class="sub"></span></label>`;
+      const box = document.createElement("input"); box.type = "checkbox"; box.dataset.i = i;
+      const label = document.createElement("label"); label.style.cssText = "margin:0;color:inherit;font-size:13px";
+      const sub = document.createElement("span"); sub.className = "sub";
+      label.append(document.createElement("span"), sub); li.append(box, label);
       li.querySelector("span").textContent = j.title;
       li.querySelector(".sub").textContent = [j.company, j.location, j.meta].filter(Boolean).join(" · ");
       li.querySelector("label").onclick = () => { const b = li.querySelector("input"); b.checked = !b.checked; };

@@ -23,6 +23,10 @@ for i,c in enumerate(cos*2):
     rows.append([random.choice(["Senior Analytics Engineer","Staff Data Engineer","Analytics Engineering Manager","Data Platform Lead"]), c+("" if i<16 else " Group"), "Remote", f"{d.month}/{d.day}/2026", "$150K–$190K", "", random.choice(plat), note])
 history.import_rows(db, rows)
 now = datetime.now()
+# A search a few weeks in has interviews and an offer, so Progress > Where your applications went shows every step.
+_sent = sorted(db.by_status("submitted"), key=lambda j: j["submitted_at"])
+for j, out in zip([j for j in _sent if not j["outcome"]][2:8], ["interview", "interview", "interview", "offer", "confirmed", "confirmed"]):
+    db.update(j["id"], outcome=out, outcome_at=(datetime.strptime(j["submitted_at"][:10], "%Y-%m-%d") + timedelta(days=12)).strftime("%Y-%m-%d"))
 descs = [  # fictional postings, so the Skills page has something to count
     "Build ELT pipelines with dbt and Snowflake, orchestrated in Airflow. Python and SQL. Looker dashboards for stakeholders.",
     "Own our lakehouse on Databricks (Spark, Delta Lake). Terraform and Kubernetes experience a plus. Mentor junior engineers.",

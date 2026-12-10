@@ -22,7 +22,7 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   **Support for you** (how the week feels, your benefits week, wins so far, people to talk to, 988, pause the coach).
   Charts live on **Progress** and the application list on **Applied**.
 - **Stats:** four tabs, each about one screen: **Overview** opens with one plain sentence on what stands out (counted
-  from your record, no AI), then the numbers, applications per week and the funnel; **Pipeline**, **Sources** and
+  from your record, no AI), then the numbers, applications per week and where your applications went (a flow from sent to replies, interviews and offers, drawn on this computer with no script); **Pipeline**, **Sources** and
   **Work search** hold the rest.
 - **Skills:** what the roles found for you ask for that your resume doesn't show yet. **I have this** adds one to your
   resume list. Tick up to three and **Make a plan**: one short model request writes a four-week learning plan built

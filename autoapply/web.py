@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
-from . import motion, places, sendtopal, stats
+from . import motion, places, sankey, sendtopal, stats
 from .datefmt import nopad
 from .db import DB
 from .fillers import fill, submit
@@ -39,6 +39,7 @@ def _planner_checked() -> str:
 
 env.globals["planner_checked"] = _planner_checked()
 env.globals["nopad"] = nopad
+env.globals["flow_layout"] = lambda f: sankey.layout(f["cols"], f["links"], f["names"], width=960, height=300)  # Progress: where applications went
 env.globals["kit_version"] = motion.KIT_VERSION
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company

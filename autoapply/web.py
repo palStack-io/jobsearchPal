@@ -441,7 +441,16 @@ def make_app(settings, db: DB) -> FastAPI:
         pr = _prefs().data
         support = {"dua": dayplan.dua_strip(db, settings, now.date()),
                    "paused_until": pr.get("coach_paused_until") if safety.paused(pr, now.date()) else ""}
-        resp = page("index.html", checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        # The one next move (redesign, 2026-12-09), from what this page already computed (today.py).
+        from . import today as _today
+        aim, reach = coachday.page_rows(coach_card)
+        plan_rows = [{"title": ("Apply to " if r["kind"] == "apply" else "Reach out to ") + r["title"],
+                      "why": r.get("detail") or "", "cta": r.get("label") or "Open", "href": r.get("href") or "/"}
+                     for r in [*aim, *reach]]
+        nm = _today.next_move(todo=todo, ready=[j for j in s["ready"] if j.get("status") == "filled"], plan=plan_rows, news=greet.get("news"))
+        if nm.key:  # the next move is that To do row: say it once, in the card
+            todo = [n for n in todo if n.get("key") != nm.key]
+        resp = page("index.html", next_move=nm, checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan_popup=plan_popup, **coach_ctx,
                     insights=insights.cards(db, now.date(), floor=work_search(settings)[1]), support=support,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),

@@ -131,3 +131,36 @@ def test_phone_bar_highlights_progress_for_people_and_avatar_shows_setup_left(s,
     assert len(cur) == 1 and 'data-place="progress"' in cur[0]
     html = c.get("/").text
     assert 'class="acct-av has-dot"' in html  # setup isn't finished in a test install
+
+
+# ---- The calm top of Today (redesign, 2026-12-09) ---------------------------------------------------------------------
+
+def _section(html: str, cls: str) -> str:
+    m = re.search(rf'<section class="card {cls}[^"]*"[^>]*>(.*?)</section>', html, re.S)
+    assert m, f"no section.{cls}"
+    return m.group(1)
+
+
+def test_next_move_leads_today_with_one_filled_button(s, db):
+    html = _client(s, db).get("/").text
+    card = _section(html, "next-move")
+    assert "Look at new roles" in card and 'href="/roles"' in card  # nothing waiting in a fresh install
+    assert card.count("btn primary") == 1
+    assert html.find('class="card next-move') < html.find('id="today-grid"')
+
+
+def test_notes_for_you_holds_the_banners(s, db):
+    html = _client(s, db).get("/").text
+    notes = re.search(r'<details class="notes"[^>]*>(.*?)</details>', html, re.S)
+    assert notes, "no Notes for you"
+    assert "Setup isn't finished" in notes.group(1)  # a test install always has setup left
+    assert _visible(html).count("Setup isn't finished") == 1
+
+
+def test_counts_count_up_and_read_as_their_final_value(s, db):
+    html = _client(s, db).get("/").text
+    counts = re.findall(r'<dd data-count="(\d+)" aria-label="([^"]+)">', html)
+    assert len(counts) >= 3
+    for n, label in counts:
+        assert label.startswith(n)
+    assert '/static/count.js' in html

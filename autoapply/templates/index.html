@@ -14,17 +14,13 @@
    <h1 id="hello">{{ greet.title }}</h1>
    {% if celebrate and celebrate.kind not in ('week', 'milestone') %}<p class="hello-line cel-{{ celebrate.kind }}" role="status"><b>{{ celebrate.title }}.</b> {{ celebrate.line }}</p>
    {% else %}<p class="hello-line">{{ greet.line }}</p>{% endif %}
-   {# Something changed? (2026-11-24): on a sign only, once per sign. Since 2026-12-07 a quiet line in the greeting,
-      not a box above it. #}
-   {% if sit_sign %}<div class="sit-sign"><span>{{ sit_sign.line }}</span> <a href="/situation">Something changed?</a>
-    <form method="post" action="/nudge/{{ sit_sign.key }}"><input type="hidden" name="action" value="done"><button class="linkbtn">Not now</button></form></div>{% endif %}
    {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ nopad(strptime(greet.market.checked), "%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
   </div>
   <dl class="tiles" aria-label="This week">
-   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %} · claim {{ support.dua.claim_day[:3] }}{% endif %}</dt><dd>{{ support.dua.done }} <span>of {{ support.dua.floor }}</span></dd></div>{% endif %}
-   <div class="tile"><dt>application{{ '' if week_nums.sent == 1 else 's' }} sent</dt><dd>{{ week_nums.sent }}{% if goal_totals and goal_totals.apps and plan %} <span>of {{ goal_totals.apps }}</span>{% endif %}</dd></div>
-   <div class="tile"><dt>interview{{ '' if interviews|length == 1 else 's' }}</dt><dd>{{ interviews|length }}</dd></div>
-   <div class="tile"><dt>repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week</dt><dd>{{ week_nums.replies }}</dd></div>
+   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %} · claim {{ support.dua.claim_day[:3] }}{% endif %}</dt><dd data-count="{{ support.dua.done }}" aria-label="{{ support.dua.done }} of {{ support.dua.floor }}"><span class="cnt">{{ support.dua.done }}</span> <span>of {{ support.dua.floor }}</span></dd></div>{% endif %}
+   <div class="tile"><dt>application{{ '' if week_nums.sent == 1 else 's' }} sent</dt><dd data-count="{{ week_nums.sent }}" aria-label="{{ week_nums.sent }}{% if goal_totals and goal_totals.apps and plan %} of {{ goal_totals.apps }}{% endif %}"><span class="cnt">{{ week_nums.sent }}</span>{% if goal_totals and goal_totals.apps and plan %} <span>of {{ goal_totals.apps }}</span>{% endif %}</dd></div>
+   <div class="tile"><dt>interview{{ '' if interviews|length == 1 else 's' }}</dt><dd data-count="{{ interviews|length }}" aria-label="{{ interviews|length }}"><span class="cnt">{{ interviews|length }}</span></dd></div>
+   <div class="tile"><dt>repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week</dt><dd data-count="{{ week_nums.replies }}" aria-label="{{ week_nums.replies }}"><span class="cnt">{{ week_nums.replies }}</span></dd></div>
   </dl>
  </div>
   <div class="welcome-row">
@@ -44,7 +40,19 @@
   </div>
  </div>
  {{ scene(s.now_hour, ('week' if celebrate.kind == 'milestone' else celebrate.kind) if celebrate else "") }}
- {% if rejection %}{% set slim = greet.state == 'rejection' and not if_then %}<div class="palnote{{ ' slim' if slim }}" role="note">
+</section>
+
+{# The calm top of Today (redesign, 2026-12-09): one next move (today.py), then four tiles. What used to stack above
+   the plan (a no from a company, setup left, the evening check-in, Something changed?) waits in Notes for you. #}
+{% set nm = next_move %}
+<section class="card next-move mk-rise" aria-labelledby="nm-h" style="animation-delay:60ms">
+ <p class="nm-k">Your next move</p>
+ <h2 id="nm-h">{{ nm.title }}</h2>
+ {% if nm.body %}<p class="nm-b">{{ nm.body }}</p>{% endif %}
+ <div class="nm-a"><a class="btn primary mk-press" href="{{ nm.href }}">{{ nm.cta }}</a></div>
+</section>
+{% if checkin %}{% set ck_part = "banners" %}{% set ck_html %}{% include "_checkin.html" %}{% endset %}{% else %}{% set ck_html = "" %}{% endif %}
+{% set notes_html %} {% if rejection %}{% set slim = greet.state == 'rejection' and not if_then %}<div class="palnote{{ ' slim' if slim }}" role="note">
   {% if not slim %}<svg class="stone" width="96" height="22" viewBox="0 0 96 22" aria-hidden="true"><path d="M2 16h92" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" opacity=".5"/><path d="M24 20h48" stroke="var(--accent)" stroke-width="1.2" stroke-linecap="round" opacity=".3"/><ellipse cx="48" cy="13" rx="5" ry="3.4" fill="var(--accent-ink)"/></svg>{% endif %}
   {% if greet.state != 'rejection' %}<p><b>{{ rejection.company }} said no this time.</b> Rejections sting, even when you expect them. It's one stone in a very big ocean: most no's come down to numbers and screening, and one doesn't decide the rest of your search.</p>{% endif %}
   {% if if_then %}<p class="ifthen">You wrote this for a day like today: <q>{{ if_then }}</q></p>{% endif %}
@@ -52,8 +60,46 @@
    {% if s.ready or shortlist %}<button class="btn sm primary" name="back" value="/#ready-h">See the roles ready for you</button>{% endif %}
    <button class="btn sm" name="back" value="/">Put it away</button></form>
  </div>{% endif %}
-</section>
+{% if setup_left %}<div class="notice setup-notice"><span class="grow">Setup isn't finished: {{ setup_left }} required step{{ '' if setup_left == 1 else 's' }} left. The daily run needs them.</span><a class="btn sm" href="/setup">Finish setup</a></div>{% endif %}
+{% if ck_html|trim %}<div class="today-ck">{{ ck_html }}</div>{% endif %}
+{# Something changed? (2026-11-24): on a sign only, once per sign. Since 2026-12-07 a quiet line in the greeting,
+      not a box above it. #}
+   {% if sit_sign %}<div class="sit-sign"><span>{{ sit_sign.line }}</span> <a href="/situation">Something changed?</a>
+    <form method="post" action="/nudge/{{ sit_sign.key }}"><input type="hidden" name="action" value="done"><button class="linkbtn">Not now</button></form></div>{% endif %}
+{% endset %}
+{% set n_notes = (1 if rejection else 0) + (1 if setup_left else 0) + (1 if ck_html|trim else 0) + (1 if sit_sign else 0) %}
+<nav class="today-tiles mk-rise" aria-label="Everything else today" style="animation-delay:120ms">
+ <a class="tl" href="#ready-h"><b>Ready to submit <span class="ink2">{{ s.ready|selectattr('status', 'equalto', 'filled')|list|length }}</span></b><span>Filled in and waiting for you</span></a>
+ <a class="tl" href="/roles"><b>New roles <span class="ink2">{{ s.new_count }}</span></b><span>The best few first; the rest can wait</span></a>
+ <a class="tl" href="#week"><b>This week</b><span>{% if support.dua and support.dua.floor %}{{ support.dua.done }} of {{ support.dua.floor }} work-search steps{% else %}{{ week_nums.sent }} sent, {{ week_nums.replies }} repl{{ 'y' if week_nums.replies == 1 else 'ies' }}{% endif %}</span></a>
+ {% if notes_html|trim %}<a class="tl" href="#notes" data-open="notes"><b>Notes for you <span class="ink2">{{ n_notes or '' }}</span></b><span>Things that can wait a moment</span></a>{% endif %}
+</nav>
+{% if notes_html|trim %}<details class="notes" id="notes"><summary>Notes for you</summary><div class="notes-b">{{ notes_html }}</div></details>{% endif %}
 
+<style>
+/* The calm top (redesign, 2026-12-09): the next move, four tiles, Notes for you. Type and motion from the tokens. */
+.next-move{margin:0 0 16px;padding:28px;display:grid;gap:12px}
+.next-move .nm-k{margin:0;font-size:var(--t-13);font-weight:600;color:var(--accent-ink)}
+.next-move h2{margin:0;font-size:var(--t-28);line-height:1.2;font-weight:700;text-wrap:balance}
+.next-move .nm-b{margin:0;color:var(--ink-2);max-width:62ch;text-wrap:pretty}
+.next-move .nm-a{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.today-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:0 0 16px}
+.today-tiles .tl{display:grid;gap:2px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);color:var(--ink);
+ transition:transform var(--mk-base) var(--mk-ease-enter),box-shadow var(--mk-base) var(--mk-ease-enter)}
+.today-tiles .tl:hover{text-decoration:none;transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.today-tiles .tl b{font-weight:600}.today-tiles .tl>span{font-size:var(--t-14);color:var(--ink-3)}
+.notes:not([open]){display:none}
+.notes{margin:0 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.notes>summary{cursor:pointer;padding:14px 18px;font-weight:600}
+.notes-b{display:grid;gap:12px;padding:0 18px 18px}.notes-b>*{margin:0}
+.notes-b .today-ck{margin-top:0}
+html:not(.intro) .mk-rise{animation:none}
+html[data-motion="reduced"] .today-tiles .tl:hover{transform:none}
+@media (prefers-reduced-motion:reduce){html:not([data-motion="full"]) .today-tiles .tl:hover{transform:none}}
+</style>
+<script>/* The Notes tile opens and closes the panel under the tiles; aria-expanded says which. */
+document.querySelectorAll('[data-open="notes"]').forEach(a=>{const d=document.getElementById("notes");if(!d)return;a.setAttribute("aria-controls","notes");a.setAttribute("aria-expanded","false");
+ a.addEventListener("click",e=>{e.preventDefault();d.open=!d.open;a.setAttribute("aria-expanded",String(d.open));if(d.open)d.querySelector("summary").focus({preventScroll:true})})})</script>
 
 <style>.welcome{overflow:hidden;margin-bottom:16px;padding:0}
 .welcome .hz.scene{--hz-h:52px}
@@ -61,7 +107,7 @@
 .welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}.welcome-top .tiles{grid-template-columns:repeat(4,118px)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;gap:2px}
-.tile dd{margin:0;font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
+.tile dd{margin:0;font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span:not(.cnt){font-size:14px;font-weight:500;color:var(--ink-3)}
 .tile dt{font-size:13px;color:var(--ink-3)}
 .sit-sign{font-size:14px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sit-sign a{font-weight:600}.sit-sign form{margin:0}.sit-sign .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink-3);text-decoration:underline;cursor:pointer}
 .shift{display:flex;flex-direction:column;gap:3px;background:var(--sun-soft);border-radius:12px;padding:12px 14px}
@@ -108,7 +154,6 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 </section>
 <style>.fm-card{margin:0 0 20px;padding-right:56px}.fm-card h2{margin:0 0 6px;font-size:18px}.fm-steps{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}</style>{% endif %}
 <div id="getting-started" class="card gs-card" data-guide="start" hidden></div>
-{% if setup_left %}<div class="notice setup-notice" style="margin:0 0 20px"><span class="grow">Setup isn't finished: {{ setup_left }} required step{{ '' if setup_left == 1 else 's' }} left. The daily run needs them.</span><a class="btn sm" href="/setup">Finish setup</a></div>{% endif %}
 {% if not setup_left and src_total and src_on < src_total // 2 %}<div class="notice info" style="margin:0 0 16px"><span class="grow">You're using {{ src_on }} of {{ src_total }} job sources. More sources, more good matches.</span><a class="btn sm" href="/leads#sources">See job sources</a></div>{% endif %}
 
 {% macro decline(j) %}<details class="decline"><summary class="btn ghost sm">Decline</summary>
@@ -175,7 +220,6 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 {# Today in even rows (2026-12-07, after the masonry try read as cluttered): three columns, every row the height of
    its tallest card and every card filling its cell, so edges line up and nothing hangs at the bottom. Fewer, fuller
    cards: the coach's day is one card, the week holds its plan, insights hold the resume check. #}
-{% if checkin %}{% set ck_part = "banners" %}{% set ck_html %}{% include "_checkin.html" %}{% endset %}{% if ck_html|trim %}<div class="today-ck">{{ ck_html }}</div>{% endif %}{% endif %}
 <div class="today-grid" id="today-grid">
 {% set ck_plan_html = "" %}{% if checkin %}{% set ck_part = "plan" %}{% set ck_plan_html %}{% include "_checkin.html" %}{% endset %}{% endif %}
 {% if todo or ck_plan_html|trim %}<div class="mod s1">

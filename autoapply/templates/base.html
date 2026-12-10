@@ -522,4 +522,5 @@ seg.forEach(b=>{b.setAttribute("aria-pressed",b.dataset.t===cur);b.onclick=()=>{
  try{b.dataset.t?localStorage.setItem("aa-theme",b.dataset.t):localStorage.removeItem("aa-theme")}catch(e){}
  seg.forEach(x=>x.setAttribute("aria-pressed",x===b))}});
 </script>{% if guide_kit is defined %}{% include "_guide.html" %}{% endif %}
+<script src="/static/count.js?v={{ app_version|default('') }}" defer></script>
 </body></html>

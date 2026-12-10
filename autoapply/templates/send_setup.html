@@ -6,7 +6,7 @@
  <div class="ink2">A Chrome button. On any job page (LinkedIn, Indeed, Glassdoor, Wellfound, Dice, ZipRecruiter, Built In, a company's
  careers page) press it and the job lands in your Roles, starred, with when it was posted and how many applied when the page says.
  On a LinkedIn or Indeed search page it can send every job listed.</div></div></header>
-{% if made %}<p class="notice" role="status" style="display:block">New key made. Paste the new code into the button; the old one no longer works.</p>{% endif %}
+{% if made %}<p class="notice" role="status" style="display:block">New code made. Paste it into the button; the old one no longer works.</p>{% endif %}
 
 <section class="card set">
  <h2>1. Add the button to Chrome</h2>
@@ -20,11 +20,17 @@
 <section class="card set mt">
  <h2>2. Connect it to this server</h2>
  {% if code %}
- <p>Press the button once, paste this code and press Connect. Chrome asks to let it reach <code>{{ base }}</code>: allow it.</p>
- <div class="codebox"><input id="sendcode" type="text" readonly value="{{ code }}" aria-label="Connection code" onclick="this.select()">
+ <p>Press the button once and copy these two into it, then press Connect. Chrome asks to let it reach this address: allow it.
+ Only a browser with this code can add roles.</p>
+ <label class="ink2" for="sendaddr">Server address</label>
+ <div class="codebox"><input id="sendaddr" type="text" readonly value="{{ base }}" onclick="this.select()">
+  <button type="button" class="btn sm ghost" onclick="navigator.clipboard.writeText(document.getElementById('sendaddr').value);this.textContent='Copied'">Copy</button></div>
+ <label class="ink2 mt" for="sendcode">Connection code</label>
+ <div class="codebox"><input id="sendcode" type="text" readonly value="{{ code }}" onclick="this.select()">
   <button type="button" class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById('sendcode').value);this.textContent='Copied'">Copy</button></div>
- <p class="ink2">The code holds a key that only adds jobs to Roles. Anyone with it can do that, so keep it to yourself.</p>
- <form method="post" action="/leads/send/key" class="mt"><button class="btn sm ghost">Make a new key (the old code stops working)</button></form>
+ <p class="ink2">Use the address your other computer reaches this jobsearchPal at, if it isn't this one. The code only adds jobs
+ to Roles. Five wrong codes from one address pause it for a few minutes.</p>
+ <form method="post" action="/leads/send/key" class="mt"><button class="btn sm ghost">Make a new code (the old one stops working at once)</button></form>
  {% else %}
  <p>Make a key first. It lets the button add jobs to Roles, and nothing else.</p>
  <form method="post" action="/leads/send/key"><button class="btn primary">Make a key</button></form>
@@ -39,6 +45,6 @@
   <li>A role you already applied to isn't added again: the button tells you when you applied.</li>
  </ul>
 </section>
-<style>.steps{margin:6px 0 0;padding-left:20px;line-height:1.9}.codebox{display:flex;gap:8px;align-items:center}
+<style>.steps{margin:6px 0 0;padding-left:20px;line-height:1.9}.codebox{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
 .codebox input{flex:1;font-family:ui-monospace,monospace;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}</style>
 {% endblock %}

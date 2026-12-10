@@ -1407,17 +1407,44 @@ def make_app(settings, db: DB) -> FastAPI:
         r.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
         return r
 
+    send_throttle = auth.Throttle()  # wrong Send to Pal codes per address, like wrong passwords
+
+    def _send_refused(request: Request) -> Response | None:
+        """None when the request carries this server's key; otherwise the answer to give. Five wrong codes from one
+        address pause it for a few minutes, the right code included."""
+        from .prefs import Prefs
+        ip = request.client.host if request.client else "?"
+        if send_throttle.blocked(ip):
+            return _send_cors(JSONResponse({"error": "Too many wrong codes. Wait a few minutes, then try again."},
+                                           status_code=429))
+        if not sendtopal.key_ok(Prefs(settings.data_dir, settings.raw), request.headers.get("x-pal-key")):
+            send_throttle.fail(ip)
+            return _send_cors(JSONResponse({"error": "That code doesn't match this jobsearchPal. Copy it from Roles, "
+                                                     "+ Add job, Send from your browser."}, status_code=401))
+        send_throttle.clear(ip)
+        return None
+
     @app.options(sendtopal.PATH)
     def send_preflight():
         return _send_cors(Response(status_code=204))
 
-    @app.post(sendtopal.PATH)
-    async def send_to_pal(request: Request):
-        from .prefs import Prefs
+    @app.options(sendtopal.PATH + "/check")
+    def send_check_preflight():
+        return _send_cors(Response(status_code=204))
+
+    @app.post(sendtopal.PATH + "/check")
+    def send_check(request: Request):
+        """The extension's Connect: is this the right code for this server? Adds nothing."""
         if demo.ON:
             return _send_cors(JSONResponse({"error": "the demo doesn't take jobs"}, status_code=403))
-        if not sendtopal.key_ok(Prefs(settings.data_dir, settings.raw), request.headers.get("x-pal-key")):
-            return _send_cors(JSONResponse({"error": "That key doesn't match. Copy a new connection code from Leads."}, status_code=401))
+        return _send_refused(request) or _send_cors(JSONResponse({"ok": True}))
+
+    @app.post(sendtopal.PATH)
+    async def send_to_pal(request: Request):
+        if demo.ON:
+            return _send_cors(JSONResponse({"error": "the demo doesn't take jobs"}, status_code=403))
+        if refused := _send_refused(request):
+            return refused
         try:
             body = json.loads((await request.body())[:2_000_000] or b"{}")
         except ValueError:
@@ -1435,7 +1462,7 @@ def make_app(settings, db: DB) -> FastAPI:
         pr = Prefs(settings.data_dir, settings.raw)
         k = sendtopal.key(pr)
         base = str(request.base_url).rstrip("/")
-        return page("send_setup.html", nav="leads", code=sendtopal.code(base, k) if k else "", base=base, made=made)
+        return page("send_setup.html", nav="leads", code=sendtopal.grouped(k) if k else "", base=base, made=made)
 
     @app.post("/leads/send/key")
     def send_new_key():

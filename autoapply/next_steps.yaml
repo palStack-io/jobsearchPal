@@ -9,7 +9,9 @@
 # by line against each source by an independent reviewer the same day (.3). `source_note` names a second official
 # source for a clause the main one doesn't cover. Facts 2026-12-04.1 change state lines (work_search_states.yaml), one
 # sentence in medicaid-work-rule (CMS hold-harmless period) and the state dates in open-enrollment-2027: from Harun's research of 2026-12-04, each item re-read on an
-# official source the same day (Claude research agents and Antigravity); Harun's approval is recorded here before it is public. Any later change to a step's text or date is checked against its
+# official source the same day (Claude research agents and Antigravity); Harun's approval is recorded here before it is public. Facts 2026-12-04.2
+# move Massachusetts' RESEA link (the old mass.gov page was unpublished) and re-word its RESEA line from the new page,
+# read in a browser 2026-12-04: AWAITING Harun's approval. Any later change to a step's text or date is checked against its
 # source by a reviewer and approved by Harun before it is public; record it here ("approved by Harun, <date>"). Every step is a reminder, not advice:
 # the person's own letters (COBRA election notice, state notices) and plan documents decide their own case.
 #
@@ -32,7 +34,7 @@
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the
 #             state entry is official, high confidence and checked within 365 days.
-version: 2026-12-04.1
+version: 2026-12-04.2
 checked: '2026-12-04'
 steps:
 - id: file-claim

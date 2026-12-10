@@ -6,7 +6,7 @@
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv/bin/playwright install chromium
 .venv/bin/pytest
 python3 scripts/demo-data.py /tmp/demo && cd /tmp/demo && autoapply serve   # http://127.0.0.1:8799
-python3 scripts/screenshots.py                                              # refresh docs/*.png
+python3 scripts/screenshots.py                                              # refresh docs/images/*.png
 JSP_FINISH_DOCKER=1 .venv/bin/pytest tests/test_finish_box.py               # the browser box, as real containers (Docker host)
 ```
 

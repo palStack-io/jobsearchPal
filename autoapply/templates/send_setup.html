@@ -4,7 +4,7 @@
 <a class="crumb" href="/roles">← Roles</a>
 <header class="top"><div><h1>Send to Pal from your browser</h1>
  <div class="ink2">A Chrome button. On any job page (LinkedIn, Indeed, Glassdoor, Wellfound, Dice, ZipRecruiter, Built In, a company's
- careers page) press it and the job lands in your Leads, starred, with when it was posted and how many applied when the page says.
+ careers page) press it and the job lands in your Roles, starred, with when it was posted and how many applied when the page says.
  On a LinkedIn or Indeed search page it can send every job listed.</div></div></header>
 {% if made %}<p class="notice" role="status" style="display:block">New key made. Paste the new code into the button; the old one no longer works.</p>{% endif %}
 
@@ -23,10 +23,10 @@
  <p>Press the button once, paste this code and press Connect. Chrome asks to let it reach <code>{{ base }}</code>: allow it.</p>
  <div class="codebox"><input id="sendcode" type="text" readonly value="{{ code }}" aria-label="Connection code" onclick="this.select()">
   <button type="button" class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById('sendcode').value);this.textContent='Copied'">Copy</button></div>
- <p class="ink2">The code holds a key that only adds jobs to Leads. Anyone with it can do that, so keep it to yourself.</p>
+ <p class="ink2">The code holds a key that only adds jobs to Roles. Anyone with it can do that, so keep it to yourself.</p>
  <form method="post" action="/leads/send/key" class="mt"><button class="btn sm ghost">Make a new key (the old code stops working)</button></form>
  {% else %}
- <p>Make a key first. It lets the button add jobs to Leads, and nothing else.</p>
+ <p>Make a key first. It lets the button add jobs to Roles, and nothing else.</p>
  <form method="post" action="/leads/send/key"><button class="btn primary">Make a key</button></form>
  {% endif %}
 </section>

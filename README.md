@@ -1,293 +1,163 @@
 <p align="center">
-  <img src="packaging/icon-512.png" width="112" alt="The jobsearchPal sunrise mark">
+  <img src="packaging/icon-512.png" width="96" alt="The jobsearchPal sunrise mark">
 </p>
 
 <h1 align="center">jobsearchPal</h1>
 
 <p align="center">
   <strong>Your job search, and the unemployment paperwork if you have it.</strong><br>
-  An assistant that runs on your own computer, prepares every application, and never presses Submit.
+  An assistant on your own computer that prepares your applications. You press Submit.
 </p>
 
 <p align="center">
-  <a href="https://github.com/palStack-io/jobsearchPal/releases"><img alt="Release" src="https://img.shields.io/github/v/release/palStack-io/jobsearchPal?include_prereleases&label=release&color=3fb3a5"></a>
+  <a href="https://github.com/palStack-io/jobsearchPal/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/palStack-io/jobsearchPal?label=release&color=3fb3a5"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-3fb3a5"></a>
-  <img alt="Runs on macOS, Windows and Docker" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows%20%7C%20Docker-555">
+  <img alt="Mac, Windows and Docker" src="https://img.shields.io/badge/runs%20on-Mac%20%C2%B7%20Windows%20%C2%B7%20Docker-555">
   <a href="https://discord.gg/mcgcp7RdYs"><img alt="Discord" src="https://img.shields.io/badge/chat-Discord-555"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-mac-apple-silicon.dmg"><img alt="Download for Mac" src="https://img.shields.io/badge/Download%20for%20Mac-Apple%20silicon-3fb3a5?style=for-the-badge"></a>
+  <a href="https://github.com/palStack-io/jobsearchPal/releases/latest/download/jobsearchPal-mac-apple-silicon.dmg"><img alt="Download for Mac" src="https://img.shields.io/badge/Download%20for%20Mac-Apple%20silicon-3fb3a5?style=for-the-badge"></a>
   &nbsp;
-  <a href="https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-windows-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-10%20and%2011-3fb3a5?style=for-the-badge"></a>
+  <a href="https://github.com/palStack-io/jobsearchPal/releases/latest/download/jobsearchPal-windows-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-10%20and%2011-3fb3a5?style=for-the-badge"></a>
 </p>
 
 <p align="center">
-  <a href="#the-desktop-app-preview">Desktop app</a> &middot;
-  <a href="#run-it-on-a-server">Run it on a server</a> &middot;
-  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#get-it">Get it</a> &middot;
+  <a href="#the-desktop-app">Desktop app</a> &middot;
+  <a href="#send-to-pal-the-browser-extension">Browser extension</a> &middot;
   <a href="#documentation">Docs</a> &middot;
-  <a href="https://palstack.io">palStack.io</a>
+  <a href="https://palstack.io/labs/jobsearchpal">palStack.io</a>
 </p>
 
 <p align="center">
-  <img src="docs/dashboard.png" alt="The jobsearchPal dashboard" width="900">
+  <img src="docs/images/app-today.png" alt="Today in the jobsearchPal app: the next move first, then today's three roles" width="920">
 </p>
 
 ## What it does
 
-Every weekday morning an AI agent on your own subscription ([Claude Code](https://claude.com/claude-code) or
-OpenAI's [Codex CLI](https://github.com/openai/codex)) does two jobs for you:
+Every weekday morning, an AI agent on your own subscription ([Claude Code](https://claude.com/claude-code) or OpenAI's
+[Codex CLI](https://github.com/openai/codex)) gets the day ready:
 
-| | |
-|---|---|
-| **The job search** | Finds new roles, picks the best fits, tailors your resume and cover letter, and fills in the real application form, PDFs included. **It never presses Submit.** You review each application on a private dashboard and send it yourself. |
-| **The unemployment paperwork, if you're claiming** | Keeps your state's work-search log as you go (every application, recruiter contact and interview, with the original emails and submit screenshots as proof), knows your state's weekly rule, and reminds you about claim day, RESEA meetings and other deadlines. Rules for all 50 states, DC, Puerto Rico and the US Virgin Islands are built in. |
+- **Finds and prepares roles.** It picks the best few fits, tailors your resume and cover letter, and fills in the real
+  application form. **It never presses Submit:** you review each one and send it yourself.
+- **Coaches you.** Today opens with your next move, then the coach's three steps in order: who wrote back, what's ready
+  to send and who could help, with notes drafted for you to send.
+- **Keeps the paperwork, if you're claiming.** Your state's work-search log fills in as you go, with the emails and
+  screenshots as proof, plus reminders for claim day and RESEA meetings. All 50 states, DC, Puerto Rico and the US
+  Virgin Islands.
+- **Reads your job email** (read-only), files every reply and writes an interview prep pack when one comes in.
 
-It also reads your job email (read-only), files every reply, reminds you who to follow up with and drafts the reply,
-and writes an interview prep pack when an interview comes in.
-
-jobsearchPal is part of [palStack.io](https://palstack.io), a family of privacy-first tools built to make everyday
-life a little easier. Like the other pals, it runs on your own computer: no tracking, no ads, nothing sold.
-
-**Today** leads with one thing: your next move, chosen in order from someone who wrote back, a role filled in and
-waiting for your Submit, claim day, then your coach's first step. Under it, four tiles (Ready to submit, New roles,
-This week, Notes for you), then your coach's plan for the day in order, what's ready to submit, your strategy, this
-week's plan, replies and To do, **What your search is telling us** (where replies come from and how long they take,
-counted from your own record) and **Support for you** (your benefits week, wins so far, people to talk to, and a pause
-for the coach). The same five places sit on the desktop rail and the phone bar: Today, Roles, Applied, Progress, Inbox.
-
-<p align="center"><img src="docs/dashboard.png" alt="Today" width="900"></p>
-
-<details><summary>Work-search log, job sources, stats, emails, settings and the phone layout</summary>
-
-![Work-search log](docs/work-search.png)
-![Leads and job sources](docs/leads.png)
-![The Leads board](docs/board.png)
-![Skills and a learning plan](docs/skills.png)
-![Stats](docs/stats-dark.png)
-![Emails](docs/emails.png)
-![Settings](docs/settings.png)
-<img src="docs/dashboard-phone.png" width="300" alt="Dashboard on a phone"> <img src="docs/coach-phone.png" width="300" alt="The coach on a phone (before Today merged it)">
-</details>
-
-The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them with `scripts/screenshots.py`).
-
-## The desktop app (preview)
-
-> **Preview.** The desktop app is built from the `feat/desktop-app` branch and isn't on `main` yet. Downloads are on
-> the [preview release](https://github.com/palStack-io/jobsearchPal/releases/tag/desktop-v1.1.0-preview.1); the server install below
-> is unchanged.
-
-Install it like any other app: no Docker and no terminal. It lives in the menu bar on a Mac and by the clock on
-Windows, opens the dashboard in a window of its own, and runs the morning run while your computer is on.
-
-| | Mac | Windows |
-|---|---|---|
-| **Download** | [jobsearchPal-1.1.0-mac-apple-silicon.dmg](https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-mac-apple-silicon.dmg) (73 MB) | [jobsearchPal-1.1.0-windows-setup.exe](https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/jobsearchPal-1.1.0-windows-setup.exe) (62 MB) |
-| **For** | Macs with Apple silicon (M1 and later) | Windows 10 and 11, 64-bit |
-| **Install** | Open the `.dmg` and drag jobsearchPal to Applications | Run the installer; it installs for you only, no admin rights needed |
-| **Signed** | Yes: Developer ID, notarized by Apple | Not yet: Windows shows "Windows protected your PC" the first time. Choose **More info**, then **Run anyway** |
-
-Checksums are in [SHA256SUMS.txt](https://github.com/palStack-io/jobsearchPal/releases/download/desktop-v1.1.0-preview.1/SHA256SUMS.txt).
-
-- **Your AI, signed in from the app.** The Setup page downloads Claude Code for you (a pinned version, checked
-  before it runs) and signs you in with your Claude subscription. Codex works too.
-- **Your files, easy to find.** Your resume and applications show up in `Documents/jobsearchPal`. The app keeps its
-  own data in your user folder (Application Support on a Mac, AppData on Windows).
-- **Starts at login** (you can turn it off in the menu), and closing the window leaves the morning run going.
-- **Forms are filled in your own Chrome or Edge.** One of them needs to be installed.
-
-How it's built, and what's checked on each change: [The desktop app](docs/desktop-app.md).
-
-## At a glance
-
-- **Runs on its own.** Cron (or the Docker scheduler) starts the run at 6:30am on weekdays on your server.
-  Your laptop, Claude desktop and any chat app can be closed; they're only for setup and fixes.
-- **Prepares, never sends.** Each morning a few applications are tailored and filled in, follow-up replies
-  are drafted, and a brief arrives by email. You read them on the dashboard and press Submit yourself.
-- **Any resume.** Upload it as a Word file or a PDF. If it isn't in the plain format tailoring uses, your own AI
-  rebuilds it once, using only what's already in it (no new numbers, titles or dates), keeps your original beside it,
-  and you check it before anything is sent.
-- **A coach for where to aim.** Each morning it reads your whole search and says where to lean this week, which
-  roles are worth your time and what to lead with, and who could help, with the note drafted for you to send.
-- **A check-in, if you want one.** Turn on **Coach checks in** and the dashboard becomes Today: a short plan for the
-  day that ticks itself as things get done, and each evening a few questions about tomorrow with the list filled in for
-  you. No AI, nothing about how you felt leaves your computer, and one button pauses it. If something you type sounds
-  like a crisis, a card written by a person gives the 988 Lifeline and 911.
-- **A resume check.** Every upload gets a free check, with no AI, for what breaks applicant tracking software (contact
-  details only in a header, tables, columns, a scanned PDF) and what recruiters skim past. Press **Advanced review**
-  for four AI reviewers on your own subscription (a recruiter, a hiring manager, a bullet editor, your career story);
-  you see the token cost first, and lines you accept are used in every tailored resume. No score, and your file is
-  never edited.
-- **Shown around, the first time.** A short tour on the first visit to each main page (the rest of the page dims and
-  each part is explained in a card beside it), a Getting started list that ticks itself as you go, and a walk-through the
-  first time an application is ready to send. Written for people who don't use a computer much; **?** plays a tour again.
-- **Who you know there.** Upload your LinkedIn connections (the file from LinkedIn's own data export) and each role
-  says when you know someone at that company, with an ask in the evening plan. With no one known, a role offers
-  searches for the hiring manager and a way to add who you found. Nothing logs in to LinkedIn; the file stays on your
-  computer.
-- **Send to Pal from any job site.** A Chrome button (Roles > + Add job > Send from your browser) sends the job you're looking at
-  on LinkedIn, Indeed, Glassdoor, Wellfound, Dice or any careers page, or every job on a search page, to your Roles,
-  starred, with when it was posted and how many applied when the page shows it. It reads only the page you press it on,
-  in your own browser; nothing browses or signs in to a job site for you.
-- **A board for the roles you pick.** Star a lead and it lands on your board: Shortlist, Research, Reach out,
-  Ready to apply, with small steps to tick, a next step with a day, and notes. Starring costs nothing.
-- **A plan for what you're missing.** Skills shows what the roles found for you ask for that your resume doesn't;
-  tick up to three and get a four-week learning plan built on what you already know, with links to each tool's
-  own docs or free course.
-- **Sounds like you.** Pick how your cover letters read (tone, opening, length, words to avoid), and rewrite
-  any one letter with a short note.
-- **Your AI, your order.** Pick the models on the Settings page: your Claude or ChatGPT subscription first,
-  then pay-per-token sources (Jev, any OpenRouter model) or a local Ollama model as backups.
-- **Your data stays with you.** Everything lives in one folder on your server, behind your own sign-in.
-  Nothing is sent anywhere except to the models you turn on, and, only on an install connected to palStack, a
-  problem report you choose to send and counts (never names or text) for palStack's admin console.
-
-## How it works
-
-```
-6:30am weekdays (cron or the Docker scheduler) ─► autoapply daily, in short steps:
-  no AI:     autoapply sync-email (a small model sorts the emails) · autoapply find (boards, job sites)
-  light model, one fresh session each (prompts/stages/):
-    ├─ prep      interviews ─► prep pack: reported questions with sources, your stories
-    ├─ drafts    follow-up reminders ─► drafted replies
-    └─ rank      autoapply candidates (pre-ranked in Python) + alert emails ─► today's picks
-  main model, one fresh session per pick:
-    └─ apply     tailor resume + cover letter ─► autoapply scan ─► plan.json ─► autoapply fill --check (types nothing)
-  ─► autoapply brief --send      morning email: what's ready, new replies, where everything stands
-you ─► dashboard ─► check answers, decide consents ─► Open it ready to send
-       ─► the form fills in a browser on your server, the emailed code shows beside it, you submit
-   or: autoapply-finish <job> on your laptop ─► a real Chrome window, filled in, you submit
-```
-
-The details, step by step: [How it works](docs/how-it-works.md).
+It runs on your own computer: no tracking, no ads, nothing sold. Your resume and email go only to the AI you connect.
+jobsearchPal is part of
+[palStack.io](https://palstack.io) Labs. [Every feature, in full](docs/features.md).
 
 ## What it will not do
 
-- **Submit for you.** The CLI has no submit command. The only Submit button is on the dashboard, behind a review tick
-  box.
-- **Answer consents or self-ID questions.** Only your own standing answers are pre-filled, and highlighted for you to
-  check on every application.
-- **Get past bot checks.** No captcha solving, no reading verification codes, no logins, no account creation.
-- **Workday and other account-based sites** get materials prepared and are marked "apply by hand".
+- **Submit for you.** There is no submit command; the only Submit is yours, on the review page.
+- **Answer consents or self-ID questions for you.** Only answers you saved yourself are filled in, highlighted for you to check.
+- **Get past bot checks.** No captchas, no verification codes, no logins, no new accounts.
+- **Apply on Workday and other account sites.** Those get everything prepared and are marked "apply by hand".
 
-More in [Privacy and permissions](docs/privacy-and-permissions.md).
+More: [Privacy and permissions](docs/privacy-and-permissions.md).
 
-## Run it on a server
+## Get it
 
-The original way to run jobsearchPal, and still the one to use on an always-on machine.
+| | For | How |
+|---|---|---|
+| **[The desktop app](#the-desktop-app)** | Most people | Download for Mac or Windows and open it. No terminal, no Docker. |
+| **[Send to Pal](#send-to-pal-the-browser-extension)** | Adding any job you find | An optional Chrome extension that works with the desktop app or a server. |
+| **[A server](docs/setup.md)** | An always-on machine | One line with Docker: `curl -fsSL https://raw.githubusercontent.com/palStack-io/jobsearchPal/main/scripts/get.sh \| bash` |
 
+You need a Claude (Pro or Max) or ChatGPT (Plus or Pro) subscription. The welcome steps take you through the rest:
+your resume, the roles you want, your AI and, if you like, your email. Every step has Skip and **Show me how**.
 
-You need a computer that's on in the morning (a Mac or Windows PC with Docker Desktop, or an always-on Linux box)
-and either a ChatGPT subscription (Plus or Pro) or a Claude subscription (Pro or Max). On a Mac or PC, install
-[Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it first. Then paste one line into a
-terminal (on Windows, the Ubuntu terminal that comes with WSL):
+Good to know:
 
-```
-curl -fsSL https://raw.githubusercontent.com/palStack-io/jobsearchPal/main/scripts/get.sh | bash
-```
+- **It runs while your computer is on.** On a laptop that sleeps through 6:30am, press **Run now** when you sit down.
+- **Email** is Gmail, iCloud or Yahoo (read-only, with an app password). Outlook and Hotmail need forwarding.
+- **Forms are filled in Chrome or Edge,** so one of them needs to be installed.
+- **It's young.** It's used every day by its author, but expect rough edges. All the limits: [Every feature](docs/features.md#status-and-limits).
 
-It checks Docker is running, downloads jobsearchPal into `~/jobsearchPal`, starts the dashboard and the daily
-scheduler, and opens `http://localhost:8787/`. Run the same line again to update; your files are never touched.
-([Read the script](scripts/get.sh) first if you like; `JSP_DIR=~/elsewhere` changes the folder, `PORT=8790` the port.)
+## The desktop app
 
-<details><summary>Or by hand</summary>
+<p align="center"><img src="docs/images/app-ask.png" alt="Ask, open over Today: ask about your search or paste a job link" width="820"></p>
 
-```
-git clone https://github.com/palStack-io/jobsearchPal.git ~/jobsearchPal && cd ~/jobsearchPal
-docker compose up -d                        # dashboard + the daily scheduler (pulls the published image)
-# then sign in to Claude or ChatGPT on the dashboard's Setup page (or: docker compose run --rm web claude)
-docker compose --profile finish up -d       # the browser on this server that Open it ready to send uses
-```
-</details>
+| | Mac | Windows |
+|---|---|---|
+| **Download** | [jobsearchPal for Mac](https://github.com/palStack-io/jobsearchPal/releases/latest/download/jobsearchPal-mac-apple-silicon.dmg) | [jobsearchPal for Windows](https://github.com/palStack-io/jobsearchPal/releases/latest/download/jobsearchPal-windows-setup.exe) |
+| **For** | Apple silicon (M1 and later) | Windows 10 and 11, 64-bit |
+| **Install** | Open the `.dmg`, drag jobsearchPal to Applications | Run the installer (just for you, no admin rights) |
+| **Signed** | Yes, and notarized by Apple | Not yet: on "Windows protected your PC", choose **More info**, then **Run anyway** |
 
-Create your account on the dashboard, and six short welcome steps take you through the rest: **your
-situation** (laid off, thinking about a change, or just looking), your resume (Word or PDF), a few details, the roles
-you want, your AI and, if you like, your email. Every step has Skip, and the two that take some doing (connecting your AI
-and making an email app password) have **Show me how**: numbered steps with a picture of each screen. Then press
-**Run it now** to see your first roles. The first visit to each main page plays a short tour of what's there, and the **?**
-beside a page's heading plays it again.
+- **Lives in the menu bar** (by the clock on Windows), opens in its own window, and runs the morning run while your
+  computer is on. Closing the window leaves the run going.
+- **Sets up your AI from the app.** The Setup page downloads Claude Code and signs you in with your Claude
+  subscription. Codex (ChatGPT) works too.
+- **Your files are easy to find** in `Documents/jobsearchPal`. Forms are filled in your own Chrome or Edge.
+- **Ask** (<kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>) answers from your own record, with no AI: who to follow up with, what to
+  apply to, how your claim week stands. Paste a job link and it gets the application ready.
 
-Just laid off, or thinking about leaving? **[Your next step](https://palstack.io/next-step)** shows what to do and by
-when (the claim, the 60-day health window, severance, your 401(k)) with nothing to install, and jobsearchPal's first
-step takes the plan it saves. Your situation can change later: **Settings > Something changed?**
+Checksums are on each [release](https://github.com/palStack-io/jobsearchPal/releases/latest). More:
+[The desktop app](docs/desktop-app.md).
 
-![Your situation, the first welcome step](docs/situation.png)
+## Send to Pal: the browser extension
 
-![A first-visit tour of Today](docs/tour.png)
+<p align="center"><img src="docs/images/extension.png" alt="Send to Pal open over a job posting, with the role, company and location read from the page" width="820"></p>
 
-![Show me how: making an email app password](docs/show-me-how.png)
+Found a job on LinkedIn, Indeed, Glassdoor or a company's careers page? Press **Send to Pal** (or <kbd>Alt Shift P</kbd>)
+and it lands in your Roles, starred. On a search page, tick the ones you want and send them all.
 
-![The welcome steps](docs/welcome.png) The full guide, including a plain install without Docker and reaching the dashboard from your
-phone, is in [docs/setup.md](docs/setup.md).
+- **It reads only the page you press it on**, in your own signed-in browser. It never browses, scrolls or signs in to a
+  job site for you.
+- **Its key opens one door:** it can add roles, nothing else. Make a new key any time to lock the old one out.
+- **Set it up** from **Roles > + Add job > Send from your browser**: download it, load it in Chrome and paste the
+  connection code.
+
+Step by step: [Send to Pal](docs/browser-extension.md).
+
+## A look around
+
+| | |
+|---|---|
+| <img src="docs/images/app-progress.png" alt="Progress: where your applications went, as a flow from sent to offers"> | <img src="docs/images/app-work-search.png" alt="The work-search log, with this week's count and the next deadline"> |
+| **Progress.** Where your applications went, from sent to heard back, interviews and offers. | **The work-search log.** This week's count against your state's rule, and the proof to download. |
+| <img src="docs/images/app-dark.png" alt="Roles in dark mode"> | <p align="center"><img src="docs/images/phone-today.png" width="200" alt="Today on a phone"> <img src="docs/images/phone-dark.png" width="200" alt="Progress on a phone, dark"></p> |
+| **Roles,** best fit first, in light or dark. | **In your phone's browser** (with a server install), with the same five places. |
+
+The pictures use fictional demo data; `python3 scripts/screenshots.py` makes them again.
 
 ## Documentation
 
-| Guide | What is in it |
+| Guide | What's in it |
 |---|---|
-| [Setup](docs/setup.md) | install on a Linux server or with Docker, the Setup page, updating |
-| [The desktop app](docs/desktop-app.md) | the Mac and Windows app (preview): the menu, the app window, where things live, building it |
-| [How it works](docs/how-it-works.md) | the morning run step by step, where jobs come from, email sorting, interview prep, follow-up reminders |
-| [The dashboard and the pal](docs/dashboard.md) | every page, the Settings tabs, the pal's voice, what helps a search |
+| [Every feature](docs/features.md) | everything it does, and its limits today |
+| [The desktop app](docs/desktop-app.md) | the Mac and Windows app: the menu, the window, where things live, building it |
+| [Send to Pal](docs/browser-extension.md) | the Chrome extension: setting it up, what it reads, its key |
+| [Setup](docs/setup.md) | the server install (Docker or plain), the welcome steps, updating |
+| [How it works](docs/how-it-works.md) | the morning run step by step, where jobs come from, email sorting, interview prep |
+| [The dashboard](docs/dashboard.md) | every page, the Settings tabs, the pal's voice |
 | [Unemployment help](docs/unemployment.md) | the work-search log, your state's rules, claim and RESEA reminders |
-| [Costs and limits](docs/costs-and-limits.md) | daily caps, the monthly budget, Quick pick, skill matching |
+| [Costs and limits](docs/costs-and-limits.md) | daily caps, the monthly budget, what a morning costs in tokens |
 | [Privacy and permissions](docs/privacy-and-permissions.md) | what it will not do, and what each piece you turn on can reach |
 | [FAQ](docs/faq.md) | common questions |
-| [Development](docs/development.md) | running it locally, commands, code layout, contributing |
+| [Development](docs/development.md) | running it from a checkout, commands, code layout |
 
-## Status and limits
-
-> **Rather not run a server?** We're looking into a hosted jobsearchPal, if there's interest. Tell us at
-> [support@palstack.io](mailto:support@palstack.io?subject=jobsearchPal%20hosting) or on
-> [Discord](https://discord.gg/mcgcp7RdYs).
-
-jobsearchPal is young: it's used daily by its author and has been tested from a clean Docker install, but expect
-rough edges. Known limits today:
-
-- **You need a computer that's on in the morning** (your own Mac or Windows PC with the desktop app or Docker Desktop,
-  or a home server, mini PC or cheap cloud VM). The server install needs a few terminal commands once; the desktop app
-  needs none. The welcome steps and everything after happen in
-  the browser. On a laptop that sleeps, press **Run now** whenever you sit down instead.
-- **You need an AI subscription:** ChatGPT Plus or Pro, or Claude Pro or Max (an OpenRouter key works too).
-- **Email is Gmail, iCloud or Yahoo** (an app password, read-only). Outlook.com and Hotmail need forwarding. Off Gmail,
-  the recruiter search uses plain keywords, so it is a little broader.
-- **US-focused.** "US roles only" is on by default, and the unemployment rules cover US states and territories.
-- **Some sites need you.** Workday and other account-based sites get materials prepared and are marked "apply by
-  hand"; captchas and emailed codes are finished by you: **Open it ready to send** fills the form in a browser on your
-  server that you use from the job page (with the site's emailed code shown beside it), or `autoapply-finish` opens it
-  in Chrome on your Mac.
-- **AI usage is real.** A full morning run is roughly 1-2 million tokens on your subscription; caps and a monthly
-  budget for paid APIs are on Settings > Costs & limits. **Tailor in one call** (Settings > Daily run > Advanced,
-  off by default) writes each role's resume, letter and answers in a single model call, about 20K tokens a role
-  instead of several hundred thousand, for Greenhouse, Lever and Ashby forms; see
-  [Costs and limits](docs/costs-and-limits.md).
-- **Forms are filled at a person's pace** (typed, clicked and read like a person, a couple of minutes a form), because
-  the boards score how a form was filled and add a verification step for bot-like filling. It never solves a captcha
-  or hides the browser; see [Bot checks](docs/bot-checks.md).
-- **The coach** (Settings > Daily run, on for new installs): each morning one call reads your whole search (replies,
-  interviews, patterns, open threads, the people you know) and writes a short note on what's working and the next
-  thing to do, picks the day's roles, skips weak ones (with an undo) and suggests people to reach, with the notes
-  drafted. You send every note yourself; nothing goes out on its own. It replaces the rank and drafts agent sessions,
-  so a morning is tens of thousands of tokens instead of hundreds of thousands. Fresh job-alert roles that aren't on a watched
-  company board reach it too, and when nothing is inside your "posted within" window it looks back a week and says so.
+Just lost your job, or thinking about leaving? **[Your next step](https://palstack.io/next-step)** shows what to do and
+by when, with nothing to install.
 
 ## Contributing
 
-We have paused code contributions while we work out how to review AI-assisted changes well. Issues are very welcome,
-especially: corrections to a state's rules (with the agency link), ATS forms that fail to fill, other email
-providers, and reply-sorting mistakes (share the subject and sender, never the body). Questions: join us on
-[Discord](https://discord.gg/mcgcp7RdYs). Security problems: report privately, see
+Code contributions are paused while we work out how to review AI-assisted changes well. Issues are very welcome,
+especially corrections to a state's rules (with the agency link), forms that fail to fill, and reply-sorting mistakes
+(share the subject and sender, never the body). Please keep personal data out of issues; use `scripts/demo-data.py`.
+Questions: [Discord](https://discord.gg/mcgcp7RdYs). Security problems: report privately, see
 [SECURITY.md](https://github.com/palStack-io/.github/blob/main/SECURITY.md).
-Please keep personal data out of issues, tests and screenshots; use `scripts/demo-data.py`. See
-[Development](docs/development.md) to get started.
 
 ## License
 
-**AGPL-3.0** (version 3 or later), from version 1.0. Use it, change it, run it for yourself. If you run a modified
-version as a service for other people, share your changes under the same license. See [LICENSE](LICENSE).
-jobsearchPal is built for people running their own search; for commercial use without the AGPL's obligations, contact
-support@palstack.io.
+**AGPL-3.0** (version 3 or later). Use it, change it, run it for yourself. If you run a changed version as a service
+for other people, share your changes under the same license. For commercial use without the AGPL's obligations,
+contact support@palstack.io. Releases before 1.0 were published under the MIT license and stay available under it.
 
-Copyright (C) 2026 Harun Gunasekaran. Releases before 1.0 (v0.1.0 and earlier) were published under the MIT license
-and stay available under it.
+Copyright (C) 2026 Harun Gunasekaran.

@@ -64,3 +64,8 @@ def test_muted_avatars_use_colour_not_opacity():
     css = (T / "index.html").read_text()
     assert not re.search(r"\.todo-av\{[^}]*opacity", css)
     assert re.search(r"\.avatar\.todo-av\{[^}]*color:var\(--ink-3\)", css)
+
+
+def test_one_family_no_serif():
+    serif = [p.name for p in _app_templates() if re.search(r"font-family:[^;}\"]*(Georgia|Times)", p.read_text())]
+    assert serif == []

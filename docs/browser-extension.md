@@ -17,7 +17,8 @@ desktop app and with a server install.
    press **Connect**. Chrome asks to let it reach that address: allow it. The extension checks the code with your
    jobsearchPal before it saves anything, and tells you if it's wrong.
 
-With the desktop app you can leave the address empty: it means `http://127.0.0.1:8787`. To change the address later
+With the desktop app on the same computer you can leave the address empty: it means `http://127.0.0.1:8787`. If the
+setup page shows another address, use that one. To change the address later
 (a new server, a new network), press **Connection** in the extension, change the address and press **Connect**; the
 saved code stays unless you paste a new one.
 
@@ -30,8 +31,8 @@ The extension sends straight to your jobsearchPal, so the computer it's on has t
 | Your jobsearchPal | Another computer |
 |---|---|
 | **Desktop app** | No. The app listens only on its own computer, on purpose. Use the extension there. |
-| **Server, as installed** | Not yet: it listens only on its own machine (`BIND` is `127.0.0.1`). |
-| **Server with `BIND` set** | Yes. Set `BIND` in `.env` to the server's Tailscale address (recommended) or its home-network address and restart. |
+| **Server, as installed** | Not yet: it listens only on its own machine. |
+| **Server, opened up** | Yes. With Docker, set `BIND` in `.env` to the server's Tailscale address (recommended) or its home-network address, then `docker compose up -d`. Without Docker, set `review.host` in `config.yaml` (or `AUTOAPPLY_HOST`) the same way and restart the service. |
 
 Then, on the other computer, type that address into the extension (for example `http://100.64.12.7:8787`) with the
 connection code. Over Tailscale the traffic is encrypted; on a plain home network at `http://` it isn't, so the
@@ -50,15 +51,18 @@ anything else, it fills in what it can, or select the job text first and press i
 
 Each role you send is starred. The next morning run looks for it on the company's own site and offers it to your coach.
 
-## What it reads, and what its key can do
+## What it reads, and what its code can do
 
 - **Only the page you press it on**, when you press it, in your own signed-in browser. It never browses, scrolls or
   signs in to a job site by itself, and nothing runs in the background.
 - **Its code opens one door.** The connection code is a random key (`PAL_SEND_KEY` in `data/secrets.json`) that works
   only for `POST /api/send` and `POST /api/send/check`: it can add or update roles, nothing else. Anyone with the code
   can do that, so keep it to yourself. **Make a new code** on the setup page locks the old one out at once.
-- **Wrong codes are limited.** Five wrong codes from one address pause that address for a few minutes, like wrong
-  passwords on the sign-in page.
+- **Wrong codes are limited.** Five wrong codes in a row from one computer pause it for a few minutes, like wrong
+  passwords on the sign-in page. Behind a proxy or tunnel that hides visitors' addresses, everyone shares one, so a
+  pause would reach you too.
+- **Only the extension can call it.** A web page you visit can't send to your jobsearchPal from your browser, and
+  can't use up the wrong-code tries.
 - **Its permissions:** `activeTab` and `scripting` (to read the page you pressed it on), `storage` (to keep the
   connection), and access to your jobsearchPal's address, which Chrome asks you for once.
 

@@ -47,7 +47,7 @@ def test_setup_page_code_and_extension_zip(tmp_path, monkeypatch):
     monkeypatch.setenv(sendtopal.KEY, "")  # undone after the test
     s, db, _ = make(tmp_path)
     c = client(s, db)
-    assert "Make a key" in c.get("/leads/send").text
+    assert "Make a code" in c.get("/leads/send").text
     c.post("/leads/send/key")
     page = c.get("/leads/send").text
     assert "Load unpacked" in page

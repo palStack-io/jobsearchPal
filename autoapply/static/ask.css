@@ -1,0 +1,105 @@
+/* Ask (redesign step 5, 2026-12-10). Click opens with the drawer curve; Cmd/Ctrl K opens with no motion (.instant);
+   contents rise with a short stagger; reduced motion keeps fades only. Motion tokens from the design standard. */
+:root{--ask-drawer:cubic-bezier(.32,.72,0,1);--ask-out:var(--ease-out,cubic-bezier(.23,1,.32,1))}
+.app:not(.focused) .main{padding-bottom:88px}
+.askd-launch{position:fixed;right:24px;bottom:24px;z-index:30;display:inline-flex;align-items:center;gap:8px;height:44px;
+ padding:0 14px 0 16px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;
+ font-size:14px;font-weight:600;cursor:pointer;box-shadow:var(--shadow-lg,0 8px 24px rgba(0,0,0,.12));
+ transition:opacity 200ms var(--ask-out),transform 200ms var(--ask-out),border-color 150ms var(--ask-out)}
+.askd-launch svg{width:16px;height:16px;color:var(--accent)}
+.askd-launch kbd{font:inherit;font-size:12px;font-weight:600;color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+@media (hover:hover) and (pointer:fine){.askd-launch:hover{border-color:var(--accent)}}
+.askd-launch:active{transform:scale(.97)}
+.askd-on .askd-launch{opacity:0;transform:scale(.94);pointer-events:none}
+.askd-scrim{position:fixed;inset:0;z-index:40;background:rgba(10,12,14,.32);opacity:0;visibility:hidden;
+ transition:opacity 240ms var(--ask-out),visibility 0s linear 240ms}
+.askd-on .askd-scrim{opacity:1;visibility:visible;transition:opacity 320ms var(--ask-out),visibility 0s}
+.askd{position:fixed;top:12px;right:12px;bottom:12px;z-index:41;width:min(440px,calc(100vw - 24px));display:flex;flex-direction:column;
+ background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg,0 24px 60px rgba(0,0,0,.2));
+ transform:translateX(calc(100% + 24px));visibility:hidden;
+ transition:transform 240ms var(--ask-out),visibility 0s linear 240ms}
+.askd.open{transform:none;visibility:visible;transition:transform 420ms var(--ask-drawer),visibility 0s}
+.askd.instant,.askd.instant~.askd-scrim,.askd-instant .askd-scrim,.askd-instant .askd-launch{transition:none}
+.askd-head{display:flex;align-items:center;gap:8px;padding:14px 14px 0 20px}
+.askd-head h2{margin:0;font-size:18px;font-weight:700;flex:1}
+.askd-x{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--ink-2);cursor:pointer}
+.askd-x:hover{background:var(--surface-2)}.askd-x svg{width:18px;height:18px}
+.askd-form{display:flex;gap:8px;align-items:flex-end;margin:12px 20px 0;padding:6px 6px 6px 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-2)}
+.askd-form:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.askd-form textarea{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;resize:none;outline:0;padding:6px 0;max-height:140px;min-height:24px}
+.askd-send{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink,var(--ink));cursor:pointer}
+.askd-send svg{width:16px;height:16px}
+.askd-body{flex:1;overflow:auto;padding:18px 20px 12px;overscroll-behavior:contain}
+.askd-foot{margin:0;padding:10px 20px 14px;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line)}
+.askd-intro{margin:0 0 12px;font-size:14px;color:var(--ink-2)}
+.askd-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.askd-chip{font:inherit;font-size:14px;font-weight:500;padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left;
+ transition:border-color 150ms var(--ask-out),background-color 150ms var(--ask-out)}
+@media (hover:hover) and (pointer:fine){.askd-chip:hover{border-color:var(--accent);background:var(--accent-soft)}}
+.askd-q{margin:0 0 6px;font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
+.askd-v{margin:0 0 12px;font-size:18px;font-weight:600;line-height:1.35;text-wrap:balance}
+.askd-rows{list-style:none;margin:0 0 12px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.askd-rows li+li{border-top:1px solid var(--line)}
+.askd-rows a,.askd-rows div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 14px;color:inherit;text-decoration:none}
+.askd-rows a:hover{background:var(--surface-2);text-decoration:none}
+.askd-rows .a{font-size:14px;font-weight:600}.askd-rows .b{grid-column:1;font-size:13px;color:var(--ink-2)}
+.askd-rows .go{grid-row:1/span 2;grid-column:2;align-self:center;font-size:13px;font-weight:600;color:var(--accent)}
+.askd-ring{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.askd-ring svg{width:56px;height:56px;transform:rotate(-90deg)}
+.askd-ring .trk{stroke:var(--track,var(--line))}.askd-ring .val{stroke:var(--accent);transition:stroke-dashoffset 700ms var(--ask-out)}
+.askd-ring b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.askd-ring span{font-size:13px;color:var(--ink-2)}
+.askd-src{margin:4px 0 0;font-size:12px;color:var(--ink-3)}
+.askd-url{margin:0 0 12px;font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
+.askd-skel{display:grid;gap:10px}.askd-skel i{display:block;height:14px;border-radius:6px;
+ background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3,var(--line)) 50%,var(--surface-2) 75%);background-size:300% 100%;animation:askd-shimmer 1.2s linear infinite}
+.askd-skel i:nth-child(1){width:40%}.askd-skel i:nth-child(2){width:80%;height:20px}.askd-skel i:nth-child(3){width:65%}
+@keyframes askd-shimmer{to{background-position:-150% 0}}
+.askd-role{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.askd-site{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--ink-3)}
+.askd-role h3{margin:0;font-size:18px;font-weight:700}.askd-role .co{margin:2px 0 10px;font-size:14px;color:var(--ink-2)}
+.askd-facts{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:13px}
+.askd-facts li{display:flex;gap:8px;align-items:baseline}.askd-facts .k{min-width:64px;color:var(--ink-3)}
+.askd-facts .warn{color:var(--warn,var(--ink))}
+.askd-fields{display:grid;gap:8px;margin:8px 0 0}.askd-fields label{display:grid;gap:4px;font-size:12px;color:var(--ink-3)}
+.askd-fields input,.askd-paste textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);color:var(--ink)}
+.askd-paste textarea{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;margin:8px 0}
+.askd-note{margin:0 0 10px;font-size:13px;color:var(--ink-2)}
+.askd-h4{margin:0 0 8px;font-size:14px;font-weight:700}
+.askd-plan,.askd-steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}
+.askd-plan li,.askd-steps li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;font-size:14px}
+.askd-plan small,.askd-steps small{display:block;font-size:13px;color:var(--ink-2)}
+.askd-cost{font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}.askd-cost.ai{color:var(--violet,var(--accent))}
+.askd-dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;box-sizing:border-box}
+.askd-dot svg{width:12px;height:12px;stroke:var(--on-accent,#fff);stroke-width:3;fill:none;stroke-dasharray:24;stroke-dashoffset:24}
+.done .askd-dot{background:var(--accent);border-color:var(--accent);animation:askd-pop 240ms var(--ask-out)}
+.done .askd-dot svg{stroke-dashoffset:0;transition:stroke-dashoffset 300ms var(--ask-out) 80ms}
+.running .askd-dot{border-color:var(--accent);border-top-color:transparent;animation:askd-spin .9s linear infinite}
+@keyframes askd-pop{from{transform:scale(.8)}}
+@keyframes askd-spin{to{transform:rotate(360deg)}}
+.askd-bar{height:6px;border-radius:999px;background:var(--track,var(--line));overflow:hidden;margin:0 0 14px}
+.askd-bar span{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);transition:transform 420ms var(--ask-out)}
+.askd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.askd-ready{border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:0 0 14px;animation:askd-halo 900ms var(--ask-out) 1}
+.askd-ready h3{margin:0 0 4px;font-size:18px}.askd-ready p{margin:0 0 10px;font-size:14px;color:var(--ink-2)}
+@keyframes askd-halo{from{box-shadow:0 0 0 0 var(--accent-soft)}40%{box-shadow:0 0 0 8px var(--accent-soft)}to{box-shadow:0 0 0 0 transparent}}
+.askd-rise>*{animation:askd-rise 360ms var(--ask-out) backwards}
+.askd-rise>*:nth-child(2){animation-delay:50ms}.askd-rise>*:nth-child(3){animation-delay:100ms}
+.askd-rise>*:nth-child(4){animation-delay:150ms}.askd-rise>*:nth-child(n+5){animation-delay:200ms}
+.askd-instant .askd-rise>*{animation:none}
+@keyframes askd-rise{from{opacity:0;transform:translateY(6px)}}
+@keyframes askd-fade{from{opacity:0}}
+@media (max-width:900px){.askd-launch{bottom:calc(76px + env(safe-area-inset-bottom));right:16px}
+ .app:not(.focused) .main{padding-bottom:140px}}
+@media (max-width:600px){.askd-launch kbd{display:none}
+ .askd{top:auto;left:0;right:0;bottom:0;width:auto;max-height:calc(100dvh - 24px);height:88dvh;border-radius:16px 16px 0 0;border-bottom:0;
+  transform:translateY(100%);padding-bottom:env(safe-area-inset-bottom)}}
+/* Reduced motion: nothing moves; the drawer and its contents fade. html[data-motion] is the in-app setting. */
+@media (prefers-reduced-motion:reduce){html:not([data-motion="full"]) .askd{transform:none;opacity:0;transition:opacity 200ms linear,visibility 0s linear 200ms}
+ html:not([data-motion="full"]) .askd.open{opacity:1;transition:opacity 200ms linear,visibility 0s}
+ html:not([data-motion="full"]) .askd-rise>*{animation-name:askd-fade}
+ html:not([data-motion="full"]) .askd-skel i,html:not([data-motion="full"]) .running .askd-dot{animation:none}
+ html:not([data-motion="full"]) .askd-launch,html:not([data-motion="full"]) .askd-on .askd-launch{transform:none}}
+html[data-motion="reduced"] .askd{transform:none;opacity:0;transition:opacity 200ms linear,visibility 0s linear 200ms}
+html[data-motion="reduced"] .askd.open{opacity:1;transition:opacity 200ms linear,visibility 0s}
+html[data-motion="reduced"] .askd-rise>*{animation-name:askd-fade}
+html[data-motion="reduced"] .askd-skel i,html[data-motion="reduced"] .running .askd-dot{animation:none}

@@ -100,6 +100,10 @@ html[data-motion="reduced"] .acct-menu{animation:mk-fade var(--mk-reduced) linea
 .seg button{flex:1;font:inherit;font-size:14px;font-weight: 600;border:0;background:transparent;color:var(--rail-ink-2);padding:5px 0;border-radius:9px;cursor:pointer;transition:background .15s var(--ease-out),color .15s var(--ease-out)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--rail-ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .main{padding:32px 40px 80px;max-width:1220px;width:100%}
+/* Focused screens: one column, no rail, one way back. */
+.app.focused{grid-template-columns:minmax(0,1fr);background:var(--bg)}
+.app.focused .main{max-width:680px;margin:0 auto;padding:28px 24px 64px}
+.back-today{display:inline-block;margin:0 0 20px;font-size:var(--t-14);font-weight:600;color:var(--ink-2)}
 .tabbar{display:none}
 @media (max-width:900px){
  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;background:none}
@@ -286,14 +290,14 @@ html.motion-in .meter>span{transform-origin:0 50%;animation:bar-grow .9s var(--e
 .demo-note{margin:0 0 18px;padding:10px 14px;border-radius:10px;background:#fdf3d8;color:#4a3b12;font-size:14px;line-height:1.5}.demo-note a{color:inherit;font-weight:600}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol></svg>
 {% from "_palstack.html" import palstack_mark, credit, credit_css %}{% import "_nav.html" as navm %}{{ credit_css() }}{% set nav = nav|default('') %}
-<div class="app">
-<aside class="side">
+<div class="app{% if focused %} focused{% endif %}">
+{% if not focused %}<aside class="side">
  <a class="brand" href="/" aria-label="jobsearchPal home"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#22504a"/><path d="M7 18a7 7 0 0 1 14 0Z" fill="#f2b544"/><path d="M5 18h18" stroke="#d7e6e1" stroke-width="1.8" stroke-linecap="round"/><path d="M14 6.5v2.2M8.6 9l1.4 1.5M19.4 9 18 10.5" stroke="#f2b544" stroke-width="1.6" stroke-linecap="round"/></svg><span>jobsearchPal</span></a>
  {{ navm.rail(places, place, pending_count|default(0), ws_claiming) }}
  <div class="foot">{{ navm.account_menu(me_initial|default(""), setup_left|default(0), demo, credit) }}</div>
-</aside>
-<main class="main" data-guide-page="{{ guide_page|default('') }}">{% if demo %}<p class="demo-note" role="note">Demo with fictional data. Click around freely: it resets every hour, and nothing here runs the agent, opens a job site or sends email. <a href="https://github.com/palStack-io/jobsearchPal">Get your own copy</a></p>{% endif %}{% block body %}{% endblock %}</main>
-{{ navm.tabbar(places, place, pending_count|default(0), ws_claiming) }}
+</aside>{% endif %}
+<main class="main" data-guide-page="{{ guide_page|default('') }}">{% if demo %}<p class="demo-note" role="note">Demo with fictional data. Click around freely: it resets every hour, and nothing here runs the agent, opens a job site or sends email. <a href="https://github.com/palStack-io/jobsearchPal">Get your own copy</a></p>{% endif %}{% if focused %}<a class="back-today" href="/">Back to Today</a>{% endif %}{% block body %}{% endblock %}</main>
+{% if not focused %}{{ navm.tabbar(places, place, pending_count|default(0), ws_claiming) }}{% endif %}
 </div>
 <div id="tip" role="tooltip"></div>
 <template id="confirm-applied">Marks this role as applied today. It counts toward your week, and the daily run won't offer it again.

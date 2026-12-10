@@ -345,6 +345,11 @@ def make_app(settings, db: DB) -> FastAPI:
         except Exception:  # a missing figure must never break a page; the line just does not show
             return None
 
+    # Focused screens (redesign, 2026-12-09): welcome and the check-in pages open without the rail or the tab bar, with
+    # one way back to Today. Decided here by template, so no route can forget it.
+    focused_pages = {"welcome.html", "situation.html", "situation_questions.html", "situation_confirm.html",
+                     "think.html", "reflect.html", "tomorrow.html"}
+
     def page(name: str, **ctx) -> HTMLResponse:  # noqa: F811  every page shows the waiting-email badge
         from . import setup
         from . import demo
@@ -356,7 +361,8 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html",
                                                           place=places.current(ctx.get("nav", ""), ctx.get("view", "")),
                                                           places=places.PLACES,
-                                                          me_initial=str((settings.profile or {}).get("first_name") or "")[:1].upper(), **ctx))
+                                                          me_initial=str((settings.profile or {}).get("first_name") or "")[:1].upper(),
+                                                          focused=ctx.pop("focused", name in focused_pages), **ctx))
 
     def _guide_page(name: str, ctx: dict) -> str:
         """Which page's guide (tour, tips) this is: first-run guidance, 2026-12-02."""

@@ -1,11 +1,12 @@
 {# The Leads board (autoapply/board.py). Four columns of roles you chose, a panel for the one you picked, and a
    shoreline where applied roles leave for Applied. Progress is sun dots, like the week strip's sun. Every action is a
-   plain form (posted in-page by base.html); the panel switch is the only script. Motion: a card that just moved lands
+   plain form (posted in-page by base.html). Scripts: the panel switch, and dragging a card to another column (2026-12-10),
+   which posts the same /board/move form as the Move button; mouse drags at once, touch after a short press. Motion: a card that just moved lands
    once (?moved=), dots fill, the panel slides in; reduced motion keeps only fades. #}
 <div class="bd-wrap">
  <div class="bd-left">
  <div class="bd-cols" role="list" aria-label="Your board">
- {% for c in cols %}<section class="bd-col" role="listitem" aria-labelledby="bd-h{{ c.i }}">
+ {% for c in cols %}<section class="bd-col" role="listitem" aria-labelledby="bd-h{{ c.i }}" data-col="{{ c.i }}">
   <div class="bd-colh"><b id="bd-h{{ c.i }}">{{ c.name }}</b><span>{{ c.cards|length }}</span></div>
   <p class="bd-hint">{{ c.hint }}</p>
   {% for k in c.cards %}<a class="bd-card{{ ' sel' if sel and k.key == sel.key }}{{ ' landed' if k.key == moved }}" href="/leads?view=board&card={{ k.key|urlencode }}" data-card="{{ k.key }}" aria-current="{{ 'true' if sel and k.key == sel.key else 'false' }}">
@@ -102,6 +103,12 @@
 .bd-find{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:12px}.bd-find .btn{margin-left:-11px}.bd-find form,.bd-find p{margin:0}
 .bd-form{display:grid;gap:6px;margin:0}.bd-row{display:grid;grid-template-columns:1fr;gap:8px}.bd-row input[type=date]{max-width:190px}
 .bd-form textarea{resize:vertical}
+.bd-card{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bd-card.dragging{opacity:.4}
+.bd-col.drop{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface-2))}
+.bd-cols.dragging{scroll-snap-type:none!important}
+.bd-drag-ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;margin:0;box-shadow:var(--shadow-lg);transform-origin:0 0}
+.bd-drag-ghost:hover{transform:none}
 @media (max-width:760px){.bd-cols{grid-template-columns:repeat(4,minmax(230px,86%));scroll-snap-type:x mandatory;-webkit-mask-image:linear-gradient(to right,#000 90%,transparent)}
  .bd-col{scroll-snap-align:start;min-height:0}.bd-panels{max-width:none;flex-basis:100%}.bd-row{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.bd-card.landed,.bd-panel{animation-name:bd-fade}.bd-step[aria-pressed=true] .bd-box path{animation:none;stroke-dashoffset:0}
@@ -113,3 +120,44 @@
   document.querySelectorAll(".bd-panel").forEach(p=>{p.hidden=p.dataset.panel!==k});
   const u=new URL(location.href);u.searchParams.set("card",k);u.searchParams.delete("moved");history.replaceState(null,"",u);
   if(innerWidth<760){const p=document.querySelector('.bd-panel:not([hidden])');if(p)p.scrollIntoView({block:"start"})}}))})();</script>
+<script>(()=>{const cols=document.querySelector(".bd-cols");if(!cols)return;
+ // Drag a card to another column. Mouse: after 6px of movement. Touch/pen: hold 350ms first, so a swipe still scrolls.
+ let d=null,swallow=false;
+ const colAt=(x,y)=>{const el=document.elementFromPoint(x,y),c=el&&el.closest(".bd-col[data-col]");if(c||!el||!el.closest(".bd-cols"))return c;
+  let best=null,bd=1e9;for(const k of cols.querySelectorAll(".bd-col[data-col]")){const r=k.getBoundingClientRect(),dd=Math.abs(x-(r.left+r.right)/2);if(dd<bd){bd=dd;best=k}}return best};  // a gap: the nearest column
+ const end=drop=>{if(!d)return;clearTimeout(d.timer);cancelAnimationFrame(d.raf);
+  const {card,ghost,over,from,started}=d;d=null;cols.classList.remove("dragging");
+  if(ghost)ghost.remove();card.classList.remove("dragging");if(over)over.classList.remove("drop");
+  if(!started)return;swallow=true;setTimeout(()=>swallow=false,0);
+  if(!drop||!over||over.dataset.col===from)return;
+  over.appendChild(card);const f=document.createElement("form");f.method="post";f.action="/board/move";f.hidden=true;
+  for(const [n,v] of [["key",card.dataset.card],["col",over.dataset.col]]){const i=document.createElement("input");i.type="hidden";i.name=n;i.value=v;f.appendChild(i)}
+  document.body.appendChild(f);f.requestSubmit()};
+ const start=()=>{const r=d.card.getBoundingClientRect(),g=d.card.cloneNode(true);d.started=true;
+  g.classList.add("bd-drag-ghost");g.classList.remove("sel","landed");g.removeAttribute("href");g.setAttribute("aria-hidden","true");
+  g.style.width=r.width+"px";d.dx=d.x-r.left;d.dy=d.y-r.top;document.body.appendChild(g);d.ghost=g;
+  d.card.classList.add("dragging");cols.classList.add("dragging");place();edge()};
+ const place=()=>{d.ghost.style.transform=`translate(${d.x-d.dx}px,${d.y-d.dy}px) rotate(1.5deg)`;
+  const c=colAt(d.x,d.y);if(c!==d.over){if(d.over)d.over.classList.remove("drop");d.over=c;if(c)c.classList.add("drop")}};
+ const edge=()=>{if(!d)return;const r=cols.getBoundingClientRect(),m=40;  // near the side: scroll the columns
+  const s0=cols.scrollLeft;if(cols.scrollWidth>cols.clientWidth){if(d.x<r.left+m)cols.scrollLeft-=12;else if(d.x>r.right-m)cols.scrollLeft+=12}
+  if(cols.scrollLeft!==s0)place();  // the columns moved under a still finger: the drop target changes with them
+  d.raf=requestAnimationFrame(edge)};
+ cols.addEventListener("pointerdown",e=>{const card=e.target.closest(".bd-card[data-card]");
+  if(!card||e.button!==0||d)return;
+  d={card,from:card.closest(".bd-col").dataset.col,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,mouse:e.pointerType==="mouse",started:false};
+  if(!d.mouse)d.timer=setTimeout(()=>{if(d&&!d.started){navigator.vibrate&&navigator.vibrate(10);start()}},350)});
+ addEventListener("pointermove",e=>{if(!d||e.pointerId!==d.id)return;d.x=e.clientX;d.y=e.clientY;
+  const far=Math.hypot(d.x-d.x0,d.y-d.y0);
+  if(!d.started){if(d.mouse&&far>6)start();else if(!d.mouse&&far>8)end(false);return}
+  place()});
+ addEventListener("pointerup",e=>{if(d&&e.pointerId===d.id)end(true)});
+ addEventListener("pointercancel",e=>{if(d&&e.pointerId===d.id&&!d.started)end(false)});
+ // Once a touch drag has started, the page must not scroll under the finger.
+ addEventListener("touchmove",e=>{if(!d||!d.started)return;e.preventDefault();const t=e.touches[0];if(t){d.x=t.clientX;d.y=t.clientY;place()}},{passive:false});
+ addEventListener("touchend",e=>{if(d&&d.started){const t=e.changedTouches[0];d.x=t.clientX;d.y=t.clientY;place();end(true)}});
+ addEventListener("keydown",e=>{if(e.key==="Escape"&&d)end(false)});
+ cols.addEventListener("click",e=>{if(swallow){e.preventDefault();e.stopImmediatePropagation()}},true);
+ cols.addEventListener("dragstart",e=>{if(e.target.closest&&e.target.closest(".bd-card"))e.preventDefault()});
+ cols.addEventListener("contextmenu",e=>{if(d&&!d.mouse)e.preventDefault()});
+})();</script>

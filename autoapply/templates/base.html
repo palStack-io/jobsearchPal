@@ -8,6 +8,7 @@
  try{first=!sessionStorage.getItem("jsp-intro");if(home&&first)sessionStorage.setItem("jsp-intro","1")}catch(e){}
  if(!home||first)h.classList.add("motion-in");if(home&&first)h.classList.add("intro")})();</script>
 <link rel="stylesheet" href="/static/vendor/palstack-motion-kit/{{ kit_version }}/motion.css">
+<link rel="stylesheet" href="/static/motion-vars.css?v={{ kit_version }}">
 <style>
 /* Design tokens, in step with the other pals (finPal, pantryPal, propertyPal, clubPal): the app's own typeface (Figtree, served
    from /static, no font service), a light sidebar touched by morning light, white cards with a soft lift, bold headings.
@@ -15,7 +16,7 @@
    action, sunrise gold for progress and deadlines. Green, amber, red and violet are for status only, and red only for what is urgent.
    Spacing 4/8/12/16/24/32, radius 18 cards / 12 controls, a soft shadow plus a hairline border (dark mode: border only). */
 @font-face{font-family:"Figtree";src:url("/static/fonts/figtree-latin-wght.woff2") format("woff2");font-weight:300 900;font-style:normal;font-display:swap}
-:root{ {{- motion_vars -}} --mk-shadow-rgb:60, 45, 20;
+:root{--mk-shadow-rgb:60, 45, 20;
  /* The type scale as tokens (12 13 14 16 18 22 28 34): new CSS uses these, not bare px. */
  --t-12:12px;--t-13:13px;--t-14:14px;--t-16:16px;--t-18:18px;--t-22:22px;--t-28:28px;--t-34:34px;}
 :root{color-scheme:light;--ease-out:cubic-bezier(0.23,1,0.32,1);

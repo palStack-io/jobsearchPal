@@ -47,5 +47,14 @@ def client(tmp_path):
 def test_pages_link_the_kit(client):
     html = client.get("/").text
     assert f"/static/vendor/palstack-motion-kit/{motion.KIT_VERSION}/motion.css" in html
-    assert "--mk-slow:400ms;" in html and "--mk-shadow-rgb:60, 45, 20;" in html
+    assert f'href="/static/motion-vars.css?v={motion.KIT_VERSION}"' in html
+    assert "--mk-slow:400ms;" not in html  # the same on every page: served once, cached, not inline
+    assert "--mk-shadow-rgb:60, 45, 20;" in html
     assert "--t-12:12px;" in html and "--t-34:34px;" in html
+
+
+def test_kit_variables_are_a_cached_stylesheet(client):
+    r = client.get(f"/static/motion-vars.css?v={motion.KIT_VERSION}")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/css")
+    assert r.text == ":root{" + motion.css_vars() + "}"
+    assert "immutable" in r.headers["cache-control"]

@@ -40,7 +40,6 @@ def _planner_checked() -> str:
 env.globals["planner_checked"] = _planner_checked()
 env.globals["nopad"] = nopad
 env.globals["kit_version"] = motion.KIT_VERSION
-env.globals["motion_vars"] = motion.css_vars()  # palstack-motion-kit tokens as --mk-* (motion.py)
 env.globals["strptime"] = lambda s: datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
 env.filters["hue"] = lambda s: sum(ord(c) * (i + 7) for i, c in enumerate((s or "?").lower())) % 360  # a steady colour per company
 # "confirmed" (the stored kind) read as a confirmed interview; it only means the application was received.
@@ -263,6 +262,13 @@ def make_app(settings, db: DB) -> FastAPI:
         return _signed_in(nxt, account)
 
     static_root = os.path.realpath(Path(__file__).parent / "static")
+
+    @app.get("/static/motion-vars.css")
+    def motion_vars_css():
+        """palstack-motion-kit's tokens as --mk-* variables (motion.py). The same on every page, so one cached file
+        (the ?v= kit version changes the address when the kit does) instead of a kilobyte inline on each page."""
+        return Response(":root{" + motion.css_vars() + "}", media_type="text/css",
+                        headers={"cache-control": "public, max-age=31536000, immutable"})
 
     @app.get("/static/{name:path}")
     def static_file(name: str):

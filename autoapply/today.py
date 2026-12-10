@@ -1,0 +1,53 @@
+"""Today's one next move (redesign, 2026-12-09).
+
+Today leads with a single card: the one thing most worth doing now. It is chosen from what the page already computes
+(nudges.compute's to-dos, the roles filled in and waiting, the coach's plan), first match wins:
+
+  1. someone wrote back and is waiting on you (an interview, an offer, a recruiter): good news and open doors first;
+  2. a role is filled in and waiting for your Submit;
+  3. claim day or an appeal to read: the benefit steps that can't wait;
+  4. the first step of the coach's plan;
+  5. otherwise, new roles to look at.
+
+Pure: no database, no clock. Copy follows VOICE.md (phrase bank: "Next move").
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from urllib.parse import quote
+
+REPLY_KINDS = ("interview", "reply")   # nudges.py: an interview/offer invite, or a recruiter who wrote
+URGENT_KINDS = ("claim", "appeal")     # benefits.py: claim day, a decision with an appeal deadline
+
+
+@dataclass(frozen=True)
+class NextMove:
+    kind: str    # reply, submit, deadline, plan, roles
+    title: str
+    body: str
+    cta: str
+    href: str
+
+
+def _open(items: list[dict]) -> list[dict]:
+    return [n for n in items if (n.get("state") or "open") == "open"]
+
+
+def next_move(todo: list[dict], ready: list[dict], plan: list[dict]) -> NextMove:
+    todo = _open(todo)
+    reply = next((n for n in todo if n.get("kind") in REPLY_KINDS), None)
+    if reply:
+        return NextMove("reply", reply["title"], reply.get("why") or "", "Open the email", "/inbox")
+    if ready:
+        j = ready[0]
+        return NextMove("submit", f"Submit to {j['company']}",
+                        f"{j['title']} is filled in and waiting for you. Nothing is sent until you press Submit.",
+                        "Review and submit", "/job/" + quote(str(j["id"]), safe=""))
+    urgent = next((n for n in todo if n.get("kind") in URGENT_KINDS), None)
+    if urgent:
+        return NextMove("deadline", urgent["title"], urgent.get("why") or "", "Open", "/dua")
+    if plan:
+        p = plan[0]
+        return NextMove("plan", p["title"], p.get("why") or "", p.get("cta") or "Open", p.get("href") or "/")
+    return NextMove("roles", "Look at new roles",
+                    "Start with the best few. The rest can wait.", "See roles", "/roles")

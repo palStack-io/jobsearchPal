@@ -110,9 +110,10 @@ and it lands in your Roles, starred. On a search page, tick the ones you want an
 
 - **It reads only the page you press it on**, in your own signed-in browser. It never browses, scrolls or signs in to a
   job site for you.
-- **Its key opens one door:** it can add roles, nothing else. Make a new key any time to lock the old one out.
-- **Set it up** from **Roles > + Add job > Send from your browser**: download it, load it in Chrome and paste the
-  connection code.
+- **Only a browser with your code can send.** The code can add roles, nothing else; wrong codes are limited, and a new
+  code locks the old one out.
+- **Set it up** from **Roles > + Add job > Send from your browser**: download it, load it in Chrome, then give it your
+  jobsearchPal's address and the connection code. On another computer, use the address that computer reaches it at.
 
 Step by step: [Send to Pal](docs/browser-extension.md).
 

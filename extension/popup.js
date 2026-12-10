@@ -5,22 +5,47 @@ let conf = null, page = null;
 function show(which) { $("connect").hidden = which !== "connect"; $("main").hidden = which !== "main"; }
 function msg(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "bad"); }
 
-function decode(code) {
-  const c = code.trim().replace(/^pal1\./, "");
-  const j = JSON.parse(atob(c.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((c.length + 3) % 4)));
-  if (!j.url || !j.key) throw new Error("bad code");
-  return { url: j.url.replace(/\/+$/, ""), key: j.key };
-}
+const DESKTOP = "http://127.0.0.1:8787";
 
 $("save").onclick = async () => {
-  let c;
-  try { c = decode($("code").value); } catch (e) { return msg($("connmsg"), "That isn't a connection code. Copy it again from Leads.", false); }
-  const ok = await chrome.permissions.request({ origins: [new URL(c.url).origin + "/*"] });
-  if (!ok) return msg($("connmsg"), "Chrome needs your OK to reach " + c.url + ".", false);
-  await chrome.storage.local.set({ pal: c });
-  conf = c; show("main"); read();
+  const out = $("connmsg"), btn = $("save");
+  let code, url;
+  if (!$("code").value.trim()) {
+    if (!conf) return msg(out, "Paste the connection code from jobsearchPal.", false);
+    code = { key: conf.key };  // changing only the address keeps the code already saved
+  } else {
+    try { code = PalConnect.code($("code").value); }
+    catch (e) { return msg(out, "That doesn't look like a connection code. Copy it again from jobsearchPal.", false); }
+  }
+  try { url = code.url || PalConnect.address($("addr").value || (conf ? conf.url : DESKTOP)); }
+  catch (e) { return msg(out, "That isn't a server address. It looks like http://100.64.12.7:8787", false); }
+  $("addr").value = url;
+  // Chrome asks the person, once per address; without it the extension can't reach the server.
+  let ok = false;
+  try { ok = await chrome.permissions.request({ origins: [url + "/*"] }); }
+  catch (e) { return msg(out, "Chrome can't ask to reach " + url + ". Try the address with its number instead, like http://192.168.1.20:8787", false); }
+  if (!ok) return msg(out, "Chrome needs your OK to reach " + url + ".", false);
+  btn.disabled = true; msg(out, "Checking the code...", true);
+  try {
+    const r = await fetch(url + "/api/send/check", { method: "POST", headers: { "x-pal-key": code.key } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return msg(out, d.error || "The server said " + r.status + ".", false);
+  } catch (e) {
+    return msg(out, "Couldn't reach " + url + ". Is jobsearchPal on, and can this computer reach it?", false);
+  } finally { btn.disabled = false; }
+  conf = { url, key: code.key };
+  await chrome.storage.local.set({ pal: conf });
+  show("main"); read();
+  msg($("result"), "Connected to " + url.replace(/^https?:\/\//, "") + ".", true);
 };
-$("gear").onclick = () => { $("code").value = ""; $("connmsg").textContent = conf ? "Connected to " + conf.url + ". Paste a new code to change it." : ""; show("connect"); };
+$("back").onclick = () => { show("main"); };
+$("gear").onclick = () => {
+  $("addr").value = conf ? conf.url : ""; $("code").value = "";
+  $("connmsg").className = "msg";
+  $("connmsg").textContent = conf ? "Connected to " + conf.url + ". Paste a new code, or change the address." : "";
+  $("back").hidden = !conf;
+  show("connect");
+};
 
 async function read() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -44,7 +69,7 @@ async function read() {
       li.querySelector("label").onclick = () => { const b = li.querySelector("input"); b.checked = !b.checked; };
       ul.appendChild(li);
     });
-    $("many").hidden = false;
+    $("one").hidden = true; $("many").hidden = false;
     if (one.title && one.description) { $("just-open").hidden = false; $("just-open").textContent = "Send only the open job: " + one.title; }
   } else {
     single(one);
@@ -74,12 +99,12 @@ async function send(jobs, btn) {
     const r = await fetch(conf.url + "/api/send", { method: "POST", headers: { "content-type": "application/json", "x-pal-key": conf.key },
                                                     body: JSON.stringify({ site: page.site, jobs }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "the server said " + r.status);
-    const parts = [d.added && `${d.added} added`, d.updated && `${d.updated} already in Leads`, d.applied && `${d.applied} already applied`, d.skipped && `${d.skipped} skipped`].filter(Boolean);
+    if (!r.ok) { msg($("result"), d.error || "The server said " + r.status + ".", false); return; }
+    const parts = [d.added && `${d.added} added`, d.updated && `${d.updated} already in Roles`, d.applied && `${d.applied} already applied`, d.skipped && `${d.skipped} skipped`].filter(Boolean);
     const applied = (d.results || []).find((x) => x.result === "applied");
     msg($("result"), (parts.join(", ") || "Nothing sent") + (applied && jobs.length === 1 ? `: you ${applied.why}.` : "."), !!(d.added || d.updated));
   } catch (e) {
-    msg($("result"), "Couldn't reach Pal (" + e.message + "). Is the server on, and is this computer on Tailscale?", false);
+    msg($("result"), "Couldn't reach " + conf.url + ". Is jobsearchPal on, and can this computer reach it?", false);
   } finally { btn.disabled = false; }
 }
 

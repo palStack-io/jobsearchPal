@@ -13,10 +13,8 @@ run looks for it on the company's own site and hands it to the coach.
 """
 from __future__ import annotations
 
-import base64
 import hmac
 import io
-import json
 import secrets
 import zipfile
 from pathlib import Path
@@ -42,9 +40,9 @@ def key_ok(prefs, given: str | None) -> bool:
     return bool(k and given) and hmac.compare_digest(given.encode(), k.encode())
 
 
-def code(base_url: str, k: str) -> str:
-    """One line to paste into the extension: the server's address and the key."""
-    return "pal1." + base64.urlsafe_b64encode(json.dumps({"url": base_url.rstrip("/"), "key": k}).encode()).decode().rstrip("=")
+def grouped(k: str) -> str:
+    """The key in groups of four for reading and copying. Spaces, since the key itself can hold - and _."""
+    return " ".join(k[i:i + 4] for i in range(0, len(k), 4))
 
 
 def bundle() -> bytes:

@@ -17,15 +17,16 @@
   "includes_ids": [
    "final-paycheck",
    "separation-notice",
-   "mini-cobra"
-  ],
-  "excludes_ids": [
+   "mini-cobra",
    "severance-and-claim"
   ],
+  "excludes_ids": [],
   "state_note_ids": [
    "file-claim",
    "final-paycheck",
+   "severance-and-claim",
    "separation-notice",
+   "open-enrollment-2027",
    "mini-cobra"
   ]
  }

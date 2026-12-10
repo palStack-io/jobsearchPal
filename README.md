@@ -50,11 +50,13 @@ and writes an interview prep pack when an interview comes in.
 jobsearchPal is part of [palStack.io](https://palstack.io), a family of privacy-first tools built to make everyday
 life a little easier. Like the other pals, it runs on your own computer: no tracking, no ads, nothing sold.
 
-**Your coach** reads your whole search each morning and says where to aim this week: the roles worth your time and
-what each letter should lead with, people who could help (the note drafted, you send it), what's coming up, and a
-week plan you can take with one press. Replies and follow-ups stay on the dashboard's To do.
+**Today** is one page for the whole morning: the greeting with this week's numbers, then your coach's plan for the
+day in order (the roles worth your time and what each letter should lead with, people who could help, the note drafted
+and sent by you), what's ready to submit, your strategy and search rules, this week's plan, replies and To do. Under
+them, **What your search is telling us** (where replies come from and how long they take, counted from your own record)
+and **Support for you** (your benefits week, wins so far, people to talk to, and a pause for the coach).
 
-<p align="center"><img src="docs/coach.png" alt="Your coach" width="900"></p>
+<p align="center"><img src="docs/dashboard.png" alt="Today" width="900"></p>
 
 <details><summary>Work-search log, job sources, stats, emails, settings and the phone layout</summary>
 
@@ -65,7 +67,7 @@ week plan you can take with one press. Replies and follow-ups stay on the dashbo
 ![Stats](docs/stats-dark.png)
 ![Emails](docs/emails.png)
 ![Settings](docs/settings.png)
-<img src="docs/dashboard-phone.png" width="300" alt="Dashboard on a phone"> <img src="docs/coach-phone.png" width="300" alt="Your coach on a phone">
+<img src="docs/dashboard-phone.png" width="300" alt="Dashboard on a phone"> <img src="docs/coach-phone.png" width="300" alt="The coach on a phone (before Today merged it)">
 </details>
 
 The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them with `scripts/screenshots.py`).
@@ -124,6 +126,10 @@ How it's built, and what's checked on each change: [The desktop app](docs/deskto
   says when you know someone at that company, with an ask in the evening plan. With no one known, a role offers
   searches for the hiring manager and a way to add who you found. Nothing logs in to LinkedIn; the file stays on your
   computer.
+- **Send to Pal from any job site.** A Chrome button (Leads > + Add job > Send from your browser) sends the job you're looking at
+  on LinkedIn, Indeed, Glassdoor, Wellfound, Dice or any careers page, or every job on a search page, to your Leads,
+  starred, with when it was posted and how many applied when the page shows it. It reads only the page you press it on,
+  in your own browser; nothing browses or signs in to a job site for you.
 - **A board for the roles you pick.** Star a lead and it lands on your board: Shortlist, Research, Reach out,
   Ready to apply, with small steps to tick, a next step with a day, and notes. Starring costs nothing.
 - **A plan for what you're missing.** Skills shows what the roles found for you ask for that your resume doesn't;
@@ -262,7 +268,8 @@ rough edges. Known limits today:
   interviews, patterns, open threads, the people you know) and writes a short note on what's working and the next
   thing to do, picks the day's roles, skips weak ones (with an undo) and suggests people to reach, with the notes
   drafted. You send every note yourself; nothing goes out on its own. It replaces the rank and drafts agent sessions,
-  so a morning is tens of thousands of tokens instead of hundreds of thousands.
+  so a morning is tens of thousands of tokens instead of hundreds of thousands. Fresh job-alert roles that aren't on a watched
+  company board reach it too, and when nothing is inside your "posted within" window it looks back a week and says so.
 
 ## Contributing
 

@@ -69,7 +69,9 @@ NOW = datetime(2026, 11, 21, 6, 30)
 def _job(db, jid, company, title, status="new", desc="", outcome=None, submitted_at=None):
     db.upsert_job({"id": jid, "ats": "greenhouse", "company": company, "title": title, "location": "Remote",
                    "url": f"https://example.org/{jid}", "apply_url": f"https://example.org/{jid}", "description": desc})
-    fields = {"status": status}
+    # found_at defaults to the real clock; pin it before NOW, or a digest built on some dates ("Wed 9 Dec") holds a
+    # number the grounding tests treat as made up.
+    fields = {"status": status, "found_at": "2026-11-20 08:00:00"}
     if outcome:
         fields.update(outcome=outcome, outcome_at="2026-11-10 09:00")
     if submitted_at:

@@ -136,7 +136,7 @@ back 7 days for that run and the coach says so in its note, instead of picking n
 
 ### Send to Pal
 
-A small Chrome extension in `extension/`. Set it up from **Roles > + Add job > Send from your browser**: download
+The full guide: [Send to Pal](browser-extension.md). A small Chrome extension in `extension/`. Set it up from **Roles > + Add job > Send from your browser**: download
 the zip, unzip it, load it in `chrome://extensions` (Developer mode, Load unpacked), then paste the one-line
 connection code the page shows. Chrome asks once to let it reach your server's address.
 

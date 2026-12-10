@@ -1,7 +1,16 @@
-# The desktop app (in progress)
+# The desktop app
 
-A jobsearchPal app for Mac and Windows that installs like any other app: no Docker and no terminal. It's being built
-on the `feat/desktop-app` branch and isn't released yet. The server install (Docker, `get.sh`) works as before.
+A jobsearchPal app for Mac and Windows that installs like any other app: no Docker and no terminal. Released with 1.2.0;
+the server install (Docker, `get.sh`) works as before.
+
+| | Mac | Windows |
+|---|---|---|
+| **Download** | [jobsearchPal-mac-apple-silicon.dmg](https://github.com/palStack-io/jobsearchPal/releases/latest/download/jobsearchPal-mac-apple-silicon.dmg) | [jobsearchPal-windows-setup.exe](https://github.com/palStack-io/jobsearchPal/releases/latest/download/jobsearchPal-windows-setup.exe) |
+| **For** | Apple silicon (M1 and later) | Windows 10 and 11, 64-bit |
+| **Signed** | Developer ID, notarized by Apple | Not yet: Windows SmartScreen warns the first time (**More info**, then **Run anyway**) |
+
+Each release carries the two files under these fixed names (so the links above always reach the newest), plus
+`SHA256SUMS.txt`.
 
 ## Running it from a checkout
 

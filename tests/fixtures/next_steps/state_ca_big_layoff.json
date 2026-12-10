@@ -17,16 +17,17 @@
   "includes_ids": [
    "final-paycheck",
    "severance-and-claim",
-   "warn-notice"
+   "warn-notice",
+   "separation-notice"
   ],
   "state_note_ids": [
    "file-claim",
    "warn-notice",
    "final-paycheck",
-   "severance-and-claim"
+   "severance-and-claim",
+   "separation-notice",
+   "open-enrollment-2027"
   ],
-  "excludes_ids": [
-   "separation-notice"
-  ]
+  "excludes_ids": []
  }
 }

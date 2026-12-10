@@ -21,7 +21,8 @@ GROUP_ORDER = ("before_you_go", "week1", "health", "money90", "bills", "ongoing"
 PATHS = ("laid_off", "told", "change", "looking")
 AGES = ("u40", "40_54", "55_59", "60p", "unknown")
 SIZES = ("u20", "20_99", "100p", "unknown")
-HAS = ("severance", "401k", "401k_loan", "equity", "hsa", "fsa", "life", "student_loans")
+HAS = ("severance", "401k", "401k_loan", "equity", "hsa", "fsa", "life", "student_loans",
+       "spouse_plan", "federal", "veteran", "dep_care_fsa")  # the last four since 2026-12-03
 GATE_DAYS = 365
 TODAY_MAX = 3
 _HERE = Path(__file__).parent
@@ -136,11 +137,27 @@ def _anchors(a: dict, today: date) -> dict:
         c = None
     else:
         c = date.fromisoformat(cov)
-    year = (last or today).year + 1
+    # The tax-year dates follow the year you leave. Without a last day that year isn't known (2026-12-03: guessing from
+    # today put a 2026 layoff's forms in 2028 for anyone planning in early 2027), so those steps go to "Find out first".
+    year = last.year + 1 if last else None
     return {"L": last, "C": c, "today": today,
             "vest": date.fromisoformat(a["vest_date"]) if a.get("vest_date") else None,
             "bonus": date.fromisoformat(a["bonus_date"]) if a.get("bonus_date") else None,
-            "tax_day": date(year, 4, 15), "jan31": date(year, 1, 31)}
+            "tax_day": _business_day(date(year, 4, 15)) if year else None,
+            "jan31": _business_day(date(year, 1, 31)) if year else None}
+
+
+def _emancipation_day(year: int) -> date:
+    """DC Emancipation Day as observed (April 16; Saturday moves to Friday, Sunday to Monday): it moves tax day."""
+    d = date(year, 4, 16)
+    return d - timedelta(days=1) if d.weekday() == 5 else d + timedelta(days=1) if d.weekday() == 6 else d
+
+
+def _business_day(d: date) -> date:
+    """A federal tax deadline on a weekend or a DC holiday moves to the next business day (26 U.S.C. 7503)."""
+    while d.weekday() >= 5 or d == _emancipation_day(d.year):
+        d += timedelta(days=1)
+    return d
 
 
 def _applies(step: dict, a: dict) -> bool:
@@ -151,6 +168,7 @@ def _applies(step: dict, a: dict) -> bool:
     cov_kind = "none" if cov == "none" else ("unknown" if cov == "unknown" else "known")
     checks = [
         set(w.get("has_all") or []) <= set(a["has"]),
+        not set(w.get("has_none") or []) & set(a["has"]),  # e.g. federal: COBRA and state pay laws don't apply
         a["age"] in w["age_in"] if "age_in" in w else True,
         a["size"] in w["size_in"] if "size_in" in w else True,
         (cov_kind in ("known", "unknown") if w["coverage"] == "any_cover" else cov_kind == w["coverage"]) if "coverage" in w else True,
@@ -170,9 +188,12 @@ def plan(answers: dict, facts: dict, today: date) -> dict:
     for step in facts["steps"]:
         if not _applies(step, a):
             continue
+        if step.get("until") and today > date.fromisoformat(str(step["until"])):
+            continue  # a step for one season (open enrollment, a law's start date) is gone once its day has passed
         due, unknown = None, False
         if step.get("due"):
-            base = anchors.get(step["due"]["from"])
+            fixed = step["due"]["from"] == "fixed"
+            base = date.fromisoformat(str(step["due"]["date"])) if fixed else anchors.get(step["due"]["from"])
             if base is None:
                 unknown = True
             else:
@@ -350,7 +371,10 @@ def sign(settings, db, today: date) -> dict | None:
         except ValueError:
             return None
         key = f"sit:quiet:{last}"
-        if quiet >= QUIET_DAYS and key not in states:
+        # A reply, interview or offer in the same stretch means it isn't quiet: the greeting already has that news.
+        heard = any(e["kind"] in ("interview", "offer", "recruiter") and str(e["at"])[:10] >= (today - timedelta(days=QUIET_DAYS)).isoformat()
+                    for e in db.events())
+        if quiet >= QUIET_DAYS and not heard and key not in states:
             return {"key": key, "line": "A quiet few weeks. That happens, and rest counts too. If something changed, "
                     "like a layoff or a new job, you can tell jobsearchPal."}
     return None

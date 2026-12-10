@@ -30,19 +30,22 @@
    "cobra-or-marketplace": "2027-01-29",
    "cobra-letter": "2027-01-07",
    "life-insurance": "2026-12-31",
-   "tax-forms": "2027-01-31"
+   "tax-forms": "2027-02-01"
   },
   "find_out_ids": [],
   "past_ids": [],
   "state_note_ids": [
    "file-claim",
    "final-paycheck",
-   "separation-notice"
+   "severance-and-claim",
+   "separation-notice",
+   "open-enrollment-2027"
   ],
   "includes_ids": [
    "cobra-backdated",
    "rollover-direct",
-   "warn-notice"
+   "warn-notice",
+   "severance-and-claim"
   ],
   "excludes_ids": [
    "age-55-rule",

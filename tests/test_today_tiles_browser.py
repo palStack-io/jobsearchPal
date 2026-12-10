@@ -37,7 +37,7 @@ def demo_live(tmp_path_factory):
         if server.started:
             break
         time.sleep(0.05)
-    yield {"url": f"http://127.0.0.1:{port}", "s": s}
+    yield {"url": f"http://127.0.0.1:{port}", "s": s, "db": db}
     server.should_exit = True
     t.join(5)
 
@@ -51,6 +51,26 @@ def _today(demo_live, browser, width):
     page.wait_for_selector(".tiles .tile")
     page.wait_for_timeout(300)
     return page
+
+
+from contextlib import contextmanager
+
+
+@contextmanager
+def _without_coach(demo_live):
+    """The Shortlist as it shows with no coach run that day: when the coach has run, roles it picked leave the
+    Shortlist for Today's three, and in the demo that can be all of them."""
+    from autoapply import coachday
+    coachday.ensure(demo_live["db"])
+    db = demo_live["db"].conn
+    rows = db.execute("select * from coach_day").fetchall()
+    db.execute("delete from coach_day")
+    db.commit()
+    try:
+        yield
+    finally:
+        db.executemany("insert into coach_day values (" + ",".join("?" * len(rows[0])) + ")", rows) if rows else None
+        db.commit()
 
 
 def _spread(xs):
@@ -86,7 +106,8 @@ def test_reply_subjects_start_at_one_x(demo_live, browser, width):
 
 
 def test_no_doubled_rule_above_the_shortlist(demo_live, browser):
-    page = _today(demo_live, browser, 1440)
+    with _without_coach(demo_live):
+        page = _today(demo_live, browser, 1440)
     gap = page.evaluate("""() => { const g = [...document.querySelectorAll('.group-h')].find(x => x.textContent.includes('Shortlist'));
       const r = g.previousElementSibling.getBoundingClientRect(), b = getComputedStyle(g.previousElementSibling).borderBottomWidth;
       return [b, getComputedStyle(g).borderTopWidth] }""")
@@ -95,7 +116,8 @@ def test_no_doubled_rule_above_the_shortlist(demo_live, browser):
 
 @pytest.mark.parametrize("width", [1440, 390])
 def test_shortlist_buttons_line_up_with_the_role(demo_live, browser, width):
-    page = _today(demo_live, browser, width)
+    with _without_coach(demo_live):
+        page = _today(demo_live, browser, width)
     d = page.evaluate("""() => { const row = document.querySelector('.ready.short');
       const t = row.querySelector('.t').getBoundingClientRect().left;
       const b = [...row.querySelectorAll('.acts button, .acts a, .acts summary')].find(x => x.checkVisibility({visibilityProperty: true}) && x.getBoundingClientRect().width);

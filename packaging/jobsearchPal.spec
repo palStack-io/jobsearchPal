@@ -21,6 +21,7 @@ datas = [
     (str(REPO / "profile.example.yaml"), "."),
     (str(REPO / ".claude" / "settings.json"), ".claude"),
     (str(REPO / "prompts"), "prompts"),
+    (str(REPO / "extension"), "extension"),  # Send to Pal, zipped by /leads/send/extension.zip
 ]
 datas += collect_data_files("autoapply")  # templates, static files, fonts, the yaml facts, fillers/scan.js
 binaries = []

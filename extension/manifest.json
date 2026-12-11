@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Send to Pal",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Send the job you're looking at, on LinkedIn, Indeed or any job site, to your jobsearchPal Roles.",
   "action": {
     "default_popup": "popup.html",

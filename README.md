@@ -66,7 +66,7 @@ More: [Privacy and permissions](docs/privacy-and-permissions.md).
 | | For | How |
 |---|---|---|
 | **[The desktop app](#the-desktop-app)** | Most people | Download for Mac or Windows and open it. No terminal, no Docker. |
-| **[Send to Pal](#send-to-pal-the-browser-extension)** | Adding any job you find | An optional browser extension (Chrome, Edge, Safari) that works with the desktop app or a server. |
+| **[Send to Pal](#send-to-pal-the-browser-extension)** | Adding any job you find | An optional browser extension (Chrome, Edge, Safari, Firefox) that works with the desktop app or a server. |
 | **[A server](docs/setup.md)** | An always-on machine | One line with Docker: `curl -fsSL https://raw.githubusercontent.com/palStack-io/jobsearchPal/main/scripts/get.sh \| bash` |
 
 You need a Claude (Pro or Max) or ChatGPT (Plus or Pro) subscription. The welcome steps take you through the rest:
@@ -112,14 +112,14 @@ and it lands in your Roles, starred. On a search page, tick the ones you want an
   job site for you.
 - **Only a browser with your code can send.** The code can add roles, nothing else; wrong codes are limited, and a new
   code locks the old one out.
-- **Set it up** from **Roles > + Add job > Send from your browser**: download it, add it to Chrome, Edge or Safari, then give it your
+- **Set it up** from **Roles > + Add job > Send from your browser**: download it, add it to Chrome, Edge, Safari or Firefox, then give it your
   jobsearchPal's address and the connection code. On another computer, use the address that computer reaches it at.
 
 | Browser | How to add it |
 |---|---|
 | **Chrome, Edge** (and other Chrome-based browsers) | Download it from the setup page and load it in `chrome://extensions` (`edge://extensions`) with Developer mode on. It isn't in the Chrome Web Store yet. |
 | **Safari** on a Mac | Download [Send to Pal for Safari](https://github.com/palStack-io/jobsearchPal/releases/latest/download/send-to-pal-safari.zip), open it once, then tick it in Safari > Settings > Extensions. Apple has checked it. |
-| **Firefox** | Coming soon. |
+| **Firefox** | Under review at Mozilla. Once it is on Firefox Add-ons, you add it with one click. |
 
 Step by step: [Send to Pal](docs/browser-extension.md).
 
@@ -140,7 +140,7 @@ The pictures use fictional demo data; `python3 scripts/screenshots.py` makes the
 |---|---|
 | [Every feature](docs/features.md) | everything it does, and its limits today |
 | [The desktop app](docs/desktop-app.md) | the Mac and Windows app: the menu, the window, where things live, building it |
-| [Send to Pal](docs/browser-extension.md) | the browser extension: setting it up in Chrome, Edge or Safari, what it reads, its code |
+| [Send to Pal](docs/browser-extension.md) | the browser extension: setting it up in Chrome, Edge, Safari or Firefox, what it reads, its code |
 | [Setup](docs/setup.md) | the server install (Docker or plain), the welcome steps, updating |
 | [How it works](docs/how-it-works.md) | the morning run step by step, where jobs come from, email sorting, interview prep |
 | [The dashboard](docs/dashboard.md) | every page, the Settings tabs, the pal's voice |

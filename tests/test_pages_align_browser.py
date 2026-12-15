@@ -100,7 +100,9 @@ def test_log_columns_line_up_from_week_to_week(demo, browser):
 
 
 def _new_job(demo):
-    return next(j["id"] for j in demo["db"].all() if j["status"] == "new")
+    # One with a description: demo roles found at the same moment come back in any order, and a role without a
+    # description has no "The job" tab, so the pick has to be the same on every run.
+    return next(j["id"] for j in demo["db"].all() if j["status"] == "new" and (j.get("description") or "").strip())
 
 
 def test_a_new_role_has_no_empty_column(demo, browser):

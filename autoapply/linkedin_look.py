@@ -62,15 +62,21 @@ def search_url(company: str) -> str:
     return SEARCH + quote_plus((company or "").strip())
 
 
+def _is_linkedin(host: str | None) -> bool:
+    """linkedin.com or one of its subdomains (www.linkedin.com), never a look-alike such as evillinkedin.com."""
+    host = (host or "").lower().rstrip(".")
+    return host == "linkedin.com" or host.endswith(".linkedin.com")
+
+
 def is_people_search(url: str) -> bool:
     u = urlsplit(url or "")
-    return (u.scheme == "https" and (u.hostname or "").endswith("linkedin.com")
+    return (u.scheme == "https" and _is_linkedin(u.hostname)
             and u.path.startswith("/search/results/people"))
 
 
 def needs_sign_in(url: str) -> bool:
     u = urlsplit(url or "")
-    if not (u.hostname or "").endswith("linkedin.com"):
+    if not _is_linkedin(u.hostname):
         return False
     return u.path.startswith(SIGN_IN_PATHS) or u.path in ("", "/")
 
@@ -78,7 +84,7 @@ def needs_sign_in(url: str) -> bool:
 def profile_link(href: str) -> str:
     """https://www.linkedin.com/in/<slug>/ from a result link, dropping tracking bits; "" when it isn't one."""
     u = urlsplit(href or "")
-    if u.scheme != "https" or not (u.hostname or "").endswith("linkedin.com"):
+    if u.scheme != "https" or not _is_linkedin(u.hostname):
         return ""
     m = re.match(r"^/in/([A-Za-z0-9\-_%]+)/?", u.path)
     if not m or m.group(1).upper().startswith("ACo"):  # an opaque id for someone out of network, not a profile name

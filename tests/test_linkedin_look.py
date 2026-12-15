@@ -58,6 +58,9 @@ def test_where_the_window_is():
     assert li.is_people_search("https://www.linkedin.com/search/results/people/?keywords=Render")
     assert not li.is_people_search("https://www.linkedin.com/in/jane/")
     assert not li.is_people_search("https://linkedin.com.evil.example/search/results/people/")
+    assert not li.is_people_search("https://evillinkedin.com/search/results/people/")
+    assert not li.needs_sign_in("https://evillinkedin.com/login")
+    assert li.profile_link("https://evillinkedin.com/in/jane/") == ""
     assert li.needs_sign_in("https://www.linkedin.com/login?session_redirect=x")
     assert li.needs_sign_in("https://www.linkedin.com/checkpoint/challenge/abc")
     assert not li.needs_sign_in("https://www.linkedin.com/search/results/people/?keywords=x")

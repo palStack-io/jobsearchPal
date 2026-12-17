@@ -66,10 +66,11 @@ def compose(db: DB, review_url: str = "", today: date | None = None, label: str 
     s = stats.compute(db, today, floor=floor)
     from . import nudges
     ready, news = s["ready"], _recent_events(db)
-    todo = nudges.compute(db, data_dir, settings=settings) if data_dir else []
+    now = datetime.now() if today is None else datetime.combine(today, datetime.now().time())
+    # The to-do list is worked out for the brief's own day (a test's fixed date aged out of it on 2026-12-17).
+    todo = nudges.compute(db, data_dir, settings=settings, now=now) if data_dir else []
     left = max(0, s["dua_floor"] - s["this_week"])
     dua = f"{s['this_week']} of {s['dua_floor']} this week" + (", covered" if not left else f", {left} to go")
-    now = datetime.now() if today is None else datetime.combine(today, datetime.now().time())
     first = ((getattr(settings, "profile", None) or {}).get("first_name") or "") if settings else ""
     g = pal.greeting(db, s, now, first)
     market = g["market"] or (pal.market_line(now.date()) if now.day <= 7 else None)  # once a month, in the first week

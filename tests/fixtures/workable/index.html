@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply</title>
+<style>.yn input{position:absolute;opacity:0;width:0;height:0;display:none}.yn label{display:inline-block;padding:6px 14px;border:1px solid #888}</style></head><body>
+<!-- Workable-style Yes/No questions (2026-12-17): the radios are hidden (display:none, tabindex -1) and their labels
+     are the buttons you click. -->
+<form>
+ <div><label for="fn">First name</label><input id="fn" required></div>
+ <fieldset class="yn"><legend>Are you eligible to work in the U.S. without visa sponsorship? *</legend>
+  <input type="radio" name="q1" id="q1y" value="true" tabindex="-1" required><label for="q1y">Yes</label>
+  <input type="radio" name="q1" id="q1n" value="false" tabindex="-1"><label for="q1n">No</label></fieldset>
+ <fieldset class="yn"><legend>Do you have experience in the healthcare industry? *</legend>
+  <label><input type="radio" name="q2" value="true" tabindex="-1">Yes</label>
+  <label><input type="radio" name="q2" value="false" tabindex="-1">No</label></fieldset>
+ <input type="radio" name="ghost" id="ghost" style="display:none"><!-- a hidden radio with no label is still skipped -->
+</form></body></html>

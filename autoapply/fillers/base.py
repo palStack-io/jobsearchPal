@@ -247,6 +247,26 @@ def _check_one(f: dict, value) -> str | None:
     return None
 
 
+def _check_choice(page: Page, el, on: bool, pace: Pace) -> None:
+    """Tick (or clear) a radio or checkbox. One the site hides behind its label (Workable's Yes/No buttons,
+    2026-12-17) is set by clicking that label, as a person would."""
+    if el.is_visible():
+        pace.move_to(page, el)
+        if on:
+            el.check(force=True)
+        else:
+            el.set_checked(False, force=True)
+        return
+    if el.is_checked() == on:
+        return
+    el.evaluate("""el => {
+        const l = (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) || el.closest("label");
+        (l || el).click();
+    }""")
+    if el.is_checked() != on:
+        raise RuntimeError("the choice didn't take")
+
+
 def _set_one(page: Page, f: dict, value, pace: Pace | None = None) -> str | None:
     """Fills a single field at the given pace (fillers/pace.py). Returns an error string, or None on success."""
     pace = pace or Pace.fast()
@@ -288,8 +308,7 @@ def _set_one(page: Page, f: dict, value, pace: Pace | None = None) -> str | None
         if kind == "checkbox_single":
             on = str(wants[0]).lower() in ("yes", "true", "1", "checked", "on") or norm(str(wants[0])) == norm(f["options"][0]["text"])
             box = page.locator(f'[data-aa-id="{f["options"][0]["id"]}"]')
-            pace.move_to(page, box)
-            box.set_checked(on, force=True)
+            _check_choice(page, box, on, pace)
             return None
         texts = [o["text"] for o in f["options"]]
         for w in wants:
@@ -297,8 +316,7 @@ def _set_one(page: Page, f: dict, value, pace: Pace | None = None) -> str | None
             if opt is None:
                 return f"no option like {w!r} in {texts}"
             oid = f["options"][texts.index(opt)]["id"]
-            pace.move_to(page, page.locator(f'[data-aa-id="{oid}"]'))
-            page.locator(f'[data-aa-id="{oid}"]').check(force=True)
+            _check_choice(page, page.locator(f'[data-aa-id="{oid}"]'), True, pace)
         return None
     return f"unsupported kind {kind}"
 

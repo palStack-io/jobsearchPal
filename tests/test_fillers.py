@@ -321,3 +321,20 @@ def test_a_fill_past_its_time_budget_leaves_the_rest(base_url, pdfs, tmp_path, m
     r = fill(plan, PROFILE, tmp_path)
     assert not r.filled and r.unanswered
     assert any("stopped after" in e["error"] for e in r.errors)
+
+
+def test_yes_no_buttons_with_hidden_radios_are_questions(base_url, pdfs, tmp_path):
+    """Workable shows Yes/No as buttons over hidden radios; the scan didn't see them at all (Prominence, 2026-12-17)."""
+    plan = {"url": f"{base_url}/workable/", "ats": "generic", "files": pdfs,
+            "answers": {"Are you eligible to work in the U.S. without visa sponsorship?": "Yes",
+                        "Do you have experience in the healthcare industry?": "No"}}
+    found = {f["label"]: f for f in scan(plan["url"], "generic")}
+    q1 = found["Are you eligible to work in the U.S. without visa sponsorship?"]
+    assert q1["kind"] == "radio" and q1["options"] == ["Yes", "No"] and q1["required"]
+    assert found["Do you have experience in the healthcare industry?"]["options"] == ["Yes", "No"]
+    assert not any(f["label"] == "ghost" for f in found.values())
+    r = fill(plan, PROFILE, tmp_path)
+    filled = {f["label"]: f["value"] for f in r.filled}
+    assert filled["Are you eligible to work in the U.S. without visa sponsorship?"] == "Yes"
+    assert filled["Do you have experience in the healthcare industry?"] == "No"
+    assert not r.errors

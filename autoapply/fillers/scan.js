@@ -5,8 +5,20 @@
   // Lever and Greenhouse mark required questions with a trailing * or ✱ instead of the attribute.
   const marked = s => /[*✱]$/.test(s);
   const unmark = s => s.replace(/\s*[*✱]$/, "");
+  // Workable (2026-12-17) hides the real radio of a Yes/No question and shows its label as a button: such a radio
+  // counts as visible when its label does.
+  const shown = el => {
+    const r = el.getBoundingClientRect();
+    const st = getComputedStyle(el);
+    return st.display !== "none" && st.visibility !== "hidden" && (r.width > 0 || r.height > 0);
+  };
+  const choiceLabel = el => (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) || el.closest("label");
   const visible = el => {
     if (el.type === "file") return true;              // file inputs are often hidden behind a button
+    if ((el.type === "radio" || el.type === "checkbox") && !shown(el)) {
+      const l = choiceLabel(el);
+      return !!(l && shown(l));
+    }
     const r = el.getBoundingClientRect();
     const st = getComputedStyle(el);
     return st.display !== "none" && st.visibility !== "hidden" && (r.width > 0 || r.height > 0 || el.type === "radio" || el.type === "checkbox");
@@ -74,7 +86,9 @@
     // A field the site fills and locks (Eightfold's application date) is not a question (2026-12-17).
     if (type !== "file" && (el.readOnly || el.getAttribute("aria-readonly") === "true") && clean(el.value)) return;
     // react-select keeps a hidden required mirror input next to the real combobox; skip it.
-    if (type !== "file" && (el.getAttribute("aria-hidden") === "true" || el.tabIndex === -1)) return;
+    // (A radio or checkbox the site hides behind its label keeps its place: its label is what you click.)
+    const choice = type === "radio" || type === "checkbox";
+    if (type !== "file" && !(choice && choiceLabel(el)) && (el.getAttribute("aria-hidden") === "true" || el.tabIndex === -1)) return;
     const id = "aa" + (n++);
     el.setAttribute("data-aa-id", id);
     let required = el.required || el.getAttribute("aria-required") === "true";

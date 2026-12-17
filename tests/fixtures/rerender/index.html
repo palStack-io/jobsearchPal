@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply</title></head><body>
+<!-- An Eightfold-style form (2026-12-17): uploading the resume re-renders every field, so elements found before the
+     upload are gone afterwards. The date is filled and locked by the site. -->
+<div><label for="resume">Resume</label><input type="file" id="resume"></div>
+<div id="form"></div>
+<script>
+function draw(prefill) {
+  document.getElementById("form").innerHTML = `
+    <div><label for="fn">First Name</label><input id="fn" aria-required="true" value="${prefill ? "Parsed" : ""}"></div>
+    <div><label for="ln">Last Name</label><input id="ln" aria-required="true"></div>
+    <div><label for="em">Email</label><input id="em" type="email" aria-required="true"></div>
+    <div><label for="dt">Date</label><input id="dt" readonly aria-readonly="true" value="17 Dec 2026"></div>`;
+}
+draw(false);
+document.getElementById("resume").addEventListener("change", () => draw(true));
+</script></body></html>

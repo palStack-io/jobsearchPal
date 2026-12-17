@@ -291,3 +291,33 @@ def test_handoff_on_closed_posting_skips_the_fill(base_url, pdfs):
                     tick=lambda: False, on_page=lambda pg, rep: seen.append(rep.closed))
         b.close()
     assert r.closed and seen == [True] and not r.filled
+
+
+def test_a_form_redrawn_after_the_resume_upload_is_read_again(base_url, pdfs, tmp_path):
+    """Eightfold (Symetra, 2026-12-17) redraws every field after the resume upload: they were all reported as
+    "couldn't answer". The page is read again and the fields are filled there; a locked, prefilled date is skipped."""
+    from playwright.sync_api import sync_playwright
+    from autoapply.fillers.base import handoff
+    plan = {"url": f"{base_url}/rerender/", "ats": "generic", "files": pdfs, "answers": {}}
+    seen = {}
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        r = handoff(plan, PROFILE, browser=b, tick=lambda: False,
+                    on_page=lambda pg, rep: seen.update(fn=pg.input_value("#fn"), em=pg.input_value("#em")))
+        b.close()
+    assert seen == {"fn": PROFILE["first_name"], "em": PROFILE["email"]}  # typed into the redrawn form, not lost
+    filled = {f["label"]: f["value"] for f in r.filled}
+    assert filled["Resume"] == "resume.pdf"
+    assert filled["First Name"] == PROFILE["first_name"] and filled["Email"] == PROFILE["email"]
+    assert "Last Name" in filled
+    assert not r.errors and not r.unanswered
+    assert "Date" not in labels(r.unanswered) | set(filled)
+
+
+def test_a_fill_past_its_time_budget_leaves_the_rest(base_url, pdfs, tmp_path, monkeypatch):
+    from autoapply.fillers import base
+    monkeypatch.setattr(base, "FILL_BUDGET_S", -1)
+    plan = {"url": f"{base_url}/lever/apply", "ats": "lever", "files": pdfs, "answers": {}}
+    r = fill(plan, PROFILE, tmp_path)
+    assert not r.filled and r.unanswered
+    assert any("stopped after" in e["error"] for e in r.errors)

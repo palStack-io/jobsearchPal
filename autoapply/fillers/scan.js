@@ -71,6 +71,8 @@
     const type = (el.type || "").toLowerCase();
     if (["hidden", "submit", "button", "reset", "image", "search"].includes(type)) return;
     if (!visible(el) || el.disabled) return;
+    // A field the site fills and locks (Eightfold's application date) is not a question (2026-12-17).
+    if (type !== "file" && (el.readOnly || el.getAttribute("aria-readonly") === "true") && clean(el.value)) return;
     // react-select keeps a hidden required mirror input next to the real combobox; skip it.
     if (type !== "file" && (el.getAttribute("aria-hidden") === "true" || el.tabIndex === -1)) return;
     const id = "aa" + (n++);

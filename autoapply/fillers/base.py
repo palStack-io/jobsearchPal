@@ -355,6 +355,46 @@ def _closed(page: Page, a: ATS, status: int, report: Report) -> bool:
     return bool(reason)
 
 
+FILL_BUDGET_S = 150  # a whole fill; past it the rest is left for the person (Finish it here then shows the form)
+MAX_RESCANS = 3
+
+
+def _gone(page: Page, f: dict) -> bool:
+    """The field (or its first option) was found, but the page has replaced it since."""
+    fid = (f.get("options") or [{}])[0].get("id") if f["kind"] in ("radio", "checkbox") and f.get("options") \
+        and isinstance(f["options"][0], dict) else f["id"]
+    try:
+        return page.locator(f'[data-aa-id="{fid}"]').count() == 0
+    except Exception:
+        return False
+
+
+def _settle(page: Page) -> None:
+    """Wait for a form that is re-rendering (after a resume upload) to come back."""
+    try:
+        page.wait_for_load_state("networkidle", timeout=5000)
+    except Exception:
+        pass
+    page.wait_for_timeout(1500)
+
+
+def _remaining(fields: list[dict], done: list[tuple[str, str]]) -> list[dict]:
+    """A fresh reading of the page, less the fields already handled (matched by label and kind, in order)."""
+    left = {}
+    for k in done:
+        left[k] = left.get(k, 0) + 1
+    out = []
+    for f in fields:
+        k = (norm(f["label"]), f["kind"])
+        if left.get(k):
+            left[k] -= 1
+            continue
+        if f["kind"] == "file":
+            continue  # files went first; uploading again would re-render once more
+        out.append(f)
+    return out
+
+
 def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace | None = None, dry: bool = False):
     """Fill every field it can answer. dry: work out every answer and report it the same way, but type nothing and
     don't wait between fields (the morning run's check, 2026-12-02)."""
@@ -368,7 +408,28 @@ def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace
     for f in fields:
         if f["kind"] in CHOICE_KINDS:
             choice_opts.setdefault(norm(f["label"]), set()).update(norm(t) for t in _option_texts(f))
-    for f in fields:
+    # Eightfold (2026-12-17) re-renders the whole form after the resume upload: every field found before it is gone,
+    # and each one used to wait out its timeout and land in "couldn't answer". A field that's gone makes the page be
+    # read again, and the rest of the fields are taken from that new reading. A fill that runs past FILL_BUDGET_S
+    # stops and leaves the rest to the person, so Finish it here shows the form instead of a grey box.
+    done: list[tuple[str, str]] = []
+    rescans = 0
+    started = time.monotonic()
+    queue = list(fields)
+    while queue:
+        f = queue.pop(0)
+        if not dry and time.monotonic() - started > FILL_BUDGET_S:
+            rest = [f, *queue]
+            report.unanswered.extend({"label": x["label"], "kind": x["kind"], "required": x.get("required", False),
+                                      "options": _option_texts(x)[:30]} for x in rest)
+            report.errors.append({"label": "Filling", "error": f"stopped after {FILL_BUDGET_S} s; {len(rest)} left for you"})
+            break
+        if not dry and f["kind"] != "file" and rescans < MAX_RESCANS and _gone(page, f):
+            rescans += 1
+            _settle(page)
+            queue = _remaining(page.evaluate(SCAN_JS), done)
+            continue
+        done.append((norm(f["label"]), f["kind"]))
         value, source = resolve(f, plan, profile, choice_opts.get(norm(f["label"])))
         info = {"label": f["label"], "kind": f["kind"], "required": f.get("required", False),
                 "options": [o if isinstance(o, str) else o["text"] for o in f.get("options", [])][:30]}
@@ -406,11 +467,19 @@ def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace
                 err = _set_one(page, f, value, pace)
         except Exception as e:
             err = str(e).splitlines()[0]
+        if err and not dry and f["kind"] != "file" and rescans < MAX_RESCANS and _gone(page, f):
+            done.pop()  # the page was replaced while typing: read it again and answer this one there
+            rescans += 1
+            _settle(page)
+            queue = _remaining(page.evaluate(SCAN_JS), done)
+            continue
         if err:
             report.errors.append({"label": f["label"], "error": err})
             report.unanswered.append(info)
         else:
             report.filled.append({"label": f["label"], "value": str(value) if source != "file" else Path(str(value)).name, "source": source})
+            if f["kind"] == "file" and not dry:
+                _settle(page)  # a site that reads the resume (Eightfold, Lever) redraws or prefills the form now
 
 
 # ---------- public API ----------

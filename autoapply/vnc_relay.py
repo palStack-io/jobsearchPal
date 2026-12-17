@@ -66,5 +66,5 @@ async def relay(ws: WebSocket, host: str, port: int, on_client_data) -> None:
     writer.close()
     try:
         await ws.close()
-    except RuntimeError:
-        pass  # already closed
+    except (RuntimeError, WebSocketDisconnect):
+        pass  # already closed (the viewer left first)

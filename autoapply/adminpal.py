@@ -55,6 +55,8 @@ def install(app: FastAPI, settings, db, app_version: str | None) -> KitConfig | 
     def owner(request: Request) -> str | None:
         if auth.valid_cookie(auth.load(settings.data_dir), request.cookies.get(auth.COOKIE)):
             return OWNER
+        if getattr(request.state, "no_login", False):  # review.no_login_from: the dashboard let this visitor in
+            return OWNER
         return None
 
     router, _kit = report_router(cfg, user_ref_dependency=owner, app_root=str(Path(__file__).resolve().parent),

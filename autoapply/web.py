@@ -168,6 +168,16 @@ def make_app(settings, db: DB) -> FastAPI:
 
     from . import localguard
     local_only = localguard.on(settings.raw)
+    no_login = auth.no_login_networks(settings.raw)  # review.no_login_from: your own networks skip sign-in (off unless set)
+    no_login_names = auth.no_login_hosts(settings.raw)
+    if no_login:
+        import logging
+        logging.getLogger("autoapply.web").warning("Sign-in is off for visitors from %s (review.no_login_from)",
+                                                   ", ".join(map(str, no_login)))
+
+    def trusted(request) -> bool:
+        return auth.from_trusted_network(no_login, request.client.host if request.client else None, request.headers,
+                                         no_login_names)
 
     @app.middleware("http")
     async def gate(request: Request, call_next):
@@ -205,6 +215,12 @@ def make_app(settings, db: DB) -> FastAPI:
                         return JSONResponse(demo.off_json(), status_code=403)
                     back = demo.back_from_referer(request.headers.get("referer", ""), request.url.netloc)
                     return HTMLResponse(demo.off_page(back), status_code=403)
+            return await call_next(request)
+        if trusted(request):  # no_login_from: straight from one of your own networks, no proxy in between
+            if request.method not in ("GET", "HEAD", "OPTIONS") and not auth.same_site(request.headers.get("origin"),
+                                                                                       request.headers.get("host")):
+                return HTMLResponse("a request from another site was refused", status_code=403)
+            request.state.no_login = True
             return await call_next(request)
         if path.startswith(("/bundle/", "/file/", "/finished/")) and auth.token_ok(request.query_params.get("t")):
             return await call_next(request)  # `autoapply finish` on the laptop: machine key, no cookie
@@ -2123,7 +2139,7 @@ def make_app(settings, db: DB) -> FastAPI:
         signed in, opened by a page on this same site, and a session that is open."""
         from urllib.parse import urlsplit
         from . import vnc_relay
-        if not auth.valid_cookie(auth.load(settings.data_dir), ws.cookies.get(auth.COOKIE)):
+        if not (auth.valid_cookie(auth.load(settings.data_dir), ws.cookies.get(auth.COOKIE)) or trusted(ws)):
             return await ws.close(code=4401)
         if local_only and localguard.refuse("GET", ws.headers.get("host"), None):
             return await ws.close(code=4403)

@@ -176,8 +176,9 @@ def make_app(settings, db: DB) -> FastAPI:
                                                    ", ".join(map(str, no_login)))
 
     def trusted(request) -> bool:
+        server = request.scope.get("server") or (None, None)
         return auth.from_trusted_network(no_login, request.client.host if request.client else None, request.headers,
-                                         no_login_names)
+                                         no_login_names, server[0])
 
     @app.middleware("http")
     async def gate(request: Request, call_next):

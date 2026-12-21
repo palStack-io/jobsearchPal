@@ -32,7 +32,9 @@ PLACEHOLDER_TOKENS = {"", "change-me-long-random"}  # the old .env.example value
 _N, _R, _P = 2 ** 14, 8, 1
 
 
-# Names for no_login_from. There is no "lan" or "private": Docker's own networks use private ranges too, so a LAN is
+# Names for no_login_from. `tailscale` also needs the connection to have arrived on this computer's own Tailscale
+# address: 100.64.0.0/10 is carrier-grade NAT space too, so a peer address alone doesn't prove it is your tailnet.
+# Nodes shared into your tailnet from other accounts count as your tailnet; Tailscale's ACLs decide who that is. There is no "lan" or "private": Docker's own networks use private ranges too, so a LAN is
 # named by its range (192.168.10.0/24).
 NETWORK_NAMES = {
     "localhost": ("127.0.0.0/8", "::1/128"),
@@ -42,6 +44,30 @@ NETWORK_NAMES = {
 # proxy's, so it says nothing about where the visitor is.
 FORWARDED = ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-real-ip", "cf-connecting-ip", "true-client-ip",
              "x-client-ip", "fastly-client-ip")
+
+
+class TrustedNet:
+    """A network that skips sign-in. `own_side`: the connection must also have reached this computer at an address in
+    the same network (its Tailscale address), not only come from one."""
+
+    def __init__(self, net, own_side: bool = False):
+        self.net, self.own_side = net, own_side
+
+    def __str__(self):
+        return str(self.net) + (" (on this computer's Tailscale address)" if self.own_side else "")
+
+    def holds(self, ip, local) -> bool:
+        if ip.version != self.net.version or ip not in self.net:
+            return False
+        return not self.own_side or (local is not None and local.version == self.net.version and local in self.net)
+
+
+def _ip(addr):
+    try:
+        ip = ipaddress.ip_address(addr)
+    except (TypeError, ValueError):
+        return None
+    return ip.ipv4_mapped if ip.version == 6 and ip.ipv4_mapped else ip
 
 
 def no_login_networks(raw: dict) -> list:
@@ -58,7 +84,7 @@ def no_login_networks(raw: dict) -> list:
             continue
         for cidr in NETWORK_NAMES.get(name, (name,)):
             try:
-                nets.append(ipaddress.ip_network(cidr, strict=False))
+                nets.append(TrustedNet(ipaddress.ip_network(cidr, strict=False), name == "tailscale"))
             except ValueError:
                 raise ValueError(f"no_login_from: {item!r} is not tailscale, localhost, an address or a range "
                                  "such as 192.168.10.0/24") from None
@@ -95,17 +121,14 @@ def host_ok(host: str | None, names: frozenset) -> bool:
     return name in names or name.endswith(".ts.net")
 
 
-def from_trusted_network(nets: list, peer: str | None, headers, names: frozenset = frozenset()) -> bool:
-    """True when the connection comes straight from one of `nets` (no proxy in between), opened by a known Host."""
+def from_trusted_network(nets: list, peer: str | None, headers, names: frozenset = frozenset(),
+                         local: str | None = None) -> bool:
+    """True when the connection comes straight from one of `nets` (no proxy in between), opened by a known Host.
+    `local` is this computer's own address on the connection (the server side of the socket)."""
     if not nets or not peer or any(h in headers for h in FORWARDED) or not host_ok(headers.get("host"), names):
         return False
-    try:
-        ip = ipaddress.ip_address(peer)
-    except ValueError:
-        return False
-    if ip.version == 6 and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
-    return any(ip.version == n.version and ip in n for n in nets)
+    ip = _ip(peer)
+    return ip is not None and any(n.holds(ip, _ip(local)) for n in nets)
 
 
 def same_site(origin: str | None, host: str | None) -> bool:

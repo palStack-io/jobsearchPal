@@ -218,7 +218,9 @@ by hand, so either way works; keys it saves go to `data/secrets.json` (owner-onl
   you reach the dashboard by another name (Tailscale, a proxy).
 - **No sign-in at home (optional):** `no_login_from:` under `review:` (or `AUTOAPPLY_NO_LOGIN_FROM`, comma-separated)
   lists networks whose visitors skip the sign-in page, for example `[tailscale, 192.168.10.0/24]`. Names it knows:
-  `tailscale` (100.64.0.0/10 and Tailscale's IPv6 range) and `localhost`; anything else is an address or range. List
+  `tailscale` (100.64.0.0/10 and Tailscale's IPv6 range, and only for connections that reached this computer on its own
+  Tailscale address, since 100.64.0.0/10 is also carrier-grade NAT space; nodes shared into your tailnet count, so
+  Tailscale's ACLs decide who that is) and `localhost`; anything else is an address or range. List
   your LAN by its range rather than every private address: Docker's own networks use private ranges too, and with
   Docker port publishing every visitor can look like the Docker gateway, so leave this off in Docker. Only the
   connection's own address counts: a request that came through a proxy or tunnel (it carries X-Forwarded-For,

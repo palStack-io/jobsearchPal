@@ -158,10 +158,11 @@ def test_placeholder_token_in_env_is_replaced_once(tmp_path, monkeypatch):
 
 # No sign-in from your own networks (review.no_login_from)
 
-def _from(s, db, ip, raw_extra=None):
+def _from(s, db, ip, raw_extra=None, server="100.122.220.35"):
     s.raw.setdefault("review", {})["no_login_from"] = raw_extra if raw_extra is not None else ["tailscale", "192.168.10.0/24"]
     s.raw["review"]["no_login_hosts"] = ["testserver"]  # the test client's Host
-    return TestClient(make_app(s, db), client=(ip, 50000))
+    base = f"http://[{server}]:8787" if ":" in server else f"http://{server}:8787"
+    return TestClient(make_app(s, db), client=(ip, 50000), base_url=base)
 
 
 def test_no_login_off_by_default(app, monkeypatch):
@@ -175,8 +176,12 @@ def test_no_login_off_by_default(app, monkeypatch):
 def test_no_login_from_listed_networks(app, monkeypatch):
     monkeypatch.delenv("AUTOAPPLY_NO_LOGIN_FROM", raising=False)
     s, db = app
-    for ip in ("100.101.102.103", "192.168.10.5", "fd7a:115c:a1e0::1", "::ffff:192.168.10.9"):
+    for ip in ("100.101.102.103", "192.168.10.5", "::ffff:192.168.10.9"):
         assert _from(s, db, ip).get("/stats").status_code == 200, ip
+    assert _from(s, db, "fd7a:115c:a1e0::1", server="fd7a:115c:a1e0::2").get("/stats").status_code == 200
+    # A 100.64.0.0/10 peer that reached the server on its LAN address: carrier-grade NAT, not your tailnet
+    assert _from(s, db, "100.101.102.103", server="192.168.10.37").get("/stats").status_code == 401
+    assert _from(s, db, "192.168.10.5", server="192.168.10.37").get("/stats").status_code == 200
     # Not listed: another private range (a Docker network), loopback, the internet, and junk
     for ip in ("192.168.208.2", "172.17.0.1", "127.0.0.1", "8.8.8.8", "testclient"):
         assert _from(s, db, ip).get("/stats").status_code == 401, ip
@@ -197,7 +202,7 @@ def test_no_login_refuses_changes_from_other_sites(app, monkeypatch):
     c = _from(s, db, "100.101.102.103")
     assert c.post("/logout", headers={"origin": "https://evil.example"}, follow_redirects=False).status_code == 403
     assert c.post("/logout", headers={"origin": "null"}, follow_redirects=False).status_code == 403
-    assert c.post("/logout", headers={"origin": "http://testserver"}, follow_redirects=False).status_code == 303
+    assert c.post("/logout", headers={"origin": "http://100.122.220.35:8787"}, follow_redirects=False).status_code == 303
     assert c.post("/logout", follow_redirects=False).status_code == 303  # no Origin: a script on your own network
 
 

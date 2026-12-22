@@ -458,3 +458,32 @@ def test_file_deny_rules_are_edit_rules():
     deny = json.loads((Path(__file__).resolve().parent.parent / ".claude" / "settings.json").read_text())["permissions"]["deny"]
     assert not [r for r in deny if r.startswith("Write(")]
     assert {"Edit(autoapply/**)", "Edit(.claude/**)"} <= set(deny)
+
+
+def test_citizen_only_roles_left_out_when_setup_says_no(tmp_path):
+    s, db, _ = make(tmp_path)
+    db.upsert_job({"id": "usajobs:9", "ats": "feed", "company": "Dept of Energy", "title": "Analytics Engineer",
+                   "location": "Remote", "url": "https://www.usajobs.gov/job/9", "apply_url": "u", "description": "dbt"})
+    db.upsert_job({"id": "gh:d:4", "ats": "greenhouse", "company": "Defenseco", "title": "Senior Analytics Engineer",
+                   "location": "Remote", "url": "u", "apply_url": "u",
+                   "description": "dbt Snowflake. Active Secret clearance required. Must be a U.S. citizen."})
+    db.upsert_job({"id": "gh:e:5", "ats": "greenhouse", "company": "Openco", "title": "Analytics Engineer",
+                   "location": "Remote", "url": "u", "apply_url": "u", "description": "dbt. We can't sponsor visas."})
+    ids = lambda: {c["id"] for c in rank.candidates(db, s, limit=20)}  # noqa: E731
+    assert {"usajobs:9", "gh:d:4", "gh:e:5"} <= ids()  # unanswered: nothing filtered, as before
+    (tmp_path / "profile.yaml").write_text(yaml.safe_dump({"us_citizen": "No"}))
+    got = ids()
+    assert "usajobs:9" not in got and "gh:d:4" not in got and "gh:e:5" in got
+    assert db.get("usajobs:9")["status"] == "new"  # left out, not skipped
+    assert all(j["id"] not in ("usajobs:9", "gh:d:4") for j in rank.shortlist(db, s, n=10))
+    (tmp_path / "profile.yaml").write_text(yaml.safe_dump({"us_citizen": "Yes"}))
+    assert "usajobs:9" in ids()
+
+
+def test_excluded_words_keep_roles_off_the_shortlist(tmp_path):
+    s, db, _ = make(tmp_path)
+    db.upsert_job({"id": "gh:f:6", "ats": "greenhouse", "company": "Robinco", "title": "Senior Data Scientist",
+                   "location": "Remote", "url": "u", "apply_url": "u", "description": "dbt"})
+    s.raw["search"]["exclude_keywords"] = ["data scientist"]
+    assert "gh:f:6" not in {c["id"] for c in rank.candidates(db, s, limit=20)}
+    assert "gh:f:6" not in {j["id"] for j in rank.shortlist(db, s, n=10)}

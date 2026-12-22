@@ -33,7 +33,8 @@ BODY_CHARS = 2500
 
 KIND_RULES = {
     "confirmed": "An application was received or submitted. Includes \"we'll review and be in touch\", \"if there's a fit "
-                 "we'll schedule interviews\", and other promises about a later step.",
+                 "we'll schedule interviews\", \"if you are not selected, keep an eye on our jobs page\", and other "
+                 "promises about a later step.",
     "interview": "The company asks to schedule, or confirms, a specific call or interview with this person now "
                  "(a scheduling link, a request for availability, a set time).",
     "rejected": "They won't move forward with this person for the role.",

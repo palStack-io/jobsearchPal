@@ -63,6 +63,33 @@ def level_of(title: str) -> str:
 ALERT_PREFIXES = ("linkedin:", "lead:")  # leads.promote_fresh: alert roles handed to the coach
 
 
+# Roles open only to U.S. citizens or cleared people (2026-12-22: federal USAJOBS postings and "clearance required"
+# roles kept reaching the picks for someone who isn't a citizen). Applies only when Setup says "U.S. citizen?" No.
+CITIZEN_ONLY = re.compile(
+    r"must (be|hold) (a )?u\.?s\.? citizen|u\.?s\.? citizenship (is )?(required|requirement|mandatory)"
+    r"|(requires?|required|only) (u\.?s\.? )?citizenship|open (only )?to (u\.?s\.? )?citizens"
+    r"|(security|secret|ts/sci|top secret) clearance (is )?(required|needed)"
+    r"|(active|current|ability to (obtain|maintain)) (a |an )?(secret|top secret|ts/sci|security|public trust) clearance",
+    re.I)
+
+
+def citizen_only(job: dict) -> bool:
+    """True for a role only U.S. citizens can take: any USAJOBS posting (federal jobs ask for citizenship), or a
+    posting whose title or description says citizenship or a clearance is required."""
+    if str(job.get("id") or "").startswith("usajobs:") or "usajobs.gov" in str(job.get("url") or ""):
+        return True
+    return bool(CITIZEN_ONLY.search(f"{job.get('title') or ''}\n{job.get('description') or ''}"))
+
+
+def not_citizen(root: Path) -> bool:
+    """Setup's "U.S. citizen?" answer is No. Unanswered keeps every role, as before."""
+    from .setup import load_profile
+    try:
+        return str(load_profile(root).get("us_citizen") or "").strip().lower() == "no"
+    except Exception:  # noqa: BLE001  a broken profile.yaml shouldn't stop the picks
+        return False
+
+
 def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None = None,
                 my_skills: list | None = None, favor_few: bool = True, company_first: bool = False) -> list[tuple[str, float]]:
     """The score taken apart: (plain label, points) for each thing that moved it. The Leads page shows these when you
@@ -201,8 +228,11 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200, info: dict
     # Words left out on Settings > Setup apply to roles already found too (2026-12-15: "solutions engineer" added
     # after a Staff Solutions Engineer role reached the picks); such roles stay new, just not offered.
     avoid = [str(k).lower() for k in search.get("exclude_keywords") or [] if str(k).strip()]
+    no_citizen = not_citizen(settings.root)
     for j in db.by_status("new"):
         if any(k in (j.get("title") or "").lower() for k in avoid):
+            continue
+        if no_citizen and citizen_only(j):  # stays new, just not offered
             continue
         why = applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url"))
         if why:
@@ -252,9 +282,13 @@ def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
     why = {p["id"]: p.get("why", "") for p in picks if isinstance(p, dict) and p.get("id")}
     pool = [j for j in (db.get(i) for i in why) if j] + db.by_status("new")
     seen, out = {_norm(c) for c in skip_companies}, []
+    avoid = [str(k).lower() for k in (settings.raw.get("search") or {}).get("exclude_keywords") or [] if str(k).strip()]
+    no_citizen = not_citizen(settings.root)
     for j in pool:
         c = _norm(j["company"])
         if j["status"] != "new" or not c or c in seen or applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url")):
+            continue
+        if any(k in (j.get("title") or "").lower() for k in avoid) or (no_citizen and citizen_only(j)):
             continue
         if j["id"] not in why and why_not(j, fresh):  # the run's own picks stay; other roles keep to the window
             continue

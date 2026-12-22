@@ -82,6 +82,10 @@ def week_dir(proof_root: Path, when: datetime) -> Path:
     return proof_root / week_start(when.date()).isoformat()
 
 
+PROOF_NAME = re.compile(r"(\d{4}-\d{2}-\d{2}_\d{4}_[A-Za-z0-9-]{1,40})_([a-z]+)\.eml")
+WEEK_DIR = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def save_proof(proof_root: Path | None, when: datetime, label: str, kind: str, raw: bytes, text: str, headers: str) -> str | None:
     """Writes the original .eml plus a readable .txt; returns the .eml path."""
     if not (proof_root and raw):
@@ -217,19 +221,26 @@ def review_event(db: DB, event_id: str, kind: str, job_id: str | None = "", manu
 
 
 def _rename_proof(proof: str, kind: str) -> str | None:
-    """Renames the .eml and .txt proof copies so the file name ends in the settled kind. Returns the new .eml path."""
+    """Renames the .eml and .txt proof copies so the file name ends in the settled kind. Returns the new .eml path.
+    Only a proof copy this module wrote is touched: a .eml named like save_proof's stems, inside a dated week folder,
+    renamed in place to one of the known kinds."""
+    suffix = {k: k for k in KINDS}.get(kind)  # a constant from KINDS, never the caller's string
     src = Path(proof)
-    m = re.match(r"(.+)_([a-z]+)$", src.stem)
-    if not m or m.group(2) == kind or not src.exists():
+    m = PROOF_NAME.fullmatch(src.name)
+    if not suffix or not m or m.group(2) == suffix or not WEEK_DIR.fullmatch(src.parent.name):
         return None
-    dst = src.with_name(f"{m.group(1)}_{kind}{src.suffix}")
-    if dst.exists():
+    folder = Path(os.path.realpath(src.parent))
+    root = os.path.realpath(folder.parent) + os.sep
+    if folder.parent.name != "proof" or not str(folder).startswith(root):
         return None
-    src.rename(dst)
-    txt = src.with_suffix(".txt")
-    if txt.exists():
-        txt.rename(dst.with_suffix(".txt"))
-    return str(dst)
+    old_eml, old_txt = folder / f"{m.group(1)}_{m.group(2)}.eml", folder / f"{m.group(1)}_{m.group(2)}.txt"
+    new_eml, new_txt = folder / f"{m.group(1)}_{suffix}.eml", folder / f"{m.group(1)}_{suffix}.txt"
+    if not old_eml.is_file() or new_eml.exists():
+        return None
+    old_eml.rename(new_eml)
+    if old_txt.is_file() and not new_txt.exists():
+        old_txt.rename(new_txt)
+    return str(new_eml)
 
 
 def _drop_proof(proof: str | None):

@@ -10,6 +10,7 @@ import re
 from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 STOP = set("""a an and are as at be by for from has have in is it its of on or our that the their this to we will with
 you your they them who what which while all any can more most other some such than then there these those into about
@@ -76,7 +77,8 @@ CITIZEN_ONLY = re.compile(
 def citizen_only(job: dict) -> bool:
     """True for a role only U.S. citizens can take: any USAJOBS posting (federal jobs ask for citizenship), or a
     posting whose title or description says citizenship or a clearance is required."""
-    if str(job.get("id") or "").startswith("usajobs:") or "usajobs.gov" in str(job.get("url") or ""):
+    host = (urlparse(str(job.get("url") or "")).hostname or "").lower()
+    if str(job.get("id") or "").startswith("usajobs:") or host == "usajobs.gov" or host.endswith(".usajobs.gov"):
         return True
     return bool(CITIZEN_ONLY.search(f"{job.get('title') or ''}\n{job.get('description') or ''}"))
 

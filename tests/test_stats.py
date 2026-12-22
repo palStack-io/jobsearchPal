@@ -409,16 +409,16 @@ def test_receipt_with_if_not_selected_is_confirmed_and_proof_renamed(tmp_path):
     body = ("We wanted to let you know we received your application for Sr. Data Analytics Engineer. Our team will "
             "review your application and will be in touch if your qualifications match our needs for the role. "
             "If you are not selected for this position, keep an eye on our jobs page as we're growing.")
-    assert emailsync.classify("Thank you for your application to Immuta", body) == "confirmed"
+    assert emailsync.classify("Thank you for your application to Acme", body) == "confirmed"
     assert emailsync.classify("Your application", "Unfortunately you have not been selected for this position.") == "rejected"
     db = DB(tmp_path / "t.db")
     d = tmp_path / "proof" / "2026-12-20"
     d.mkdir(parents=True)
-    (d / "2026-12-21_1439_Immuta_rejected.eml").write_bytes(b"x")
-    (d / "2026-12-21_1439_Immuta_rejected.txt").write_text("x")
+    (d / "2026-12-21_1439_Acme_rejected.eml").write_bytes(b"x")
+    (d / "2026-12-21_1439_Acme_rejected.txt").write_text("x")
     db.add_event({"id": "i1", "job_id": None, "kind": "rejected", "at": "2026-12-21 14:39", "sender": "x",
-                  "subject": "x", "reviewed": 0, "proof": str(d / "2026-12-21_1439_Immuta_rejected.eml")})
+                  "subject": "x", "reviewed": 0, "proof": str(d / "2026-12-21_1439_Acme_rejected.eml")})
     emailsync.review_event(db, "i1", "confirmed")
-    assert db.get_event("i1")["proof"].endswith("2026-12-21_1439_Immuta_confirmed.eml")
-    assert sorted(p.name for p in d.iterdir()) == ["2026-12-21_1439_Immuta_confirmed.eml",
-                                                    "2026-12-21_1439_Immuta_confirmed.txt"]
+    assert db.get_event("i1")["proof"].endswith("2026-12-21_1439_Acme_confirmed.eml")
+    assert sorted(p.name for p in d.iterdir()) == ["2026-12-21_1439_Acme_confirmed.eml",
+                                                    "2026-12-21_1439_Acme_confirmed.txt"]

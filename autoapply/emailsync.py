@@ -33,7 +33,7 @@ NOT_YET = re.compile(r"if (there is|there's|we (see|find)) (a|an) (fit|match)|if
                      r"|once we('ve| have)? (been able to )?review|review (all|submitted|your) (applications|resumes|application|resume)"
                      r"|(plan|hope) to schedule interviews|will (keep you posted|be in touch)", re.I)
 # "If you are not selected for this position, keep an eye on our jobs page" is a receipt's footnote, not a rejection
-# (2026-12-22, Immuta). Such "if" sentences are left out before the rejection words are looked for.
+# (2026-12-22). Such "if" sentences are left out before the rejection words are looked for.
 IF_NOT = re.compile(r"\b(if|should|in case)\b[^.!?\n]{0,40}\bnot\b[^.!?\n]{0,60}"
                     r"(selected|chosen|mov(e|ing) forward|proceed|a (match|fit))[^.!?\n]*", re.I)
 RANK = {"confirmed": 1, "interview": 2, "rejected": 3, "offer": 4}
@@ -198,7 +198,7 @@ def review_event(db: DB, event_id: str, kind: str, job_id: str | None = "", manu
         _drop_proof(ev["proof"])  # not a job email, so it doesn't belong in the work-search proof
         db.set_event(event_id, proof=None)
     elif ev["proof"] and kind != old_kind:
-        # 2026-12-22: an Immuta "we received your application" was first guessed rejected; its proof copies kept
+        # 2026-12-22: a "we received your application" was first guessed rejected; its proof copies kept
         # the "_rejected" name after review settled it as confirmed.
         moved = _rename_proof(ev["proof"], kind)
         if moved:

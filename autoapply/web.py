@@ -2357,6 +2357,7 @@ def make_app(settings, db: DB) -> FastAPI:
                 if v in ok:
                     d[k] = v
             d["favor_few_applicants"] = bool(f.get("favor_few_applicants"))
+            d["skip_citizen_only"] = bool(f.get("skip_citizen_only"))
         if "one_call_form" in f:
             d["apply_one_call"] = bool(f.get("apply_one_call"))
         if "checkin_form" in f:  # Coach checks in (2026-12-01)

@@ -43,9 +43,7 @@ STANDING = [
 ]
 DECLINE = ["Decline to self-identify", "I don't wish to answer", "Prefer not to say"]
 YES_NO = [("work_authorized", "Authorized to work in the US?"), ("requires_sponsorship", "Need visa sponsorship?"),
-          ("willing_to_relocate", "Willing to relocate?"),
-          # Only filters the picks (No leaves out USAJOBS and citizenship/clearance-only roles); never answers a form.
-          ("us_citizen", "U.S. citizen? (No skips citizenship-only roles)")]
+          ("willing_to_relocate", "Willing to relocate?")]
 ABOUT_FIELDS = [
     ("roles", "Roles and level you want", "e.g. Senior or Staff Data Engineer; open to Analytics Engineering lead roles"),
     ("pay", "Pay ask", "e.g. $180K base; won't go below $160K"),

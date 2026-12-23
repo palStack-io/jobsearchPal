@@ -126,6 +126,9 @@ def test_settings_and_fresh_tab(tmp_path):
     assert Prefs(s.data_dir, s.raw).data["fresh_hours"] == 24
     page = c.get("/settings?tab=daily").text
     assert "Only roles posted within" in page and "Favor roles with few applicants" in page
+    assert "Skip citizenship-only roles" in page and Prefs(s.data_dir, s.raw).data["skip_citizen_only"] is False
+    c.post("/settings", data={"tab": "daily", "fresh_form": "1", "skip_citizen_only": "1"})
+    assert Prefs(s.data_dir, s.raw).data["skip_citizen_only"] is True
     page = c.get("/leads?show=fresh").text
     assert "Fresh" in page and "Senior Analytics Engineer" in page and "company sites first, then fewest applicants" in page.lower()
     assert c.get("/leads?show=fresh&hours=48").status_code == 200

@@ -65,7 +65,7 @@ ALERT_PREFIXES = ("linkedin:", "lead:")  # leads.promote_fresh: alert roles hand
 
 
 # Roles open only to U.S. citizens or cleared people (2026-12-22: federal USAJOBS postings and "clearance required"
-# roles kept reaching the picks for someone who isn't a citizen). Applies only when Setup says "U.S. citizen?" No.
+# roles kept reaching the picks for someone who isn't a citizen). Applies only with the Settings switch on.
 CITIZEN_ONLY = re.compile(
     r"must (be|hold) (a )?u\.?s\.? citizen|u\.?s\.? citizenship (is )?(required|requirement|mandatory)"
     r"|(requires?|required|only) (u\.?s\.? )?citizenship|open (only )?to (u\.?s\.? )?citizens"
@@ -83,13 +83,9 @@ def citizen_only(job: dict) -> bool:
     return bool(CITIZEN_ONLY.search(f"{job.get('title') or ''}\n{job.get('description') or ''}"))
 
 
-def not_citizen(root: Path) -> bool:
-    """Setup's "U.S. citizen?" answer is No. Unanswered keeps every role, as before."""
-    from .setup import load_profile
-    try:
-        return str(load_profile(root).get("us_citizen") or "").strip().lower() == "no"
-    except Exception:  # noqa: BLE001  a broken profile.yaml shouldn't stop the picks
-        return False
+def skip_citizen_only(prefs_data: dict) -> bool:
+    """Settings > Daily run > "Skip citizenship-only roles". Off by default: every role is kept, as before."""
+    return bool(prefs_data.get("skip_citizen_only"))
 
 
 def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None = None,
@@ -230,7 +226,7 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200, info: dict
     # Words left out on Settings > Setup apply to roles already found too (2026-12-15: "solutions engineer" added
     # after a Staff Solutions Engineer role reached the picks); such roles stay new, just not offered.
     avoid = [str(k).lower() for k in search.get("exclude_keywords") or [] if str(k).strip()]
-    no_citizen = not_citizen(settings.root)
+    no_citizen = skip_citizen_only(prefs.data)
     for j in db.by_status("new"):
         if any(k in (j.get("title") or "").lower() for k in avoid):
             continue
@@ -285,7 +281,7 @@ def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
     pool = [j for j in (db.get(i) for i in why) if j] + db.by_status("new")
     seen, out = {_norm(c) for c in skip_companies}, []
     avoid = [str(k).lower() for k in (settings.raw.get("search") or {}).get("exclude_keywords") or [] if str(k).strip()]
-    no_citizen = not_citizen(settings.root)
+    no_citizen = skip_citizen_only(pr.data)
     for j in pool:
         c = _norm(j["company"])
         if j["status"] != "new" or not c or c in seen or applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url")):

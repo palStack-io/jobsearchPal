@@ -32,6 +32,10 @@ RULES = [
 NOT_YET = re.compile(r"if (there is|there's|we (see|find)) (a|an) (fit|match)|if (your|you|we)\b[^.]{0,80}(qualif|fit|match|move forward)"
                      r"|once we('ve| have)? (been able to )?review|review (all|submitted|your) (applications|resumes|application|resume)"
                      r"|(plan|hope) to schedule interviews|will (keep you posted|be in touch)", re.I)
+# "If you are not selected for this position, keep an eye on our jobs page" is a receipt's footnote, not a rejection
+# (2026-12-22). Such "if" sentences are left out before the rejection words are looked for.
+IF_NOT = re.compile(r"\b(if|should|in case)\b[^.!?\n]{0,40}\bnot\b[^.!?\n]{0,60}"
+                    r"(selected|chosen|mov(e|ing) forward|proceed|a (match|fit))[^.!?\n]*", re.I)
 RANK = {"confirmed": 1, "interview": 2, "rejected": 3, "offer": 4}
 
 # Recruiter outreach arrives from anyone, so it's found by Gmail search rather than by sender.
@@ -78,6 +82,10 @@ def week_dir(proof_root: Path, when: datetime) -> Path:
     return proof_root / week_start(when.date()).isoformat()
 
 
+PROOF_NAME = re.compile(r"(\d{4}-\d{2}-\d{2}_\d{4}_[A-Za-z0-9-]{1,40})_([a-z]+)\.eml")
+WEEK_DIR = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def save_proof(proof_root: Path | None, when: datetime, label: str, kind: str, raw: bytes, text: str, headers: str) -> str | None:
     """Writes the original .eml plus a readable .txt; returns the .eml path."""
     if not (proof_root and raw):
@@ -95,7 +103,7 @@ def classify(subject: str, text: str) -> str | None:
     if NOT_STATUS.search(subject):
         return None
     for kind, pat in RULES:
-        if re.search(pat, blob, re.I):
+        if re.search(pat, IF_NOT.sub(" ", blob) if kind == "rejected" else blob, re.I):
             if kind == "interview" and NOT_YET.search(blob):
                 return "confirmed"
             return kind
@@ -193,6 +201,12 @@ def review_event(db: DB, event_id: str, kind: str, job_id: str | None = "", manu
     if kind == "ignored" and ev["proof"]:
         _drop_proof(ev["proof"])  # not a job email, so it doesn't belong in the work-search proof
         db.set_event(event_id, proof=None)
+    elif ev["proof"] and kind != old_kind:
+        # 2026-12-22: a "we received your application" was first guessed rejected; its proof copies kept
+        # the "_rejected" name after review settled it as confirmed.
+        moved = _rename_proof(ev["proof"], kind)
+        if moved:
+            db.set_event(event_id, proof=moved)
     if old_job and (old_job != new_job or old_kind != kind):
         _reset_outcome(db, old_job, {old_kind})
     if new_job and kind in RANK:
@@ -204,6 +218,29 @@ def review_event(db: DB, event_id: str, kind: str, job_id: str | None = "", manu
         if RANK[kind] >= RANK.get(cur.get("outcome") or "", 0):
             db.update(new_job, outcome=kind, outcome_at=at)
     return db.get_event(event_id)
+
+
+def _rename_proof(proof: str, kind: str) -> str | None:
+    """Renames the .eml and .txt proof copies so the file name ends in the settled kind. Returns the new .eml path.
+    Only a proof copy this module wrote is touched: a .eml named like save_proof's stems, inside a dated week folder,
+    renamed in place to one of the known kinds."""
+    suffix = {k: k for k in KINDS}.get(kind)  # a constant from KINDS, never the caller's string
+    src = Path(proof)
+    m = PROOF_NAME.fullmatch(src.name)
+    if not suffix or not m or m.group(2) == suffix or not WEEK_DIR.fullmatch(src.parent.name):
+        return None
+    folder = Path(os.path.realpath(src.parent))
+    root = os.path.realpath(folder.parent) + os.sep
+    if folder.parent.name != "proof" or not str(folder).startswith(root):
+        return None
+    old_eml, old_txt = folder / f"{m.group(1)}_{m.group(2)}.eml", folder / f"{m.group(1)}_{m.group(2)}.txt"
+    new_eml, new_txt = folder / f"{m.group(1)}_{suffix}.eml", folder / f"{m.group(1)}_{suffix}.txt"
+    if not old_eml.is_file() or new_eml.exists():
+        return None
+    old_eml.rename(new_eml)
+    if old_txt.is_file() and not new_txt.exists():
+        old_txt.rename(new_txt)
+    return str(new_eml)
 
 
 def _drop_proof(proof: str | None):

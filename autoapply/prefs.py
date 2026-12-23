@@ -81,6 +81,8 @@ class Prefs:
                 # Fresh roles (fresh.py): only rank roles posted in the last N hours (0 = any time), skip roles over an
                 # applicant cap where a source shows the count (0 = no cap), and lift roles with few applicants.
                 "fresh_hours": 0, "max_applicants": 0, "favor_few_applicants": True,
+                # 2026-12-23: leave out USAJOBS and "citizenship / clearance required" roles (rank.citizen_only). Off by default.
+                "skip_citizen_only": False,
                 # Company sites first (11/30, Your coach > Strategy): a role found only on a job feed or alert ranks well
                 # below the same kind of role on the company's own careers site, until it's found there.
                 "company_first": True,

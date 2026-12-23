@@ -10,6 +10,7 @@ import re
 from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 STOP = set("""a an and are as at be by for from has have in is it its of on or our that the their this to we will with
 you your they them who what which while all any can more most other some such than then there these those into about
@@ -61,6 +62,30 @@ def level_of(title: str) -> str:
 
 
 ALERT_PREFIXES = ("linkedin:", "lead:")  # leads.promote_fresh: alert roles handed to the coach
+
+
+# Roles open only to U.S. citizens or cleared people (2026-12-22: federal USAJOBS postings and "clearance required"
+# roles kept reaching the picks for someone who isn't a citizen). Applies only with the Settings switch on.
+CITIZEN_ONLY = re.compile(
+    r"must (be|hold) (a )?u\.?s\.? citizen|u\.?s\.? citizenship (is )?(required|requirement|mandatory)"
+    r"|(requires?|required|only) (u\.?s\.? )?citizenship|open (only )?to (u\.?s\.? )?citizens"
+    r"|(security|secret|ts/sci|top secret) clearance (is )?(required|needed)"
+    r"|(active|current|ability to (obtain|maintain)) (a |an )?(secret|top secret|ts/sci|security|public trust) clearance",
+    re.I)
+
+
+def citizen_only(job: dict) -> bool:
+    """True for a role only U.S. citizens can take: any USAJOBS posting (federal jobs ask for citizenship), or a
+    posting whose title or description says citizenship or a clearance is required."""
+    host = (urlparse(str(job.get("url") or "")).hostname or "").lower()
+    if str(job.get("id") or "").startswith("usajobs:") or host == "usajobs.gov" or host.endswith(".usajobs.gov"):
+        return True
+    return bool(CITIZEN_ONLY.search(f"{job.get('title') or ''}\n{job.get('description') or ''}"))
+
+
+def skip_citizen_only(prefs_data: dict) -> bool:
+    """Settings > Daily run > "Skip citizenship-only roles". Off by default: every role is kept, as before."""
+    return bool(prefs_data.get("skip_citizen_only"))
 
 
 def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None = None,
@@ -201,8 +226,11 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200, info: dict
     # Words left out on Settings > Setup apply to roles already found too (2026-12-15: "solutions engineer" added
     # after a Staff Solutions Engineer role reached the picks); such roles stay new, just not offered.
     avoid = [str(k).lower() for k in search.get("exclude_keywords") or [] if str(k).strip()]
+    no_citizen = skip_citizen_only(prefs.data)
     for j in db.by_status("new"):
         if any(k in (j.get("title") or "").lower() for k in avoid):
+            continue
+        if no_citizen and citizen_only(j):  # stays new, just not offered
             continue
         why = applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url"))
         if why:
@@ -252,9 +280,13 @@ def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
     why = {p["id"]: p.get("why", "") for p in picks if isinstance(p, dict) and p.get("id")}
     pool = [j for j in (db.get(i) for i in why) if j] + db.by_status("new")
     seen, out = {_norm(c) for c in skip_companies}, []
+    avoid = [str(k).lower() for k in (settings.raw.get("search") or {}).get("exclude_keywords") or [] if str(k).strip()]
+    no_citizen = skip_citizen_only(pr.data)
     for j in pool:
         c = _norm(j["company"])
         if j["status"] != "new" or not c or c in seen or applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url")):
+            continue
+        if any(k in (j.get("title") or "").lower() for k in avoid) or (no_citizen and citizen_only(j)):
             continue
         if j["id"] not in why and why_not(j, fresh):  # the run's own picks stay; other roles keep to the window
             continue

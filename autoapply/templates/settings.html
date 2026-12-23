@@ -155,6 +155,11 @@
     ("Over 100 applicants"). Company boards and the other job sites don't publish counts, and jobsearchPal doesn't sign in to
     LinkedIn to read them. A role with no count is never skipped for it.</p></details></div></div>
 
+ <div class="srow" id="citizen"><div class="sl"><b>Citizenship-only roles</b><p>Leave out roles open only to U.S. citizens or people with a security clearance. They stay on Leads.</p></div>
+  <div class="sc"><label class="toggle"><input type="checkbox" name="skip_citizen_only" value="1" {% if p.skip_citizen_only %}checked{% endif %}> <span>Skip citizenship-only roles</span></label>
+   <details class="more"><summary>What counts</summary><p>Every USAJOBS posting (federal jobs ask for citizenship), and any posting
+    that says U.S. citizenship or a security clearance is required. "No visa sponsorship" alone doesn't count.</p></details></div></div>
+
  <div class="srow"><div class="sl"><b>Look for new companies</b><p>Once a week the run finds about 10 companies hiring for roles like yours and watches their boards.</p></div>
   <div class="sc"><select name="discover_weekday">{% for v, l in [(0, 'Never'), (1, 'Mondays'), (2, 'Tuesdays'), (3, 'Wednesdays'), (4, 'Thursdays'), (5, 'Fridays')] %}<option value="{{ v }}" {% if p.discover_weekday == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div></div>
 

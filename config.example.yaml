@@ -29,6 +29,9 @@ review:
   host: 127.0.0.1                # use your Tailscale IP to reach it from your phone
   port: 8787
   # local_only: true            # answer only to this computer (the desktop app sets it); leave off on a server
+  # no_login_from: [tailscale, 192.168.10.0/24]  # skip sign-in from your own networks: tailscale, localhost, or a range.
+  #                                             # Off unless set. Anything through a proxy or tunnel still signs in.
+  # no_login_hosts: [jobs.home.arpa]            # other names you open it by (IPs, localhost, *.ts.net already count)
 
 browser:
   headless: true

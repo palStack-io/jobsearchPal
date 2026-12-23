@@ -216,6 +216,18 @@ by hand, so either way works; keys it saves go to `data/secrets.json` (owner-onl
   On a computer only you use, `local_only: true` under `review:` in `config.yaml` (or `AUTOAPPLY_LOCAL_ONLY=1`) makes
   the dashboard answer only to `127.0.0.1`/`localhost` and refuse changes posted from other sites. Leave it off when
   you reach the dashboard by another name (Tailscale, a proxy).
+- **No sign-in at home (optional):** `no_login_from:` under `review:` (or `AUTOAPPLY_NO_LOGIN_FROM`, comma-separated)
+  lists networks whose visitors skip the sign-in page, for example `[tailscale, 192.168.10.0/24]`. Names it knows:
+  `tailscale` (100.64.0.0/10 and Tailscale's IPv6 range, and only for connections that reached this computer on its own
+  Tailscale address, since 100.64.0.0/10 is also carrier-grade NAT space; nodes shared into your tailnet count, so
+  Tailscale's ACLs decide who that is) and `localhost`; anything else is an address or range. List
+  your LAN by its range rather than every private address: Docker's own networks use private ranges too, and with
+  Docker port publishing every visitor can look like the Docker gateway, so leave this off in Docker. Only the
+  connection's own address counts: a request that came through a proxy or tunnel (it carries X-Forwarded-For,
+  CF-Connecting-IP or similar) always has to sign in, so a Cloudflare tunnel to the dashboard never skips it. The
+  address you open it by must be an IP address, `localhost`, this computer's name, a Tailscale `*.ts.net` name, or a
+  name you add to `no_login_hosts:` (this stops another site's name pointed at your server from getting in). Changes
+  posted from another site's page are refused. Forgot the password? `autoapply reset-password` on the server.
 - **Schedule:** `DAILY_AT=06:30`, `DAILY_DAYS=1-5` and `TZ=America/New_York` in `.env` (these are
   the defaults). Output goes to `data/cron.log` as before.
   With **Coach checks in** on (Settings > Daily run), the same scheduler also runs the evening check-in at the time

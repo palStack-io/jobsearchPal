@@ -154,3 +154,75 @@ def test_placeholder_token_in_env_is_replaced_once(tmp_path, monkeypatch):
     monkeypatch.setenv("AUTOAPPLY_TOKEN", "change-me-long-random")  # as after a restart that reloads .env
     auth.ensure_token(Prefs(s.data_dir, s.raw))
     assert auth.machine_token() == first
+
+
+# No sign-in from your own networks (review.no_login_from)
+
+def _from(s, db, ip, raw_extra=None, server="100.122.220.35"):
+    s.raw.setdefault("review", {})["no_login_from"] = raw_extra if raw_extra is not None else ["tailscale", "192.168.10.0/24"]
+    s.raw["review"]["no_login_hosts"] = ["testserver"]  # the test client's Host
+    base = f"http://[{server}]:8787" if ":" in server else f"http://{server}:8787"
+    return TestClient(make_app(s, db), client=(ip, 50000), base_url=base)
+
+
+def test_no_login_off_by_default(app, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_NO_LOGIN_FROM", raising=False)
+    s, db = app
+    for ip in ("127.0.0.1", "100.101.102.103", "192.168.10.5"):
+        c = TestClient(make_app(s, db), client=(ip, 50000))
+        assert c.get("/stats").status_code == 401
+
+
+def test_no_login_from_listed_networks(app, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_NO_LOGIN_FROM", raising=False)
+    s, db = app
+    for ip in ("100.101.102.103", "192.168.10.5", "::ffff:192.168.10.9"):
+        assert _from(s, db, ip).get("/stats").status_code == 200, ip
+    assert _from(s, db, "fd7a:115c:a1e0::1", server="fd7a:115c:a1e0::2").get("/stats").status_code == 200
+    # A 100.64.0.0/10 peer that reached the server on its LAN address: carrier-grade NAT, not your tailnet
+    assert _from(s, db, "100.101.102.103", server="192.168.10.37").get("/stats").status_code == 401
+    assert _from(s, db, "192.168.10.5", server="192.168.10.37").get("/stats").status_code == 200
+    # Not listed: another private range (a Docker network), loopback, the internet, and junk
+    for ip in ("192.168.208.2", "172.17.0.1", "127.0.0.1", "8.8.8.8", "testclient"):
+        assert _from(s, db, ip).get("/stats").status_code == 401, ip
+
+
+def test_no_login_never_through_a_proxy(app, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_NO_LOGIN_FROM", raising=False)
+    s, db = app
+    c = _from(s, db, "127.0.0.1", ["localhost"])
+    assert c.get("/stats").status_code == 200
+    for h in ("X-Forwarded-For", "Forwarded", "CF-Connecting-IP", "X-Real-IP"):
+        assert c.get("/stats", headers={h: "127.0.0.1"}).status_code == 401, h
+
+
+def test_no_login_refuses_changes_from_other_sites(app, monkeypatch):
+    monkeypatch.delenv("AUTOAPPLY_NO_LOGIN_FROM", raising=False)
+    s, db = app
+    c = _from(s, db, "100.101.102.103")
+    assert c.post("/logout", headers={"origin": "https://evil.example"}, follow_redirects=False).status_code == 403
+    assert c.post("/logout", headers={"origin": "null"}, follow_redirects=False).status_code == 403
+    assert c.post("/logout", headers={"origin": "http://100.122.220.35:8787"}, follow_redirects=False).status_code == 303
+    assert c.post("/logout", follow_redirects=False).status_code == 303  # no Origin: a script on your own network
+
+
+def test_no_login_from_env_and_bad_entry(app, monkeypatch):
+    s, db = app
+    monkeypatch.setenv("AUTOAPPLY_NO_LOGIN_FROM", "10.0.0.0/8, localhost")
+    s.raw["review"] = {"no_login_hosts": "testserver"}
+    c = TestClient(make_app(s, db), client=("10.1.2.3", 50000))
+    assert c.get("/stats").status_code == 200
+    monkeypatch.setenv("AUTOAPPLY_NO_LOGIN_FROM", "lan")
+    with pytest.raises(ValueError, match="no_login_from"):
+        make_app(s, db)
+
+
+def test_no_login_needs_a_known_host(app, monkeypatch):
+    """DNS rebinding: evil.example pointed at the server must not skip sign-in from your own network."""
+    monkeypatch.delenv("AUTOAPPLY_NO_LOGIN_FROM", raising=False)
+    s, db = app
+    c = _from(s, db, "192.168.10.5")
+    for host in ("evil.example", "evil.example:8787", "", "testserver.evil.example"):
+        assert c.get("/stats", headers={"host": host}).status_code == 401, host
+    for host in ("192.168.10.37:8787", "[fd7a:115c:a1e0::1]:8787", "localhost:8787", "basestation.taila65f41.ts.net"):
+        assert c.get("/stats", headers={"host": host}).status_code == 200, host

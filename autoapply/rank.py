@@ -83,6 +83,21 @@ def citizen_only(job: dict) -> bool:
     return bool(CITIZEN_ONLY.search(f"{job.get('title') or ''}\n{job.get('description') or ''}"))
 
 
+# Job boards that repost other companies' roles under their own name and hide the employer (2026-12-28: a
+# "Navokaar" Senior Analytics Engineer was picked; the apply step couldn't find who was hiring). Matched on the whole
+# company name, so a real employer with a similar word stays.
+REPOSTER_KEYS: set | None = None
+REPOSTERS = ("Navokaar", "Lensa", "Jobs via Dice", "Jobright.ai", "Talentify.io", "Jooble", "Hiring Cafe")
+
+
+def reposter(job: dict) -> bool:
+    """True when the listed company is a repost board, not the employer."""
+    global REPOSTER_KEYS
+    if REPOSTER_KEYS is None:
+        REPOSTER_KEYS = {company_key(n) for n in REPOSTERS}
+    return company_key(job.get("company") or "") in REPOSTER_KEYS
+
+
 def skip_citizen_only(prefs_data: dict) -> bool:
     """Settings > Daily run > "Skip citizenship-only roles". Off by default: every role is kept, as before."""
     return bool(prefs_data.get("skip_citizen_only"))
@@ -230,7 +245,7 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200, info: dict
     for j in db.by_status("new"):
         if any(k in (j.get("title") or "").lower() for k in avoid):
             continue
-        if no_citizen and citizen_only(j):  # stays new, just not offered
+        if (no_citizen and citizen_only(j)) or reposter(j):  # stays new, just not offered
             continue
         why = applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url"))
         if why:
@@ -286,7 +301,7 @@ def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
         c = _norm(j["company"])
         if j["status"] != "new" or not c or c in seen or applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url")):
             continue
-        if any(k in (j.get("title") or "").lower() for k in avoid) or (no_citizen and citizen_only(j)):
+        if any(k in (j.get("title") or "").lower() for k in avoid) or (no_citizen and citizen_only(j)) or reposter(j):
             continue
         if j["id"] not in why and why_not(j, fresh):  # the run's own picks stay; other roles keep to the window
             continue

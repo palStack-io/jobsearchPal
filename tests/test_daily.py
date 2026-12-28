@@ -488,3 +488,27 @@ def test_excluded_words_keep_roles_off_the_shortlist(tmp_path):
     s.raw["search"]["exclude_keywords"] = ["data scientist"]
     assert "gh:f:6" not in {c["id"] for c in rank.candidates(db, s, limit=20)}
     assert "gh:f:6" not in {j["id"] for j in rank.shortlist(db, s, n=10)}
+
+
+def test_repost_boards_are_not_offered(tmp_path):
+    s, db, _ = make(tmp_path)
+    for jid, co in (("linkedin:7", "Navokaar"), ("linkedin:8", "Jobs via Dice"), ("gh:g:7", "Navokaar Health")):
+        db.upsert_job({"id": jid, "ats": "feed", "company": co, "title": "Senior Analytics Engineer",
+                       "location": "Remote", "url": "u", "apply_url": "u", "description": "dbt"})
+    got = {c["id"] for c in rank.candidates(db, s, limit=20)}
+    assert "linkedin:7" not in got and "linkedin:8" not in got and "gh:g:7" in got  # whole name only
+    assert db.get("linkedin:7")["status"] == "new"
+    assert "linkedin:7" not in {j["id"] for j in rank.shortlist(db, s, n=10)}
+
+
+def test_posted_records_the_date_and_skips_an_old_role(tmp_path, capsys):
+    s, db, cfg = make(tmp_path)
+    upd(Prefs(s.data_dir, s.raw), fresh_hours=48)
+    cli.main(["--config", str(cfg), "posted", "gh:a:1", "Posted 30+ days ago"])
+    j = db.get("gh:a:1")
+    assert j["status"] == "skipped" and "outside your 48-hour window" in j["error"] and j["posted_at"]
+    assert "skipped" in capsys.readouterr().out
+    cli.main(["--config", str(cfg), "posted", "wd:c:3", datetime.now().strftime("%Y-%m-%d")])
+    assert db.get("wd:c:3")["status"] == "new" and db.get("wd:c:3")["posted_at"]
+    with pytest.raises(SystemExit):
+        cli.main(["--config", str(cfg), "posted", "wd:c:3", "whenever"])

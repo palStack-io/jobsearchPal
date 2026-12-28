@@ -28,6 +28,7 @@
   autoapply list --limits             today's caps from the Settings page (roles to tailor, packs, drafts)
   autoapply show JOB_ID               full posting text, for tailoring
   autoapply skip JOB_ID [--reason R]  mark a role not worth applying to
+  autoapply posted JOB_ID WHEN        record the company page's posting date; skips it if outside the window
   autoapply scan URL [--ats A]        list the form's questions as JSON
   autoapply fill PLAN.json [--job ID] fill the form, upload PDFs, screenshot, stop before Submit
   autoapply brief [--send]            morning brief: today's picks, new replies, application status
@@ -175,6 +176,8 @@ def main(argv=None):
     a.add_argument("text", nargs="?", default="")
     a.add_argument("--days", type=int, default=14)
     a = sub.add_parser("skip"); a.add_argument("job_id", nargs="+"); a.add_argument("--reason", default="")
+    a = sub.add_parser("posted", help="record when the company's own page says a role went up; skips it when that's outside Settings' window")
+    a.add_argument("job_id"); a.add_argument("when", help='a date (2026-10-07) or the page\'s words ("Posted 30+ days ago")')
     a = sub.add_parser("scan"); a.add_argument("url"); a.add_argument("--ats")
     sub.add_parser("resume-outline")
     a = sub.add_parser("build-docs"); a.add_argument("spec", help="docs.json, its folder, or an application slug")
@@ -741,6 +744,24 @@ def main(argv=None):
     elif args.cmd == "skip":
         for jid in args.job_id:
             db.update(jid, status="skipped", error=args.reason)
+    elif args.cmd == "posted":
+        # 2026-12-28: an alert seen today was an October posting; "found today" passed the 48-hour window.
+        from . import fresh
+        from .prefs import Prefs
+        job = db.get(args.job_id)
+        if not job:
+            sys.exit(f"no job {args.job_id}")
+        when = fresh.parse_when(args.when) or fresh.age_from_text(args.when)
+        if not when:
+            sys.exit(f"couldn't read a date from {args.when!r}")
+        at = when.strftime("%Y-%m-%d %H:%M:%S")
+        db.update(job["id"], posted_at=at)
+        why = fresh.why_not({**job, "posted_at": at}, fresh.settings_of(Prefs(s.data_dir, s.raw).data))
+        if why and job["status"] == "new":
+            db.update(job["id"], status="skipped", error=why)
+            print(f"{job['company']}: {why}, skipped")
+        else:
+            print(f"{job['company']}: posted {at[:10]}")
     elif args.cmd == "scan":
         _out(scan(args.url, args.ats, headless=headless))
     elif args.cmd in ("resume-outline", "build-docs"):

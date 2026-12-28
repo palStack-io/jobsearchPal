@@ -10,6 +10,7 @@
       "Bash(autoapply list:*)",
       "Bash(autoapply show:*)",
       "Bash(autoapply skip:*)",
+      "Bash(autoapply posted:*)",
       "Bash(autoapply scan:*)",
       "Bash(autoapply fill:*)",
       "Bash(autoapply resume-outline)",

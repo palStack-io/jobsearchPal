@@ -6,6 +6,12 @@ first). Work only on this role.
 
 1. `autoapply show {{JOB_ID}}` for the posting. If its ats is "feed", find the same role on the company's own careers
    page (ATS URL) and work from that; if it's gone there, print "<Company>: posting gone" and stop.
+   If the listed company is a job board reposting someone else's role and you can't tell who the employer is, run
+   `autoapply skip {{JOB_ID}} --reason "employer not named (repost board)"`, print "<Company>: employer unknown,
+   skipped" and stop. Never guess the employer.
+   When the company's page says when the role went up (a date, "Posted 30+ days ago"), run
+   `autoapply posted {{JOB_ID}} '<date or those words>'`. If it prints "skipped", the role is older than the
+   person's window: print that line and stop.
    If WebFetch shows the careers page with no jobs listed (many load the list with a script, often an embedded
    Paycom, iCIMS or UKG board), run `autoapply careers <careers page url> --title "<title>"` before calling it
    gone: it opens the page in a real browser and lists the job links, best title match first.

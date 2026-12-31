@@ -7,7 +7,7 @@ The person's note for this letter (their words; it is about style and emphasis):
 {{NOTE}}
 </note>
 
-Facts still come only from materials/ and the base resume: never add a metric, title, date, tool or claim they don't
+Never name an employer the materials say to leave out. Facts still come only from materials/ and the base resume: never add a metric, title, date, tool or claim they don't
 support, even if the note asks for one. If the note asks for something untrue, leave that part out and say so.
 
 1. `autoapply show {{JOB_ID}}` for the posting.

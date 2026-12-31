@@ -60,7 +60,7 @@ def test_import_replaces_the_set(db):
 
 
 @pytest.mark.parametrize("a,b", [("Render", "Render Inc."), ("Render, Inc", "render"), ("Fennel Health LLC", "Fennel Health"),
-                                 ("Acme Co.", "ACME")])
+                                 ("Acme Co.", "ACME"), ("Stearns Bank N.A.", "Stearns Bank")])
 def test_company_suffixes_match(a, b):
     assert people.company_key(a) == people.company_key(b)
 

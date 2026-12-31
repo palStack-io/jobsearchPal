@@ -390,7 +390,8 @@ def _norm(s: str) -> str:
 
 
 # Endings that don't make a company different: "Acme, Inc." is Acme, and a job board slug "acmecom" or "acmehq" is too.
-_LEGAL = {"inc", "llc", "ltd", "corp", "corporation", "co", "company", "plc", "gmbh"}
+_LEGAL = {"inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation", "co", "company", "plc", "gmbh", "lp",
+          "llp", "pbc", "na"}
 _SLUG_TAILS = ("com", "hq")
 
 
@@ -398,6 +399,8 @@ def company_key(name: str) -> str:
     """One key per company across sources. Board slugs come lower-case and run together ("sigmacomputing", "nichecom");
     a tracker row says "Sigma Computing, Inc.". Spaces and legal endings go, and a trailing "com"/"hq" when 3+ letters stay."""
     words = _norm(name).split()
+    if len(words) > 2 and words[-2:] == ["n", "a"]:  # a bank's "N.A." comes through _norm as two letters
+        words = words[:-2]
     while len(words) > 1 and words[-1] in _LEGAL:
         words.pop()
     k = "".join(words)

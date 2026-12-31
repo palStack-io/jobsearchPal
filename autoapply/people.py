@@ -30,7 +30,7 @@ ROLES = ("recruiter", "manager", "peer")
 SEARCH_EVERY_DAYS = 21  # and doesn't look at the same company again sooner
 HEADER = ("First Name", "Last Name", "Company")
 SUFFIXES = {"inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation", "co", "company", "plc", "gmbh", "lp",
-            "llp", "sa", "ag", "bv", "pbc"}
+            "llp", "sa", "ag", "bv", "pbc", "na"}
 
 SCHEMA = """
 create table if not exists connections (   -- LinkedIn connections from the person's export; not activity
@@ -66,6 +66,8 @@ def ensure(db) -> None:
 def company_key(name: str | None) -> str:
     """A company name to match on: lower case, punctuation gone, a trailing Inc/LLC/Ltd/Co and the like dropped."""
     words = re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).split()
+    if len(words) > 2 and words[-2:] == ["n", "a"]:  # a bank's "N.A."
+        words = words[:-2]
     while words and words[-1] in SUFFIXES:
         words.pop()
     return " ".join(words)

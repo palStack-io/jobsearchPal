@@ -48,7 +48,10 @@ first). Work only on this role.
     "files": {"resume": "<abs path to resume pdf>", "cover_letter": "<abs path to cover pdf>"},
     "answers": {"<question label exactly as scanned>": "<answer>", ...}}
    Answer every question the profile doesn't already cover, short and specific. Leave out consents and
-   self-ID questions: the filler handles those from the person's own standing answers.
+   self-ID questions: the filler handles those from the person's own standing answers. Never name an employer
+   the materials say to leave out (in answers, notes.md or the letter; the resume still lists it). Leave out
+   any commitment the materials don't confirm (getting a certification, relocating, travel, a start date), so the
+   person answers it.
    Use the PDF paths `autoapply build-docs` printed.
 6. `autoapply fill data/applications/<slug>/plan.json --job {{JOB_ID}} --check`. It reads the form and works out every
    answer without typing anything (the person fills it in one go when they open it, and answers any captcha or emailed

@@ -33,6 +33,8 @@ def test_company_key_matches_board_slugs_and_legal_names():
     assert company_key("Acme HQ") == company_key("acmehq") == "acme"
     assert company_key("Costco") == "costco" and company_key("Co") == "co"  # short names keep their letters
     assert company_key("Harbor AI") != company_key("Harbor")
+    assert company_key("Stearns Bank N.A.") == company_key("Stearns Bank, NA") == company_key("Stearns Bank") == "stearnsbank"
+    assert company_key("Acme PBC") == company_key("Acme Incorporated") == "acme"
 
 
 def test_same_role_is_never_offered_again_but_the_company_returns(tmp_path):
